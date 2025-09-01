@@ -1,0 +1,202 @@
+/* ====== PedalSafe Enthusiastic Theme ====== */
+:root{
+  /* Neon-night palette */
+  --bg:#070a11;
+  --grad1:#0b1220;
+  --grad2:#0a1e3b;
+  --grad3:#132a5e;
+  --glass:#0f1624cc;            /* with alpha */
+  --line:#1c2b45;
+  --text:#eef3ff;
+  --muted:#a7b3cc;
+  --accent:#6ee7ff;             /* electric cyan */
+  --accent-2:#8b5cf6;           /* violet */
+  --accent-3:#22d3ee;           /* cyan for hover */
+  --danger:#ff6b6b;
+  --success:#22c55e;
+  --shadow:0 20px 40px rgba(0,0,0,.45);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text);
+  font:16px/1.45 system-ui,Segoe UI,Inter,Arial,sans-serif;
+  background: radial-gradient(1100px 600px at 20% -10%, #10203a 0%, transparent 60%),
+              radial-gradient(1000px 700px at 120% 10%, #1a1f4a 0%, transparent 65%),
+              linear-gradient(180deg, var(--grad1) 0%, var(--grad2) 50%, var(--grad3) 100%);
+}
+
+/* Layout */
+.wrap{max-width:1160px;margin:0 auto;padding:24px}
+
+/* Hero / Brand */
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:60px;height:60px;filter:drop-shadow(0 2px 10px rgba(110,231,255,.25))}
+.title{margin:0;font-size:28px;letter-spacing:.2px}
+.tag{color:var(--muted);font-size:12px;margin-top:2px}
+
+.lead{
+  margin:10px 0 16px;
+  opacity:.95;
+  font-size:18px;
+  max-width:860px;
+}
+
+/* Glass cards & ribbons */
+.card{
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  box-shadow:var(--shadow);
+  backdrop-filter: blur(8px);
+}
+.ribbon{
+  display:inline-flex;gap:8px;align-items:center;
+  padding:6px 10px;border-radius:999px;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent-2) 100%);
+  color:#0b1020;font-weight:700;font-size:12px;box-shadow:0 6px 20px rgba(139,92,246,.35);
+}
+
+/* Controls */
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.input{
+  flex:1 1 240px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(6,10,18,.75);
+  color:var(--text);outline:none;transition:.2s ease;
+}
+.input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(110,231,255,.15)}
+.btn{
+  padding:12px 16px;border:0;border-radius:12px;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent-2) 100%);
+  color:#061021;font-weight:800;cursor:pointer;letter-spacing:.2px;
+  transform:translateZ(0); transition:transform .06s ease, box-shadow .2s ease, filter .2s ease;
+  box-shadow:0 10px 22px rgba(110,231,255,.28);
+}
+.btn:hover{filter:saturate(1.15) brightness(1.05)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(.3)}
+
+.btn-ghost{
+  background:transparent;border:1px solid var(--line);color:var(--text)
+}
+
+/* Toggles / badges */
+.toggles{margin:14px 0 8px;display:flex;gap:16px;flex-wrap:wrap;color:var(--muted)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--line);
+  padding:6px 10px;border-radius:999px;font-size:12px;color:var(--text);
+}
+
+/* Map */
+.map{
+  height:560px;border-radius:18px;border:1px solid var(--line);overflow:hidden;
+  box-shadow:0 30px 60px rgba(0,0,0,.45), 0 0 0 2px rgba(110,231,255,.05) inset;
+}
+.leaflet-container a{color:#9ac8ff}
+
+/* Feature grid */
+.grid{
+  display:grid;gap:14px;margin-top:14px;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+}
+.feature{
+  border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.04);
+  transition:transform .15s ease, border-color .2s ease, background .2s ease;
+}
+.feature:hover{transform:translateY(-2px); border-color:rgba(110,231,255,.5); background:rgba(255,255,255,.06)}
+.feature h4{margin:0 0 6px 0}
+.feature p{margin:0;color:var(--muted);font-size:14px}
+
+/* How it works */
+.steps{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.step{display:flex;gap:10px;align-items:flex-start}
+.step .num{
+  width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent-2) 100%);
+  color:#061021;font-weight:900;box-shadow:0 6px 16px rgba(110,231,255,.35)
+}
+
+/* Toasts */
+.toast{
+  position:fixed;right:20px;bottom:20px;z-index:9999;
+  background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--accent);
+  color:var(--text);padding:12px 14px;border-radius:12px;box-shadow:var(--shadow);
+  opacity:0; transform:translateY(10px); animation:toast-in .25s forwards;
+}
+@keyframes toast-in{to{opacity:1; transform:translateY(0)}}
+
+/* Fine print / footer */
+.fineprint{color:var(--muted);font-size:12px;margin-top:8px}
+.footer{color:var(--muted);font-size:12px;opacity:.85;margin-top:10px}
+
+/* Utility */
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.hidden{display:none !important}
+
+
+/* ===== Summary & Error notices ===== */
+.summary,
+.error{
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--glass);
+  box-shadow:var(--shadow);
+  backdrop-filter: blur(6px);
+  animation:fadeSlideIn .25s ease both;
+  line-height:1.35;
+}
+
+/* Summary (info/route panel) */
+.summary{
+  border-left:4px solid var(--accent);
+  background:
+    linear-gradient(180deg, rgba(110,231,255,.10), rgba(139,92,246,.08)),
+    var(--glass);
+}
+.summary::before{
+  content:none;
+  font-size:18px;
+  line-height:1;
+  margin-top:2px;
+}
+
+/* Error (problems fetching/route failures) */
+.error{
+  border-left:4px solid var(--danger);
+  background:
+    linear-gradient(180deg, rgba(255,107,107,.12), rgba(255,107,107,.06)),
+    var(--glass);
+  color:#ffd2d2; /* readable on dark */
+}
+.error::before{
+  content:none;
+  font-size:18px;
+  line-height:1;
+  margin-top:2px;
+}
+
+/* Optional: subtle entrance */
+@keyframes fadeSlideIn{
+  from{opacity:0; transform:translateY(6px)}
+  to{opacity:1; transform:translateY(0)}
+}
+/* Respect the HTML `hidden` attribute even if components set display:flex */
+[hidden] { display: none !important; }
+
+/* Icon sizing + spacing */
+.icon { font-size: 18px; line-height: 1; vertical-align: -2px; }
+.icon-lg { font-size: 22px; vertical-align: -3px; }
+.btn i.icon { margin-right: 8px; }
+label i.icon { margin-right: 6px; }
+.feature h4 i.icon { margin-right: 6px; }
+.brand .icon.logo { font-size: 40px; vertical-align: -6px; }
+.summary .icon, .error .icon { margin-right: 8px; }
+
