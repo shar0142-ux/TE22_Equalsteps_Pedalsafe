@@ -68,50 +68,50 @@
     <p>We don't track you. Your planning stays on your device.</p>
   </div>
 </div>
-
-
-    <div id="summary" class="summary" hidden>
-        <i class="ri-information-line icon" aria-hidden="true"></i>
-        <span></span>
-    </div>
-
-    <div id="error" class="error" hidden>
-        <i class="ri-error-warning-line icon" aria-hidden="true"></i>
-    <span></span>
-    </div>
     
   </header>
 
 
-<div class="card" style="padding:24px" >
+<section class="map-box">
+  <div class="map-box__header">
+    <!-- your controls go here -->
     <div class="controls">
       <input id="fromInput" class="input" placeholder="From (e.g., Coburg)">
       <input id="toInput" class="input" placeholder="To (e.g., Footscray)">
       <button id="locBtn" class="btn btn-ghost" title="Use my current location">
-            <i class="ri-map-pin-line icon" aria-hidden="true"></i>
+        <i class="ri-map-pin-line icon" aria-hidden="true"></i>
       </button>
       <button id="planBtn" class="btn">
-        <i class="ri-route-line icon" aria-hidden="true"></i>
-        Find Safe Route
+        <i class="ri-route-line icon" aria-hidden="true"></i> Find Safe Route
       </button>
     </div>
 
     <div class="toggles">
-      <label>
-            <input id="toggleHotspots" type="checkbox" checked>
-            <i class="ri-alarm-warning-line icon" aria-hidden="true"></i> Crash Hotspots
+      <label><input id="toggleHotspots" type="checkbox" checked>
+        <i class="ri-alarm-warning-line icon"></i> Crash Hotspots
       </label>
-      <label>
-        <input id="toggleInfra" type="checkbox" checked>
-        <i class="ri-road-map-line icon" aria-hidden="true"></i> Bike Infrastructure
-      </label>    
+      <label><input id="toggleInfra" type="checkbox" checked>
+        <i class="ri-road-map-line icon"></i> Bike Infrastructure
+      </label>
     </div>
-</div>
+
+    <div id="summary" class="summary" hidden>
+      <i class="ri-information-line icon"></i><span></span>
+    </div>
+    <div id="error" class="error" hidden>
+      <i class="ri-error-warning-line icon"></i><span></span>
+    </div>
+  </div>
+
+  <div class="map-box__body">
+    <div id="map" class="map"></div>
+  </div>
+</section>
+
 
   <main class="wrap">
-    <div id="map" class="map"></div>
     <p class="fineprint">
-      Map © OpenStreetMap contributors. No login or cookies. API base is configurable.
+      Map © OpenStreetMap contributors.
     </p>
   </main>
 
