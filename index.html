@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PedalSafe — Mapbox GL + Directions</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Mapbox GL -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.5.1/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.5.1/mapbox-gl.js"></script>
+
+  <!-- Turf.js for spatial ops -->
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    #map { width: 100%; height: 100%; }
+    #panel {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      background: #fff; padding: 8px 12px; border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.08);
+    }
+    input, button { padding: 6px 10px; border-radius: 8px; }
+    input { border: 1px solid #e5e7eb; min-width: 240px; }
+    button {
+      border: 0; background: #6d28d9; color: #fff;
+      cursor: pointer; font-weight: 600; border-radius: 8px;
+      padding: 6px 16px;
+    }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    #info { font-weight: 600; margin-left: 6px; }
+    #info.error { color: #b91c1c; }
+    #info.ok { color: #065f46; }
+    #safetyBadge {
+      margin-left: 8px; font-size: 12px;
+      background: #f3f4f6; padding: 4px 8px;
+      border-radius: 999px;
+    }
+  
+    /*  Checkbox labels  */
+    label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #374151;
+      margin-right: 12px;
+    }
+    label.chk input { order: 2; }
+    label.chk span  { order: 1; }
+  </style>
+  
+  
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Controls -->
+  <div id="panel">
+    <input id="from" placeholder="From (lng,lat or place, e.g., Coburg)" />
+    <input id="to"   placeholder="To (lng,lat or place, e.g., Footscray)" />
+  
+    <label class="chk"><span>Crash Hotspots</span><input type="checkbox" id="toggleHotspots" checked></label>
+    <label class="chk"><span>Bike Infrastructure</span><input type="checkbox" id="toggleInfra" checked></label>    
+  
+    <button id="planBtn">Plan</button>
+    <span id="info" aria-live="polite"></span>
+    <span id="safetyBadge" title="Lower is safer"></span>
+  </div>
+
+    <input type="checkbox" id="toggleHotspots" checked />
+    <label for="toggleHotspots">Crash Hotspots</label>
+
+    <input type="checkbox" id="toggleInfra" checked />
+    <label for="toggleInfra">Bike Infrastructure</label>
+
+    <button id="planBtn">Plan</button>
+    <span id="info" aria-live="polite"></span>
+    <span id="safetyBadge" title="Lower is safer"></span>
+  </div>
+
+  <!--token-->>
+  <script>
+    window.PEDALSAFE_MAPBOX_TOKEN = 'pk.eyJ1IjoiYW9zMTEiLCJhIjoiY205MG9nd3RpMHB0YTJqcHVyeG5qZDRpZSJ9.9G5YKMw35YuO7qXxL-B_nQ';
+  </script>
+
+  <!-- App -->
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
