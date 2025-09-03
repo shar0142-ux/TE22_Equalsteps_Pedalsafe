@@ -215,5 +215,5 @@ def api_incidents():
 # Main (dev server). In production, run with Gunicorn and Nginx.
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
-    # Example: python epic1_app.py  -> http://127.0.0.1:8000/epic1
-    app.run(host="127.0.0.1", port=8000, debug=True)
+    # Example: python epic1_app.py  -> http://127.0.0.1:5000/epic1
+    app.run(host="0.0.0.0",port=5000)
