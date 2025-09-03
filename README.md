@@ -17,7 +17,7 @@ PedalSafe is a web app that helps cyclists plan safer rides by visualising crash
 * Ao Shen (BIS): ashe0083@student.monash.edu
 
 ## Repository layout
-- `/frontend` — UI assets (HTML/CSS/JS) for I1 (no code here yet).
+- `/frontend` — UI assets (HTML/CSS/JS) for I1 
 - `/backend` — server/API placeholder for I1 deliverables.
 - `/data` — `raw/` (originals), `processed/` (cleaned), plus README.
 - `/docs` — diagrams, ADRs, meeting notes, scope & DoD.
