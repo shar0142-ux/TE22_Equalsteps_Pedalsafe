@@ -1,0 +1,200 @@
+/* ========= PedalSafe LIGHT THEME (Lavender focus) ========= */
+:root{
+  --bg:#fcfcff;                 /* page background */
+  --bg-soft:#f7f7fe;            /* subtle page wash */
+  --panel:#ffffff;              /* cards/panels */
+  --line:#e8e6f5;               /* borders */
+  --text:#242338;               /* primary text */
+  --muted:#6d6a82;              /* secondary text */
+
+  --accent:#875cff;             /* main lavender */
+  --accent-2:#a78bfa;           /* gradient partner */
+  --accent-3:#6d28d9;           /* hover/depth */
+  --danger:#e11d48;
+  --success:#059669;
+
+  --shadow:0 14px 32px rgba(65,55,120,.10),
+           0 2px 8px rgba(30,27,75,.06);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text);
+  font:16px/1.5 system-ui, Segoe UI, Inter, Arial, sans-serif;
+  background:
+    radial-gradient(1200px 700px at 10% -10%, #f1efff 0%, transparent 60%),
+    radial-gradient(1200px 700px at 120% 0%, #f6f3ff 0%, transparent 65%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+}
+
+
+/* Unified container so controls align exactly with the map */
+.map-box{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:22px;
+  overflow:hidden;                 /* ensures map & header share the same rounded edges */
+  background:var(--panel);
+  box-shadow:var(--shadow);
+  max-width:1160px;margin:0 auto;padding:24px
+}
+
+/* Header (controls area) */
+.map-box__header{
+  padding:16px;
+  background:linear-gradient(180deg, #ffffff, var(--bg-soft));
+  border-bottom:1px solid var(--line);
+}
+
+/* Body (map area) */
+.map-box__body{ /* no padding so map edges line up */
+  background:#fff;
+  
+}
+
+/* The map itself now inherits the container's radius; remove its own border/radius */
+.map{
+  height:560px;
+  border:0;           /* was: 1px solid var(--line) */
+  border-radius:0;    /* container has the rounding */
+  box-shadow:none;    /* container handles the shadow */
+}
+
+/* Optional: tighten spacing inside header for perfect visual alignment */
+.controls{margin-top:8px}
+.toggles{margin:10px 0 4px}
+.summary, .error{margin-top:8px}
+
+
+
+/* Layout */
+.wrap{max-width:1160px;margin:0 auto;padding:24px}
+
+/* Brand / hero */
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;filter:drop-shadow(0 2px 8px rgba(135,92,255,.25))}
+.title{margin:0;font-size:28px;letter-spacing:.2px}
+.tag{color:var(--muted);font-size:12px;margin-top:2px}
+.lead{margin:10px 0 16px;opacity:.95;font-size:18px;max-width:860px}
+
+/* Cards (soft glassy white) */
+.card{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.95));
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  box-shadow:var(--shadow);
+  backdrop-filter:saturate(1.2) blur(6px);
+}
+
+/* Ribbons & badges */
+.ribbon{
+  display:inline-flex;gap:8px;align-items:center;
+  padding:6px 10px;border-radius:999px;
+  background:linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+  color:#fff;font-weight:700;font-size:12px;box-shadow:0 10px 24px rgba(135,92,255,.25)
+}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{
+  background:#f3f1ff;border:1px solid var(--line);
+  padding:6px 10px;border-radius:999px;font-size:12px;color:#3b3570
+}
+
+/* Controls */
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.input{
+  flex:1 1 240px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--line);background:#ffffff;color:var(--text);
+  outline:none;transition:.2s ease; box-shadow:0 1px 0 rgba(0,0,0,.02)
+}
+.input::placeholder{color:#9a98ac}
+.input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(135,92,255,.15)
+}
+.btn{
+  padding:12px 16px;border:0;border-radius:12px;
+  background:linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+  color:#fff;font-weight:800;cursor:pointer;letter-spacing:.2px;
+  transform:translateZ(0); transition:transform .06s ease, filter .2s ease, box-shadow .2s ease;
+  box-shadow:0 12px 24px rgba(135,92,255,.25);
+}
+.btn:hover{filter:saturate(1.1) brightness(1.05)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(.2)}
+.btn-ghost{
+  background:#ffffff;border:1px solid var(--line);color:var(--text)
+}
+
+/* Toggles / text chips */
+.toggles{margin:14px 0 8px;display:flex;gap:16px;flex-wrap:wrap;color:var(--muted)}
+label input[type="checkbox"]{accent-color:var(--accent)}
+
+/* Map container */
+.map{
+  height:560px;border-radius:18px;border:1px solid var(--line);overflow:hidden;
+  background:#fff; box-shadow:var(--shadow)
+}
+.leaflet-container a{color:var(--accent-3)}
+
+/* Feature grid */
+.grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.feature{
+  border:1px solid var(--line);border-radius:16px;padding:14px;background:#ffffff;
+  transition:transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+  box-shadow:0 6px 14px rgba(30,27,75,.06)
+}
+.feature:hover{
+  transform:translateY(-2px);
+  border-color:#d8d3ff;
+  box-shadow:0 12px 28px rgba(135,92,255,.18)
+}
+.feature h4{margin:0 0 6px 0}
+.feature p{margin:0;color:var(--muted);font-size:14px}
+
+/* How it works */
+.steps{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.step{display:flex;gap:10px;align-items:flex-start}
+.step .num{
+  width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent-2) 100%);
+  color:#fff;font-weight:900; box-shadow:0 8px 18px rgba(135,92,255,.25)
+}
+
+/* Summary & Error (light version) */
+.summary, .error{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+  background:#ffffff;box-shadow:0 6px 16px rgba(30,27,75,.06)
+}
+.summary{ border-left:4px solid var(--accent); background:linear-gradient(180deg,#faf7ff,#ffffff) }
+.error{ border-left:4px solid var(--danger); background:linear-gradient(180deg,#fff1f3,#ffffff); color:#7a1a2f }
+
+/* Toasts (light) */
+.toast{
+  position:fixed;right:20px;bottom:20px;z-index:9999;
+  background:#ffffff;border:1px solid var(--line);border-left:4px solid var(--accent);
+  color:var(--text);padding:12px 14px;border-radius:12px;box-shadow:var(--shadow);
+  opacity:0; transform:translateY(10px); animation:toast-in .25s forwards;
+}
+@keyframes toast-in{to{opacity:1; transform:translateY(0)}}
+
+/* Footer & fine print */
+.fineprint{color:var(--muted);font-size:12px;margin-top:8px}
+.footer{color:var(--muted);font-size:12px;opacity:.9;margin-top:10px}
+
+/* Icons (CDN sets the glyphs; these control spacing/sizing) */
+.icon { font-size: 18px; line-height: 1; vertical-align: -2px; }
+.icon-lg { font-size: 22px; vertical-align: -3px; }
+.btn i.icon { margin-right: 8px; }
+label i.icon { margin-right: 6px; }
+.feature h4 i.icon { margin-right: 6px; }
+.brand .icon.logo { font-size: 40px; vertical-align: -6px; }
+.summary .icon, .error .icon { margin-right: 8px; }
+
+/* Utilities */
+.row{display:flex;gap:16px;flex-wrap:wrap}
+[hidden]{display:none !important}
+
