@@ -83,22 +83,25 @@ engine = create_engine(
 # ---------------------------------------------------------------------
 # Flask app
 # ---------------------------------------------------------------------
-app = Flask(__name__, template_folder="templates", static_folder="static")
+app = Flask(__name__, template_folder="templates", static_folder="assets",static_url_path="/assets")
 # Allow cross-origin only for API during local dev; in prod, prefer same-origin.
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 
 @app.get("/")
 def index():
-    return redirect(url_for("epic1_page"))
+    return render_template("index.html")
 
+@app.get("/epics")
+def select():
+    return render_template("epic_selector.html")
 
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
 
 
-@app.get("/epic1")
+@app.get("/hazards")
 def epic1_page():
     """Render Epic 1 UI page."""
     initial_view = dict(DEFAULT_CENTER)  # copy
@@ -107,7 +110,6 @@ def epic1_page():
         mapbox_token=MAPBOX_TOKEN or "",
         initial_view=initial_view,
     )
-
 
 # ---------------------------------------------------------------------
 # Helpers
@@ -216,4 +218,4 @@ def api_incidents():
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
     # Example: python epic1_app.py  -> http://127.0.0.1:5000/epic1
-    app.run(host="0.0.0.0",port=5000)
+    app.run(host="0.0.0.0",port=9000)
