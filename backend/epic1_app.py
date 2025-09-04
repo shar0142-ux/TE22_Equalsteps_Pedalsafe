@@ -467,17 +467,17 @@ def api_infra_nearby():
             'color', CASE 
               WHEN :detailed THEN
                 CASE bi.infra_type
-                  WHEN 'Basic painted lane' THEN '#FF6B6B'           -- 红色
-                  WHEN 'Buffered painted lane' THEN '#4ECDC4'        -- 青色
-                  WHEN 'Intermittent/informal (on-road)' THEN '#45B7D1' -- 蓝色
-                  WHEN 'Protected bike lane (on-road)' THEN '#96CEB4'   -- 绿色
-                  WHEN 'Separated path (off-road)' THEN '#FFEAA7'      -- 黄色
-                  WHEN 'Shared bike/parking lane' THEN '#DDA0DD'       -- 紫色
-                  WHEN 'Shared street (sharrows)' THEN '#F8B195'       -- 橙色
-                  WHEN 'Shared use path (off-road)' THEN '#6C5B7B'     -- 深紫色
-                  ELSE '#8B5CF6'                                       -- 默认紫色
+                  WHEN 'Basic painted lane' THEN '#FF6B6B'           -- red
+                  WHEN 'Buffered painted lane' THEN '#4ECDC4'        -- cyan
+                  WHEN 'Intermittent/informal (on-road)' THEN '#45B7D1' -- blue
+                  WHEN 'Protected bike lane (on-road)' THEN '#96CEB4'   -- green
+                  WHEN 'Separated path (off-road)' THEN '#FFEAA7'      -- yellow
+                  WHEN 'Shared bike/parking lane' THEN '#DDA0DD'       -- purple
+                  WHEN 'Shared street (sharrows)' THEN '#F8B195'       -- orange
+                  WHEN 'Shared use path (off-road)' THEN '#6C5B7B'     -- deep purple
+                  ELSE '#8B5CF6'                                       -- default purple
                 END
-              ELSE '#86EFAC'  -- 默认绿色cycle network
+              ELSE '#86EFAC'  -- default green cycle network
             END
         )
       ) AS feat
