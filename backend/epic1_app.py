@@ -501,9 +501,9 @@ def api_infra_nearby():
 @app.get("/api/v1/geocode")
 def api_geocode():
     """
-    地理编码API：将地名转换为坐标
-    查询参数：q (地名)
-    返回：{"lat": float, "lon": float, "name": str}
+    Geocoding API: Convert place names to coordinates
+    Query parameter: q (place name)
+    Returns: {"lat": float, "lon": float, "name": str}
     """
     query = request.args.get("q", "").strip()
     if not query:
