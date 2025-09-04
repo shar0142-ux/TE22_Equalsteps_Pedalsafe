@@ -1,6 +1,7 @@
 # backend/epic1_app.py
-# Flask + Aurora (PostgreSQL) backend for EPIC 1: Danger-Zone Awareness
-
+# Flask + Aurora (PostgreSQL) backend for EPIC 1 and EPIC2
+import json
+import requests  
 import os
 from datetime import datetime
 from pathlib import Path
@@ -23,6 +24,12 @@ MAPBOX_TOKEN = os.getenv("MAPBOX_TOKEN", "")
 
 # Default map center (Melbourne)
 DEFAULT_CENTER = {"lat": -37.8136, "lon": 144.9631, "zoom": 11}
+
+# --- Epic 2 config ---
+OSRM_BASE_URL = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org")
+EPIC2_SEARCH_RADIUS_DEFAULT_M = int(os.getenv("EPIC2_SEARCH_RADIUS_DEFAULT_M", "600"))
+
+
 
 # Your Aurora table name 
 TABLE = os.getenv("CRASH_TABLE", "cyclist_crashes")
@@ -83,22 +90,25 @@ engine = create_engine(
 # ---------------------------------------------------------------------
 # Flask app
 # ---------------------------------------------------------------------
-app = Flask(__name__, template_folder="templates", static_folder="static")
+app = Flask(__name__, template_folder="templates", static_folder="assets",static_url_path="/assets")
 # Allow cross-origin only for API during local dev; in prod, prefer same-origin.
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 
 @app.get("/")
 def index():
-    return redirect(url_for("epic1_page"))
+    return render_template("index.html")
 
+@app.get("/epics")
+def select():
+    return render_template("epic_selector.html")
 
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
 
 
-@app.get("/epic1")
+@app.get("/hazards")
 def epic1_page():
     """Render Epic 1 UI page."""
     initial_view = dict(DEFAULT_CENTER)  # copy
@@ -108,10 +118,31 @@ def epic1_page():
         initial_view=initial_view,
     )
 
+@app.get("/routes")
+def epic2_page():
+    """Render Epic 2 demo page (Safe Route & Infrastructure Planner)."""
+    initial_view = dict(DEFAULT_CENTER)  # reuse your Melbourne defaults
+    return render_template(
+        "epic2.html",
+        mapbox_token=MAPBOX_TOKEN or "",
+        initial_view=initial_view,
+    )
+
+@app.errorhandler(404)
+def _404(e):
+    return (jsonify({"error":"Not Found","path":request.path}), 404) if request.path.startswith("/api/") else e
+
+@app.errorhandler(500)
+def _500(e):
+    return (jsonify({"error":"Server error"}), 500) if request.path.startswith("/api/") else e
+
 
 # ---------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------
+
+# -------------------- Epic 1 helpers --------------------
+
 def _csv(name: str) -> List[str]:
     raw = (request.args.get(name) or "").strip()
     if not raw:
@@ -121,6 +152,115 @@ def _csv(name: str) -> List[str]:
 
 def _sev_color(s: str) -> str:
     return SEV_COLORS.get(s or "Unknown", "#888888")
+
+
+# -------------------- Epic 2 helpers --------------------
+
+def _parse_latlon_csv(val: str):
+    """Parse 'lat,lon' into tuple[float,float]. Raises ValueError on bad input."""
+    lat_str, lon_str = [x.strip() for x in val.split(",", 1)]
+    return float(lat_str), float(lon_str)
+
+def _osrm_route(start_lat, start_lon, end_lat, end_lon, alternatives=2):
+    """
+    Call OSRM bicycle profile; returns list of candidate routes with geojson LineStrings.
+    """
+    slon, slat = start_lon, start_lat
+    elon, elat = end_lon, end_lat
+    url = f"{OSRM_BASE_URL.rstrip('/')}/route/v1/bicycle/{slon},{slat};{elon},{elat}"
+    params = {
+        "overview": "full",
+        "geometries": "geojson",
+        "alternatives": str(alternatives),
+        "annotations": "distance",
+        "steps": "false",
+    }
+    r = requests.get(url, params=params, timeout=6)
+    r.raise_for_status()
+    data = r.json()
+    return data.get("routes", [])
+
+from sqlalchemy import text, bindparam, String
+
+def _score_route_geojson(conn, route_geojson: dict) -> dict:
+    """
+    Robust scoring over intersections with bicycle_routes and bicycle_infrastructure.
+    Only length of linework is measured; collections/points/polygons are ignored.
+    """
+    sql = text("""
+    WITH input AS (
+      SELECT ST_SetSRID(ST_GeomFromGeoJSON(:route), 4326) AS g
+    ),
+    r AS (
+      SELECT
+        SUM(
+          CASE
+            WHEN GeometryType(ix) IN ('LINESTRING','MULTILINESTRING')
+            THEN ST_Length(ix::geography)
+            ELSE 0
+          END
+        ) AS overlap_m,
+        SUM(
+          CASE
+            WHEN GeometryType(ix) IN ('LINESTRING','MULTILINESTRING')
+            THEN ST_Length(ix::geography) * COALESCE(br.safety_score,60)::float
+            ELSE 0
+          END
+        ) AS wscore
+      FROM bicycle_routes br, input i,
+           LATERAL ST_Intersection(ST_MakeValid(br.geom), i.g) AS ix
+      WHERE br.geom IS NOT NULL
+        AND ST_DWithin(br.geom, i.g, 50)
+    ),
+    inf AS (
+      SELECT
+        SUM(
+          CASE
+            WHEN GeometryType(ix) IN ('LINESTRING','MULTILINESTRING')
+            THEN ST_Length(ix::geography)
+            ELSE 0
+          END
+        ) AS overlap_m,
+        SUM(
+          CASE
+            WHEN GeometryType(ix) IN ('LINESTRING','MULTILINESTRING')
+            THEN ST_Length(ix::geography) * COALESCE(bi.safety_score,60)::float
+            ELSE 0
+          END
+        ) AS wscore,
+        SUM(
+          CASE WHEN COALESCE(bi.hazards,'') ILIKE '%parking%' THEN 200.0 ELSE 0 END
+        ) AS hazard_penalty
+      FROM bicycle_infrastructure bi, input i,
+           LATERAL ST_Intersection(ST_MakeValid(bi.geom), i.g) AS ix
+      WHERE bi.geom IS NOT NULL
+        AND ST_DWithin(bi.geom, i.g, 50)
+    )
+    SELECT
+      COALESCE(r.overlap_m,0)  AS routes_overlap_m,
+      COALESCE(inf.overlap_m,0) AS infra_overlap_m,
+      CASE
+        WHEN (COALESCE(r.overlap_m,0)+COALESCE(inf.overlap_m,0)) > 0
+          THEN (COALESCE(r.wscore,0)+COALESCE(inf.wscore,0)) /
+               (COALESCE(r.overlap_m,0)+COALESCE(inf.overlap_m,0))
+        ELSE 60.0
+      END AS avg_safety_score,
+      COALESCE(inf.hazard_penalty,0) AS hazard_penalty
+    FROM r CROSS JOIN inf;
+    """).bindparams(bindparam("route", type_=String()))
+
+    row = conn.execute(sql, {"route": json.dumps(route_geojson)}).mappings().one()
+
+    overlap_km = (row["routes_overlap_m"] + row["infra_overlap_m"]) / 1000.0
+    score = overlap_km * 5.0 + (float(row["avg_safety_score"]) - (float(row["hazard_penalty"]) / 100.0))
+    return {
+        "overlap_km": round(overlap_km, 3),
+        "avg_safety_score": round(float(row["avg_safety_score"]), 2),
+        "hazard_penalty": round(float(row["hazard_penalty"]), 2),
+        "score": round(float(score), 3),
+    }
+
+
 
 
 # ---------------------------------------------------------------------
@@ -210,10 +350,161 @@ def api_incidents():
     return jsonify({"count": len(items), "items": items})
 
 
+# ---------------------------------------------------------------------
+# EPIC 2: Safe Route & Infrastructure Planner
+# ---------------------------------------------------------------------
+
+@app.get("/api/v2/infrastructure/nearby")
+def api_infra_nearby():
+    """
+    Query params:
+      lat, lon            required
+      radius_m            optional (default 600)
+      limit               optional (default 400, max 2000)
+      simplify_tol        optional degrees tolerance for ST_Simplify (default 0.00005 ~ 5m)
+    """
+    try:
+        lat = float(request.args.get("lat"))
+        lon = float(request.args.get("lon"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid lat/lon"}), 400
+
+    radius_m = float(request.args.get("radius_m", EPIC2_SEARCH_RADIUS_DEFAULT_M))
+    limit = min(int(request.args.get("limit", 400)), 2000)
+    tol = float(request.args.get("simplify_tol", 0.00005))  # ~5m
+
+    sql = text("""
+      WITH pt AS (
+        SELECT ST_SetSRID(ST_MakePoint(:lon,:lat), 4326) AS g
+      )
+      SELECT jsonb_build_object(
+        'type','Feature',
+        'geometry', ST_AsGeoJSON(
+            ST_Simplify(
+              ST_SnapToGrid(bi.geom, :tol), :tol
+            )
+        )::jsonb,
+        'properties', jsonb_build_object(
+            'infra_id', bi.infra_id,
+            'infra_type', bi.infra_type,
+            'road_name', bi.road_name,
+            'safety_score', bi.safety_score,
+            'length_km', bi.length_km
+        )
+      ) AS feat
+      FROM bicycle_infrastructure bi, pt
+      WHERE bi.geom IS NOT NULL
+        AND ST_DWithin(bi.geom::geography, pt.g::geography, :r)
+      ORDER BY ST_Distance(bi.geom::geography, pt.g::geography) ASC
+      LIMIT :lim;
+    """)
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {"lat": lat, "lon": lon, "r": radius_m, "lim": limit, "tol": tol}).all()
+            feats = [row[0] for row in rows]
+        return jsonify({"type": "FeatureCollection", "features": feats, "count": len(feats), "truncated": len(feats) >= limit})
+    except Exception as ex:
+        app.logger.exception("infra_nearby failed")
+        return jsonify({"error": f"DB error: {type(ex).__name__}"}), 500
+
+
+
+@app.get("/api/v2/routes/within_bbox")
+def api_routes_within_bbox():
+    """
+    Query params:
+      south, west, north, east (required) - map viewport
+    Returns GeoJSON FeatureCollection of clipped bicycle_routes in view.
+    """
+    q = request.args
+    try:
+        south = float(q.get("south")); west = float(q.get("west"))
+        north = float(q.get("north")); east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    sql = text("""
+      WITH box AS (
+        SELECT ST_MakeEnvelope(:west,:south,:east,:north,4326) AS e
+      )
+      SELECT jsonb_build_object(
+        'type','Feature',
+        'geometry', ST_AsGeoJSON(ST_Intersection(br.geom, e))::jsonb,
+        'properties', jsonb_build_object(
+            'route_id', br.route_id,
+            'route_name', br.route_name,
+            'type_clean', br.type_clean,
+            'safety_score', br.safety_score,
+            'length_km', br.length_km
+        )
+      ) AS feat
+      FROM bicycle_routes br, box
+      WHERE ST_Intersects(br.geom, e);
+    """)
+    with engine.begin() as conn:
+        feats = [row[0] for row in conn.execute(sql, {"south": south, "west": west, "north": north, "east": east}).all()]
+    return jsonify({"type": "FeatureCollection", "features": feats, "count": len(feats)})
+
+
+@app.get("/api/v2/plan")
+def api_plan_route():
+    try:
+        s_lat, s_lon = _parse_latlon_csv(request.args.get("start",""))
+        e_lat, e_lon = _parse_latlon_csv(request.args.get("end",""))
+    except Exception:
+        return jsonify({"error": "start/end must be 'lat,lon'"}), 400
+
+    alts = int(request.args.get("alternatives", 2))
+    try:
+        routes = _osrm_route(s_lat, s_lon, e_lat, e_lon, alts)
+    except requests.HTTPError as e:
+        return jsonify({"error": f"OSRM error: {e}"}), 502
+    except requests.RequestException:
+        return jsonify({"error": "OSRM unreachable"}), 502
+    if not routes:
+        return jsonify({"error": "No routes found"}), 404
+
+    scored = []
+    try:
+        with engine.begin() as conn:
+            for r in routes:
+                geo = r.get("geometry")
+                s = _score_route_geojson(conn, geo)
+                scored.append({
+                    "distance_km": round(r.get("distance", 0)/1000.0, 2),
+                    "duration_min": round(r.get("duration", 0)/60.0, 1),
+                    "geometry": geo,
+                    "score": s["score"],
+                    "overlap_km": s["overlap_km"],
+                    "avg_safety_score": s["avg_safety_score"],
+                    "hazard_penalty": s["hazard_penalty"],
+                })
+    except Exception as ex:
+        app.logger.exception("Epic2 scoring failed")
+        if request.args.get("debug") == "1":
+            return jsonify({"error": "DB/scoring error", "detail": str(ex)}), 500
+        # Fallback: still return OSRM routes with neutral metrics
+        for r in routes:
+            scored.append({
+                "distance_km": round(r.get("distance", 0)/1000.0, 2),
+                "duration_min": round(r.get("duration", 0)/60.0, 1),
+                "geometry": r.get("geometry"),
+                "score": 60.0, "overlap_km": 0.0, "avg_safety_score": 60.0, "hazard_penalty": 0.0
+            })
+
+    best = max(scored, key=lambda x: x["score"])
+    return jsonify({
+        "start": {"lat": s_lat, "lon": s_lon},
+        "end": {"lat": e_lat, "lon": e_lon},
+        "chosen": best,
+        "alternatives": scored,
+        "count": len(scored),
+    })
+
 
 # ---------------------------------------------------------------------
 # Main (dev server). In production, run with Gunicorn and Nginx.
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
     # Example: python epic1_app.py  -> http://127.0.0.1:5000/epic1
-    app.run(host="0.0.0.0",port=5000)
+    app.run(host="0.0.0.0",port=9000)

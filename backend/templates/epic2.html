@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PedalSafe | Epic 2: Safe Route Planner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" sizes="any">
+  <!-- Mapbox GL -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+
+  <style>
+    /* ---------------------------
+       PedalSafe Light + Lavender
+       --------------------------- */
+    :root{
+      --bg: #f7f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --ring: #e9e5ff;
+
+      --brand: #9B8AFB;       /* primary lavender */
+      --brand-600: #7C6EE6;
+      --brand-700: #6A5BD6;
+      --brand-100: #F3F0FF;   /* pale lavender surface */
+
+    --blue: #2563EB;          /* chosen thick line */
+    --blue-lite: #93C5FD;     /* dashed alt line */
+    --purple: #8B5CF6;        /* nearby infrastructure */
+    --green-lite: #86EFAC;    /* cycle network in view */
+
+      --ok: #10b981;
+      --warn: #f59e0b;
+    }
+
+    html,body{height:100%; margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;}
+    body{background:var(--bg); color:var(--text);}
+
+    .wrap{display:grid; grid-template-columns: 380px 1fr; height:100%; gap:16px; padding:16px; box-sizing:border-box;}
+    .panel{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:18px;
+      box-shadow: 0 10px 15px -12px rgba(31,41,55,.15);
+      display:flex; flex-direction:column;  
+    }
+
+    .brand{
+      display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;
+    }
+    .brand h1{font-size:18px; margin:0; font-weight:800; letter-spacing:.2px;}
+
+    .sub{color:var(--muted); font-size:12px; margin-bottom:16px;}
+    label{font-size:12px; color:var(--muted); display:block; margin:12px 0 6px;}
+    input[type=text], select{
+      width:100%; padding:12px 12px; border-radius:12px; border:1px solid var(--border); background:#fff; color:var(--text);
+      outline:none; transition: box-shadow .15s, border-color .15s;
+    }
+    input[type=text]:focus, select:focus{border-color:var(--brand-600); box-shadow:0 0 0 4px var(--ring);}
+    .row{display:flex; gap:8px; align-items:center;}
+    .btn{
+      background: linear-gradient(90deg, var(--brand-700), var(--brand-600));
+      color:#fff; border:none; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer;
+      box-shadow: 0 6px 14px -8px var(--brand-700);
+    }
+    .btn.secondary{
+      background:#fff; color:var(--text); border:1px solid var(--border);
+      box-shadow:none;
+    }
+    .btn:disabled{opacity:.6; cursor:not-allowed;}
+
+    .toggle{display:flex; align-items:center; gap:10px; margin-top:12px; user-select:none;}
+    .note{font-size:12px; color:var(--muted); margin-top:8px;}
+
+    .kpi{
+      display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px;
+    }
+    .card{
+      background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px;
+    }
+    .label{font-size:12px; color:var(--muted); margin-bottom:4px;}
+    .num{font-weight:800; font-size:18px;}
+    .alt-list{margin-top:10px; font-size:12px; color:var(--muted);}
+    .alt-item{
+      background:var(--brand-100); border:1px solid var(--ring); color:var(--brand-700);
+      padding:8px 10px; border-radius:10px; margin-bottom:6px;
+    }
+
+    .legend{margin-top:10px; font-size:12px; color:var(--muted);}
+  .pill{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:6px 12px; border-radius:999px; font-weight:800; letter-spacing:.2px;
+    background:#f3f4f6; border:1px solid #e5e7eb;
+  }
+  .pill::before{content:""; width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 2px #fff inset;}
+  .pill.p-chosen{ color:var(--blue); }
+  .pill.p-chosen::before{ background:var(--blue); }
+  .pill.p-alt{ color:var(--blue-lite); }
+  .pill.p-alt::before{ background:var(--blue-lite); }
+  .pill.p-infra{ color:var(--purple); }
+  .pill.p-infra::before{ background:var(--purple); }
+  .pill.p-network{ color:#059669; } /* darker text over light green */
+  .pill.p-network::before{ background:var(--green-lite); }
+
+    .footer{margin-top:20px; font-size:12px; color:var(--muted);}
+    #map{
+      width:100%; height:100%; border:1px solid var(--border); border-radius:16px; overflow:hidden;
+      box-shadow: 0 10px 15px -12px rgba(31,41,55,.15);
+    }
+
+    @media (max-width: 980px){
+      .wrap{grid-template-columns: 1fr; grid-auto-rows: min-content auto;}
+      .panel{order:2;}
+      #map{order:1; height:60vh;}
+    }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <aside class="panel">
+    <div class="brand">
+      <h1>PedalSafe · Safe Route Planner</h1>
+    </div>
+    <div class="sub">Plan a bicycle-friendly route and see nearby bike infrastructure.</div>
+
+    <label>Start (lat,lon)</label>
+    <div class="row">
+      <input id="start" type="text" placeholder="-37.819482,144.952744" inputmode="decimal" autocomplete="off">
+      <button class="btn secondary" id="pickStart" title="Pick on map">Pick</button>
+    </div>
+
+    <label>End (lat,lon)</label>
+    <div class="row">
+      <input id="end" type="text" placeholder="-37.819114,144.953991" inputmode="decimal" autocomplete="off">
+      <button class="btn secondary" id="pickEnd" title="Pick on map">Pick</button>
+    </div>
+
+    <label>Alternatives</label>
+    <select id="alts">
+      <option value="0">0</option>
+      <option value="1" selected>1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+    </select>
+
+    <div class="row" style="margin-top:12px;">
+      <button class="btn" id="planBtn">Plan route</button>
+      <button class="btn secondary" id="useCenter" title="Use current map center">Use map center</button>
+    </div>
+
+    <div class="toggle">
+      <input type="checkbox" id="showInfra" checked>
+      <label for="showInfra">Show nearby infrastructure</label>
+    </div>
+    <div class="toggle">
+      <input type="checkbox" id="showNetwork" checked>
+      <label for="showNetwork">Show cycle routes in view</label>
+    </div>
+
+    <div class="kpi">
+      <div class="card">
+        <div class="label">Distance</div>
+        <div class="num" id="kDistance">-</div>
+      </div>
+      <div class="card">
+        <div class="label">Duration</div>
+        <div class="num" id="kDuration">-</div>
+      </div>
+      <div class="card">
+        <div class="label">Overlap with infra</div>
+        <div class="num" id="kOverlap">-</div>
+      </div>
+      <div class="card">
+        <div class="label">Avg safety</div>
+        <div class="num" id="kSafety">-</div>
+      </div>
+    </div>
+
+    <div class="alt-list" id="altList"></div>
+
+<div class="legend">
+  <div><span class="pill p-chosen">Chosen</span> thick <b>blue</b> line</div>
+  <div><span class="pill p-alt">Alternative</span> <b>light-blue</b> dashed line</div>
+  <div><span class="pill p-infra">Infrastructure</span> <b>purple</b> overlay</div>
+  <div><span class="pill p-network">Cycle network</span> <b>light-green</b> overlay</div>
+</div>
+
+
+
+    <div class="footer">
+      Tip: click <b>Pick</b> then click on the map to set a point. <br>
+      You can also set the first empty box to the map center.
+    </div>
+  </aside>
+
+  <main id="map"></main>
+</div>
+
+<script>
+  // Jinja variables
+  mapboxgl.accessToken = "{{ mapbox_token }}";
+  const INIT = {{ initial_view | tojson }};
+
+  // Light style to match the UI
+  const map = new mapboxgl.Map({
+    container: 'map',
+    style: 'mapbox://styles/mapbox/light-v11',
+    center: [INIT.lon, INIT.lat],
+    zoom: INIT.zoom
+  });
+  map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+  map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+
+  const geo = new mapboxgl.GeolocateControl({ trackUserLocation: true, showAccuracyCircle: false });
+  map.addControl(geo, 'top-right');
+
+  let pickMode = null; // 'start' | 'end' | null
+  const $ = (id) => document.getElementById(id);
+
+  $('pickStart').onclick = () => { pickMode = 'start'; $('pickStart').textContent='Click map...'; $('pickEnd').textContent='Pick'; };
+  $('pickEnd').onclick   = () => { pickMode = 'end';   $('pickEnd').textContent='Click map...';  $('pickStart').textContent='Pick'; };
+
+  $('useCenter').onclick = () => {
+    const c = map.getCenter();
+    const s = `${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
+    if (!$('start').value) $('start').value = s; else $('end').value = s;
+  };
+
+  map.on('click', (e) => {
+    if (!pickMode) return;
+    const v = `${e.lngLat.lat.toFixed(6)},${e.lngLat.lng.toFixed(6)}`;
+    if (pickMode === 'start') $('start').value = v;
+    if (pickMode === 'end')   $('end').value = v;
+    pickMode = null;
+    $('pickStart').textContent='Pick';
+    $('pickEnd').textContent='Pick';
+  });
+
+  // ---- Map sources & lavender styling ----
+  function ensureSources(){
+  // sources (unchanged)
+  if(!map.getSource('chosen'))
+    map.addSource('chosen', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
+  if(!map.getSource('alts'))
+    map.addSource('alts', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
+  if(!map.getSource('infra'))
+    map.addSource('infra', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
+  if(!map.getSource('routes'))
+    map.addSource('routes', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
+  if(!map.getSource('points'))
+    map.addSource('points', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
+
+  // --- CHOSEN: blue with white case + soft glow ---
+  if(!map.getLayer('chosen-glow')){
+    map.addLayer({ id:'chosen-glow', type:'line', source:'chosen',
+      paint:{
+        'line-color': '#60A5FA',             // blue glow
+        'line-opacity': 0.22,
+        'line-width': ['interpolate',['linear'],['zoom'], 10, 10, 14, 22],
+        'line-blur': 2.0
+      }
+    });
+  }
+  if(!map.getLayer('chosen-case')){
+    map.addLayer({ id:'chosen-case', type:'line', source:'chosen',
+      paint:{
+        'line-color': '#ffffff',
+        'line-opacity': 0.85,
+        'line-width': ['interpolate',['linear'],['zoom'], 10, 6, 14, 12]
+      }
+    });
+  }
+  if(!map.getLayer('chosen-line')){
+    map.addLayer({ id:'chosen-line', type:'line', source:'chosen',
+      paint:{
+        'line-color': '#2563EB',             // BLUE (thick)
+        'line-width': ['interpolate',['linear'],['zoom'], 10, 4, 14, 8]
+      }
+    });
+  }
+
+  // --- ALTERNATIVES: light-blue dashed + subtle white case ---
+  if(!map.getLayer('alts-case')){
+    map.addLayer({ id:'alts-case', type:'line', source:'alts',
+      paint:{
+        'line-color':'#ffffff',
+        'line-opacity':0.7,
+        'line-width': ['interpolate',['linear'],['zoom'], 10, 4, 14, 7]
+      }
+    });
+  }
+  if(!map.getLayer('alts-line')){
+    map.addLayer({ id:'alts-line', type:'line', source:'alts',
+      paint:{
+        'line-color':'#93C5FD',              // LIGHT BLUE (dashed)
+        'line-width':['interpolate',['linear'],['zoom'], 10, 2.6, 14, 5.5],
+        'line-dasharray':[2,2],
+        'line-opacity':0.95
+      }
+    });
+  }
+
+  // --- NEARBY INFRASTRUCTURE: purple ---
+  if(!map.getLayer('infra-line')){
+    map.addLayer({ id:'infra-line', type:'line', source:'infra',
+      paint:{
+        'line-color':'#8B5CF6',              // PURPLE
+        'line-opacity':0.55,
+        'line-width':['interpolate',['linear'],['zoom'], 10, 2, 14, 3.4]
+      }
+    });
+  }
+
+  // --- CYCLE NETWORK IN VIEW: light green ---
+  if(!map.getLayer('routes-line')){
+    map.addLayer({ id:'routes-line', type:'line', source:'routes',
+      paint:{
+        'line-color':'#86EFAC',              // LIGHT GREEN
+        'line-opacity':0.55,
+        'line-width':['interpolate',['linear'],['zoom'], 10, 1.8, 14, 3.2]
+      }
+    });
+  }
+
+  // markers
+  if(!map.getLayer('points-circle')){
+    map.addLayer({ id:'points-circle', type:'circle', source:'points',
+      paint:{
+        'circle-radius': ['interpolate',['linear'],['zoom'], 10, 6, 14, 9],
+        'circle-color': '#2563EB',
+        'circle-stroke-color':'#ffffff',
+        'circle-stroke-width':2
+      }
+    });
+  }
+}
+
+
+  const featureFromLineString = (geojson) => ({ type:'Feature', geometry: geojson, properties:{} });
+
+  function drawPlan(json){
+    const chosen = featureFromLineString(json.chosen.geometry);
+    map.getSource('chosen').setData({ type:'FeatureCollection', features:[chosen] });
+
+    const alts = json.alternatives.map(r => featureFromLineString(r.geometry));
+    map.getSource('alts').setData({ type:'FeatureCollection', features: alts });
+
+    const pts = [
+      { type:'Feature', geometry:{ type:'Point', coordinates:[json.start.lon, json.start.lat] } },
+      { type:'Feature', geometry:{ type:'Point', coordinates:[json.end.lon, json.end.lat] } },
+    ];
+    map.getSource('points').setData({ type:'FeatureCollection', features: pts });
+
+    $('kDistance').textContent = json.chosen.distance_km + ' km';
+    $('kDuration').textContent = json.chosen.duration_min + ' min';
+    $('kOverlap').textContent  = json.chosen.overlap_km + ' km';
+    $('kSafety').textContent   = json.chosen.avg_safety_score;
+
+    $('altList').innerHTML = json.alternatives.map((r,i)=>
+      `<div class="alt-item">#${i+1} · ${r.distance_km} km · ${r.duration_min} min · score ${r.score}</div>`
+    ).join('');
+
+    const coords = json.chosen.geometry.coordinates;
+    const bounds = coords.reduce((b,c)=>b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
+    map.fitBounds(bounds, { padding: 60, duration: 600 });
+  }
+
+  async function planRoute(){
+    const s = $('start').value.trim();
+    const e = $('end').value.trim();
+    const alts = $('alts').value;
+    if(!s || !e || !s.includes(',') || !e.includes(',')){
+      alert("Please enter start and end as 'lat,lon'.");
+      return;
+    }
+    $('planBtn').disabled = true;
+    try{
+      const url = `/api/v2/plan?start=${encodeURIComponent(s)}&end=${encodeURIComponent(e)}&alternatives=${alts}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      if(!res.ok) throw new Error(json.error || 'Route failed');
+      drawPlan(json);
+    }catch(err){
+      console.error(err);
+      alert('Failed to plan route: ' + err.message);
+    }finally{
+      $('planBtn').disabled = false;
+    }
+  }
+  $('planBtn').onclick = planRoute;
+
+  async function refreshInfra(){
+    if(!$('showInfra').checked){
+      map.getSource('infra').setData({ type:'FeatureCollection', features:[] });
+      return;
+    }
+    const c = map.getCenter();
+    const url = `/api/v2/infrastructure/nearby?lat=${c.lat}&lon=${c.lng}&radius_m=600`;
+    const res = await fetch(url);
+    const json = await res.json();
+    if(res.ok) map.getSource('infra').setData(json);
+  }
+
+  async function refreshNetwork(){
+    if(!$('showNetwork').checked){
+      map.getSource('routes').setData({ type:'FeatureCollection', features:[] });
+      return;
+    }
+    const b = map.getBounds();
+    const url = `/api/v2/routes/within_bbox?south=${b.getSouth()}&west=${b.getWest()}&north=${b.getNorth()}&east=${b.getEast()}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    if(res.ok) map.getSource('routes').setData(json);
+  }
+
+  $('showInfra').onchange = refreshInfra;
+  $('showNetwork').onchange = refreshNetwork;
+
+  map.on('load', () => {
+    ensureSources();
+    refreshInfra();
+    refreshNetwork();
+  });
+  map.on('moveend', () => {
+    refreshInfra();
+    refreshNetwork();
+  });
+</script>
+</body>
+</html>
