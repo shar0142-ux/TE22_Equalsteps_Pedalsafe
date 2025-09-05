@@ -90,7 +90,7 @@ engine = create_engine(
 # ---------------------------------------------------------------------
 # Flask app
 # ---------------------------------------------------------------------
-app = Flask(__name__, template_folder="templates", static_folder="assets",static_url_path="/assets")
+app = Flask(__name__, template_folder="templates", static_folder="assets", static_url_path="/assets")
 # Allow cross-origin only for API during local dev; in prod, prefer same-origin.
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
@@ -160,6 +160,78 @@ def _parse_latlon_csv(val: str):
     """Parse 'lat,lon' into tuple[float,float]. Raises ValueError on bad input."""
     lat_str, lon_str = [x.strip() for x in val.split(",", 1)]
     return float(lat_str), float(lon_str)
+
+def _geocode_location(query: str) -> tuple[float, float]:
+    """
+    Use Mapbox Geocoding API to convert place names to latitude and longitude coordinates
+    Prioritize search in Melbourne CBD area
+    """
+    if not MAPBOX_TOKEN:
+        raise ValueError("Mapbox token not configured")
+    
+    base_url = "https://api.mapbox.com/geocoding/v5/mapbox.places"
+    encoded_query = requests.utils.quote(query)
+    url = f"{base_url}/{encoded_query}.json"
+    
+    
+    params = {
+        "access_token": MAPBOX_TOKEN,
+        "country": "AU",
+        "types": "poi,place,address",
+        "limit": 5,  # Get more results for filtering
+        "bbox": "144.8,-37.9,145.1,-37.7"  
+    }
+    
+    try:
+        response = requests.get(url, params=params, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        
+        if not data.get("features"):
+            # If CBD not found, expand search area
+            params["bbox"] = "144.5,-38.0,145.5,-37.5"
+            response = requests.get(url, params=params, timeout=10)
+            response.raise_for_status()
+            data = response.json()
+            
+            if not data.get("features"):
+                raise ValueError(f"Location '{query}' not found")
+        
+        features = data["features"]
+        
+        # Prioritize CBD results
+        # Calculate distance from each result to Melbourne CBD (Flinders Street)
+        melbourne_center = (-37.8136, 144.9631)  # Melbourne CBD coordinates
+        
+        def distance_to_center(feature):
+            lon, lat = feature["center"]
+            # Simple Euclidean distance calculation
+            return ((lat - melbourne_center[0]) ** 2 + (lon - melbourne_center[1]) ** 2) ** 0.5
+        
+        # Sort by distance, choose the closest
+        features.sort(key=distance_to_center)
+        
+        feature = features[0]
+        lon, lat = feature["center"]
+        
+        # Log for debugging
+        print(f"[Geocoding] '{query}' -> {lat}, {lon} (distance to center: {distance_to_center(feature):.4f})")
+        
+        return lat, lon
+        
+    except requests.RequestException as e:
+        raise ValueError(f"Geocoding service error: {e}")
+    except (KeyError, IndexError) as e:
+        raise ValueError(f"Invalid response from geocoding service: {e}")
+
+def _parse_latlon_csv_list(val: str) -> tuple[float,float]:
+    """Parse 'lat,lon' into tuple[float,float]. Raises ValueError on bad input."""
+    if ',' in val and val.count(',') == 1:
+        try:
+            return _parse_latlon_csv(val)
+        except ValueError:
+            pass
+    return _geocode_location(val)
 
 def _osrm_route(start_lat, start_lon, end_lat, end_lon, alternatives=2):
     """
@@ -362,6 +434,7 @@ def api_infra_nearby():
       radius_m            optional (default 600)
       limit               optional (default 400, max 2000)
       simplify_tol        optional degrees tolerance for ST_Simplify (default 0.00005 ~ 5m)
+      detailed            optional (default false) - if true, returns different colors for 8 infrastructure types
     """
     try:
         lat = float(request.args.get("lat"))
@@ -372,6 +445,7 @@ def api_infra_nearby():
     radius_m = float(request.args.get("radius_m", EPIC2_SEARCH_RADIUS_DEFAULT_M))
     limit = min(int(request.args.get("limit", 400)), 2000)
     tol = float(request.args.get("simplify_tol", 0.00005))  # ~5m
+    detailed = request.args.get("detailed", "false").lower() == "true"
 
     sql = text("""
       WITH pt AS (
@@ -389,7 +463,22 @@ def api_infra_nearby():
             'infra_type', bi.infra_type,
             'road_name', bi.road_name,
             'safety_score', bi.safety_score,
-            'length_km', bi.length_km
+            'length_km', bi.length_km,
+            'color', CASE 
+              WHEN :detailed THEN
+                CASE bi.infra_type
+                  WHEN 'Basic painted lane' THEN '#FF6B6B'           -- red
+                  WHEN 'Buffered painted lane' THEN '#4ECDC4'        -- cyan
+                  WHEN 'Intermittent/informal (on-road)' THEN '#45B7D1' -- blue
+                  WHEN 'Protected bike lane (on-road)' THEN '#96CEB4'   -- green
+                  WHEN 'Separated path (off-road)' THEN '#FFEAA7'      -- yellow
+                  WHEN 'Shared bike/parking lane' THEN '#DDA0DD'       -- purple
+                  WHEN 'Shared street (sharrows)' THEN '#F8B195'       -- orange
+                  WHEN 'Shared use path (off-road)' THEN '#6C5B7B'     -- deep purple
+                  ELSE '#8B5CF6'                                       -- default purple
+                END
+              ELSE '#86EFAC'  -- default green cycle network
+            END
         )
       ) AS feat
       FROM bicycle_infrastructure bi, pt
@@ -400,13 +489,39 @@ def api_infra_nearby():
     """)
     try:
         with engine.begin() as conn:
-            rows = conn.execute(sql, {"lat": lat, "lon": lon, "r": radius_m, "lim": limit, "tol": tol}).all()
+            rows = conn.execute(sql, {"lat": lat, "lon": lon, "r": radius_m, "lim": limit, "tol": tol, "detailed": detailed}).all()
             feats = [row[0] for row in rows]
         return jsonify({"type": "FeatureCollection", "features": feats, "count": len(feats), "truncated": len(feats) >= limit})
     except Exception as ex:
         app.logger.exception("infra_nearby failed")
         return jsonify({"error": f"DB error: {type(ex).__name__}"}), 500
 
+
+
+@app.get("/api/v1/geocode")
+def api_geocode():
+    """
+    Geocoding API: Convert place names to coordinates
+    Query parameter: q (place name)
+    Returns: {"lat": float, "lon": float, "name": str}
+    """
+    query = request.args.get("q", "").strip()
+    if not query:
+        return jsonify({"error": "Missing query parameter 'q'"}), 400
+    
+    try:
+        lat, lon = _geocode_location(query)
+        return jsonify({
+            "lat": lat,
+            "lon": lon,
+            "name": query,
+            "success": True
+        })
+    except ValueError as e:
+        return jsonify({"error": str(e), "success": False}), 400
+    except Exception as e:
+        app.logger.exception("Geocoding failed")
+        return jsonify({"error": "Internal server error", "success": False}), 500
 
 
 @app.get("/api/v2/routes/within_bbox")
@@ -449,10 +564,10 @@ def api_routes_within_bbox():
 @app.get("/api/v2/plan")
 def api_plan_route():
     try:
-        s_lat, s_lon = _parse_latlon_csv(request.args.get("start",""))
-        e_lat, e_lon = _parse_latlon_csv(request.args.get("end",""))
+        s_lat, s_lon = _parse_latlon_csv_list(request.args.get("start",""))
+        e_lat, e_lon = _parse_latlon_csv_list(request.args.get("end",""))
     except Exception:
-        return jsonify({"error": "start/end must be 'lat,lon'"}), 400
+        return jsonify({"error": "start/end must be 'lat,lon' or location name"}), 400
 
     alts = int(request.args.get("alternatives", 2))
     try:
