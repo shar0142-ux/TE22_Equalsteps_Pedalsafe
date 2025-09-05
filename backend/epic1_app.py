@@ -90,7 +90,7 @@ engine = create_engine(
 # ---------------------------------------------------------------------
 # Flask app
 # ---------------------------------------------------------------------
-app = Flask(__name__, template_folder="templates", static_folder="templates/assets", static_url_path="/assets")
+app = Flask(__name__, template_folder="templates", static_folder="/assets", static_url_path="/assets")
 # Allow cross-origin only for API during local dev; in prod, prefer same-origin.
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
