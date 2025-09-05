@@ -5,6 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PedalSafe|Features</title>
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" sizes="any">
+  
+  <!-- BACK BUTTON STYLES -->
+  <style>
+    .back-button {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: #ff0000;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      z-index: 10000;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    .back-button a {
+      color: white;
+      text-decoration: none;
+    }
+    .back-button a:hover {
+      text-decoration: underline;
+    }
+    .features {
+      margin-top: 80px !important;
+    }
+  </style>
   <!-- Brand font (optional) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -196,10 +224,10 @@
     }
 
     /* Back button hover effect */
-    .back-btn:hover {
-      background: rgba(255,255,255,0.2) !important;
+    .back-btn:hover, a[href="/"]:hover {
+      background: rgba(0,0,0,0.5) !important;
       transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
     }
   </style>
 </head>
@@ -207,10 +235,9 @@
 
   <section class="features" aria-labelledby="ps-features">
     <header class="header">
-      <div style="margin-bottom: 20px;">
-        <a href="/" class="back-btn" style="display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; padding: 12px 20px; background: rgba(255,255,255,0.1); border-radius: 25px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); transition: all 0.3s ease;">
-          <span style="font-size: 18px;">←</span>
-          Back to Home
+      <div style="position: absolute; top: 20px; left: 20px; z-index: 1000;">
+        <a href="/" style="display: inline-block; background: linear-gradient(135deg, #ff7a18 0%, #b100ff 45%, #6f00ff 100%); color: white; padding: 12px 20px; text-decoration: none; border-radius: 20px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(111,0,255,0.3); border: 1px solid rgba(255,255,255,0.2);">
+          ← BACK TO HOME
         </a>
       </div>
       <h1 id="ps-features">Your path, made safer.</h1>

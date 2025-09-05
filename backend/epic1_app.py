@@ -622,4 +622,4 @@ def api_plan_route():
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
     # Example: python epic1_app.py  -> http://127.0.0.1:5000/epic1
-    app.run(host="0.0.0.0",port=9000)
+    app.run(host="0.0.0.0",port=9000,debug=True)

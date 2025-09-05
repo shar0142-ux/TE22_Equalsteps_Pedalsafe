@@ -244,6 +244,80 @@
     <script src="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.js"></script>
 
     <!-- Initialize Swiper -->
-    <script src="{{ url_for('static', filename='js/swiper.js') }}"></script>
+    <script>
+      var swiper = new Swiper(".mySwiper", {
+        effect: "coverflow",
+        grabCursor: true,
+        centeredSlides: true,
+        slidesPerView: "auto",
+        loop: true,
+        autoplay: {
+          delay: 3000,
+          disableOnInteraction: false,
+        },
+        coverflowEffect: {
+          rotate: 15,
+          stretch: 0,
+          depth: 200,
+          modifier: 1,
+          slideShadows: true,
+        },
+        pagination: {
+          el: ".swiper-pagination",
+          clickable: true,
+        },
+        navigation: {
+          nextEl: ".swiper-button-next",
+          prevEl: ".swiper-button-prev",
+        },
+        // 鼠标悬停控制
+        on: {
+          init: function () {
+            const swiperEl = this.el;
+            let isHovering = false;
+            let mouseX = 0;
+            let centerX = 0;
+            
+            // 鼠标进入时暂停自动播放
+            swiperEl.addEventListener('mouseenter', () => {
+              isHovering = true;
+              this.autoplay.stop();
+            });
+            
+            // 鼠标离开时恢复自动播放
+            swiperEl.addEventListener('mouseleave', () => {
+              isHovering = false;
+              this.autoplay.start();
+            });
+            
+            // 鼠标移动控制滑动（带防抖）
+            let lastSlideTime = 0;
+            const slideDelay = 800; // 800ms防抖延迟
+            
+            swiperEl.addEventListener('mousemove', (e) => {
+              if (!isHovering) return;
+              
+              const now = Date.now();
+              if (now - lastSlideTime < slideDelay) return;
+              
+              const rect = swiperEl.getBoundingClientRect();
+              centerX = rect.left + rect.width / 2;
+              mouseX = e.clientX;
+              
+              // 根据鼠标位置决定滑动方向
+              if (mouseX < centerX - 80) {
+                // 鼠标在左侧，向左滑动
+                this.slidePrev();
+                lastSlideTime = now;
+              } else if (mouseX > centerX + 80) {
+                // 鼠标在右侧，向右滑动
+                this.slideNext();
+                lastSlideTime = now;
+              }
+            });
+          }
+        }
+      });
+    </script>
   </body>
 </html>
