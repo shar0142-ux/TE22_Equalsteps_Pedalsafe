@@ -375,6 +375,7 @@
   <div><span class="pill p-alt">Alternative</span> <b>light-blue</b> dashed line</div>
   <div><span class="pill p-infra">Detailed Infrastructure</span> <b>8 types</b> overlay</div>
    <div class="infra-legend" id="infraLegend" style="display: none;">
+
      <div><span style="color: #FF6B6B"></span> Basic painted lane</div>
      <div><span style="color: #4ECDC4"></span> Buffered painted lane</div>
      <div><span style="color: #45B7D1"></span> Intermittent/informal (on-road)</div>
@@ -383,6 +384,16 @@
      <div><span style="color: #DDA0DD"></span> Shared bike/parking lane</div>
      <div><span style="color: #F8B195"></span> Shared street (sharrows)</div>
      <div><span style="color: #6C5B7B"></span> Shared use path (off-road)</div>
+=======
+     <div><span style="color: #FF6B6B">●</span> Basic painted lane</div>
+     <div><span style="color: #4ECDC4">●</span> Buffered painted lane</div>
+     <div><span style="color: #45B7D1">●</span> Intermittent/informal (on-road)</div>
+     <div><span style="color: #96CEB4">●</span> Protected bike lane (on-road)</div>
+     <div><span style="color: #FFEAA7">●</span> Separated path (off-road)</div>
+     <div><span style="color: #DDA0DD">●</span> Shared bike/parking lane</div>
+     <div><span style="color: #F8B195">●</span> Shared street (sharrows)</div>
+     <div><span style="color: #6C5B7B">●</span> Shared use path (off-road)</div>
+
    </div>
   <div><span class="pill p-network">Cycle network</span> <b>light-green</b> overlay</div>
 </div>
@@ -398,7 +409,11 @@
   <main id="map">
     <!-- Return to Home Page button positioned in top-left corner -->
     <div class="home-button-top-left">
+ feature/backend-integration-for-epic-1-and-2
       <a href="/" class="btn-home">🏠 Return to Home Page</a>
+=======
+      <a href="/epics" class="btn-home">🏠 Return to Home Page</a>
+main
     </div>
   </main>
 </div>
@@ -563,7 +578,11 @@
         drawPlan(json);
         
         // Show success message
+ feature/backend-integration-for-epic-1-and-2
         showNotification('Route planned automatically! ', 'success');
+=======
+        showNotification('Route planned automatically! 🚴‍♂️', 'success');
+ main
         
       } catch (err) {
         console.error('[Auto-Route] Error:', err);

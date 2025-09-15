@@ -17,11 +17,8 @@ PedalSafe is a web app that helps cyclists plan safer rides by visualising crash
 * Ao Shen (BIS): ashe0083@student.monash.edu
 
 ## Repository layout
-- `/frontend` — UI assets (HTML/CSS/JS) for I1 (no code here yet).
 - `/backend` — server/API placeholder for I1 deliverables.
 - `/data` — `raw/` (originals), `processed/` (cleaned), plus README.
-- `/docs` — diagrams, ADRs, meeting notes, scope & DoD.
-- `/infra` — deploy & ops runbooks (no scripts/binaries).
 - `/scripts` — step-by-step run/pentest checklists (no executables).
 
 ## Getting started
@@ -31,7 +28,7 @@ PedalSafe is a web app that helps cyclists plan safer rides by visualising crash
 
 1. **Clone the repo**
    ```bash
-   git clone <repo-url> pedalsafe
+   git clone <repo-url> 
    cd pedalsafe
    ```
 2. **Backend setup (Flask)**
@@ -39,7 +36,6 @@ PedalSafe is a web app that helps cyclists plan safer rides by visualising crash
    cd backend
    python -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
-   export FLASK_APP=wsgi.py
-   flask run
+   python app.py
    ```
 The server runs at: http://127.0.0.1:5000
