@@ -97,11 +97,28 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+     return render_template("index2.html")
 
-@app.get("/epics")
+@app.get("/iteration1")
+def index():
+     return render_template("index1.html")
+@app.get("/iteration2")
+def index():
+     return render_template("index2.html")
+# @app.get("/iteration3")
+# def index():
+#     return render_template("index3.html")
+
+@app.get("/iteration1/epics")
 def select():
-    return render_template("epic_selector.html")
+    return render_template("epic_selector1.html")
+@app.get("/iteration2/epics")
+def select():
+    return render_template("epic_selector2.html")
+# @app.get("iteration3/epics")
+# def select():
+#     return render_template("epic_selector3.html")
+
 
 @app.get("/healthz")
 def healthz():
@@ -109,6 +126,12 @@ def healthz():
 
 
 @app.get("/hazards")
+@app.get("/iteration1/hazards")
+@app.get("/iteration2/hazards")
+@app.get("/iteration3/hazards")
+@app.get("/iteration1/epics/hazards")
+@app.get("/iteration2/epics/hazards")
+@app.get("/iteration3/epics/hazards")
 def epic1_page():
     """Render Epic 1 UI page."""
     initial_view = dict(DEFAULT_CENTER)  # copy
@@ -119,9 +142,15 @@ def epic1_page():
     )
 
 @app.get("/routes")
+@app.get("/iteration1/routes")
+@app.get("/iteration2/routes")
+@app.get("/iteration3/routes")
+@app.get("/iteration1/epics/routes")
+@app.get("/iteration2/epics/routes")
+@app.get("/iteration3/epics/routes")
 def epic2_page():
     """Render Epic 2 demo page (Safe Route & Infrastructure Planner)."""
-    initial_view = dict(DEFAULT_CENTER)  # reuse your Melbourne defaults
+    initial_view = dict(DEFAULT_CENTER)  # reuse Melbourne defaults
     return render_template(
         "epic2.html",
         mapbox_token=MAPBOX_TOKEN or "",

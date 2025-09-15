@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <header class="hero" role="banner" aria-label="PedalSafe header">
-  <h1>PedalSafe | Danger-Zone Awareness</h1>
-</header>
+    <div class="hero-content">
+      <h1>PedalSafe | Danger-Zone Awareness</h1>
+      <a href="/" class="btn-home">🏠 Return to Home Page</a>
+    </div>
+  </header>
   
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   
@@ -60,12 +63,40 @@ body::before { z-index: 0; }
   
 }
 
+.hero-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
 .hero h1 {
   margin: 0;
   font-weight: 900;
   letter-spacing: .2px;
   color: #f2eaff;          
   line-height: 1.15;
+}
+
+.btn-home {
+  display: inline-block;
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  text-decoration: none;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(10px);
+}
+
+.btn-home:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .hero .subtitle {
