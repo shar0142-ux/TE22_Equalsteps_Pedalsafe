@@ -100,23 +100,23 @@ def index():
      return render_template("index2.html")
 
 @app.get("/iteration1")
-def index():
+def index1():
      return render_template("index1.html")
 @app.get("/iteration2")
-def index():
+def index2():
      return render_template("index2.html")
 # @app.get("/iteration3")
-# def index():
+# def index3():
 #     return render_template("index3.html")
 
 @app.get("/iteration1/epics")
-def select():
+def select1():
     return render_template("epic_selector1.html")
 @app.get("/iteration2/epics")
-def select():
+def select2():
     return render_template("epic_selector2.html")
 # @app.get("iteration3/epics")
-# def select():
+# def select3():
 #     return render_template("epic_selector3.html")
 
 
