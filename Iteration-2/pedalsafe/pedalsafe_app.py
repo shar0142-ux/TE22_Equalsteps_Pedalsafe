@@ -157,6 +157,16 @@ def epic2_page():
         initial_view=initial_view,
     )
 
+
+@app.get("/quiz")
+@app.get("/iteration2/quiz")
+@app.get("/iteration3/quiz")
+@app.get("/iteration2/epics/quiz")
+@app.get("/iteration3/epics/quiz")
+def epic4_page():
+    """Render Epic 4 UI (Cycling Rules Quiz)."""
+    return render_template("epic4.html")
+
 @app.errorhandler(404)
 def _404(e):
     return (jsonify({"error":"Not Found","path":request.path}), 404) if request.path.startswith("/api/") else e
@@ -644,6 +654,84 @@ def api_plan_route():
         "alternatives": scored,
         "count": len(scored),
     })
+
+
+
+# ---------- EPIC 4: Cycling Rules Quiz (robust CSV loader) ----------
+from csv import DictReader
+import random
+
+@app.get("/api/v4/quiz")
+def api_quiz():
+    """
+    Returns quiz questions from CSV.
+    Query params:
+      count   -> how many questions (default 10, max 50)
+      shuffle -> '1' to shuffle (default 1)
+    """
+    try:
+        count = min(int(request.args.get("count", 10)), 50)
+    except Exception:
+        count = 10
+    shuffle = (request.args.get("shuffle", "1") == "1")
+
+    # CSV lives under assets/data/
+    data_path = Path(app.static_folder) / "data" / "Cyclist_Safety_Quiz.csv"
+    if not data_path.exists():
+        return jsonify({"count": 0, "items": [], "error": f"CSV not found at {data_path}"}), 200
+
+    items = []
+    with data_path.open("r", encoding="utf-8") as f:
+        # skipinitialspace helps with "A, B, C"
+        rdr = DictReader(f, skipinitialspace=True)
+        for row in rdr:
+            # Normalize keys + values (strip + remove BOM on keys)
+            norm = {}
+            for k, v in row.items():
+                k = (k or "").strip().lstrip("\ufeff")   # handle BOM + spaces
+                v = (v or "").strip()
+                norm[k] = v
+
+            qtext = norm.get("Question", "")
+            if not qtext:
+                continue  # skip rows with no question
+
+            # Handle "Correct Answer", "Correct Answer " (with trailing space), or "Correct"
+            ans = (norm.get("Correct Answer") or
+                   norm.get("Correct Answer ") or
+                   norm.get("Correct") or "").strip().upper()
+
+            # Build record; we don't strictly require ans to show questions,
+            # but if present validate it is one of A/B/C/D.
+            if ans and ans not in {"A", "B", "C", "D"}:
+                # skip malformed rows with bad answer code
+                continue
+
+            items.append({
+                "question": qtext,
+                "options": {
+                    "A": norm.get("A", ""),
+                    "B": norm.get("B", ""),
+                    "C": norm.get("C", ""),
+                    "D": norm.get("D", ""),
+                },
+                "answer": ans or "A",  # default to A if missing (shouldn't happen after normalization)
+            })
+
+    if shuffle:
+        random.shuffle(items)
+    items = items[:count]
+
+    # Return friendly hint if still empty
+    if not items:
+        return jsonify({
+            "count": 0,
+            "items": [],
+            "error": "CSV loaded but no rows parsed. Check headers are exactly: Question,A,B,C,D,Correct Answer",
+        }), 200
+
+    return jsonify({"count": len(items), "items": items})
+
 
 
 # ---------------------------------------------------------------------
