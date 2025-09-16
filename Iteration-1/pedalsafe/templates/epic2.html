@@ -358,14 +358,6 @@
         <div class="label">Duration</div>
         <div class="num" id="kDuration">-</div>
       </div>
-      <div class="card">
-        <div class="label">Overlap with infra</div>
-        <div class="num" id="kOverlap">-</div>
-      </div>
-      <div class="card">
-        <div class="label">Avg safety</div>
-        <div class="num" id="kSafety">-</div>
-      </div>
     </div>
 
     <div class="alt-list" id="altList"></div>
@@ -376,15 +368,6 @@
   <div><span class="pill p-infra">Detailed Infrastructure</span> <b>8 types</b> overlay</div>
    <div class="infra-legend" id="infraLegend" style="display: none;">
 
-     <div><span style="color: #FF6B6B"></span> Basic painted lane</div>
-     <div><span style="color: #4ECDC4"></span> Buffered painted lane</div>
-     <div><span style="color: #45B7D1"></span> Intermittent/informal (on-road)</div>
-     <div><span style="color: #96CEB4"></span> Protected bike lane (on-road)</div>
-     <div><span style="color: #FFEAA7"></span> Separated path (off-road)</div>
-     <div><span style="color: #DDA0DD"></span> Shared bike/parking lane</div>
-     <div><span style="color: #F8B195"></span> Shared street (sharrows)</div>
-     <div><span style="color: #6C5B7B"></span> Shared use path (off-road)</div>
-=======
      <div><span style="color: #FF6B6B">●</span> Basic painted lane</div>
      <div><span style="color: #4ECDC4">●</span> Buffered painted lane</div>
      <div><span style="color: #45B7D1">●</span> Intermittent/informal (on-road)</div>
@@ -409,11 +392,7 @@
   <main id="map">
     <!-- Return to Home Page button positioned in top-left corner -->
     <div class="home-button-top-left">
- feature/backend-integration-for-epic-1-and-2
       <a href="/" class="btn-home">🏠 Return to Home Page</a>
-=======
-      <a href="/epics" class="btn-home">🏠 Return to Home Page</a>
-main
     </div>
   </main>
 </div>
@@ -578,11 +557,7 @@ main
         drawPlan(json);
         
         // Show success message
- feature/backend-integration-for-epic-1-and-2
         showNotification('Route planned automatically! ', 'success');
-=======
-        showNotification('Route planned automatically! 🚴‍♂️', 'success');
- main
         
       } catch (err) {
         console.error('[Auto-Route] Error:', err);
@@ -881,8 +856,6 @@ main
       // Reset KPI data
       $('kDistance').textContent = '-';
       $('kDuration').textContent = '-';
-      $('kOverlap').textContent = '-';
-      $('kSafety').textContent = '-';
       
       // Reset map view
       map.flyTo({
@@ -1028,11 +1001,9 @@ main
 
     $('kDistance').textContent = json.chosen.distance_km + ' km';
     $('kDuration').textContent = json.chosen.duration_min + ' min';
-    $('kOverlap').textContent  = json.chosen.overlap_km + ' km';
-    $('kSafety').textContent   = json.chosen.avg_safety_score;
 
     $('altList').innerHTML = json.alternatives.map((r,i)=>
-      `<div class="alt-item">#${i+1} · ${r.distance_km} km · ${r.duration_min} min · score ${r.score}</div>`
+      `<div class="alt-item">#${i+1} · ${r.distance_km} km · ${r.duration_min} min </div>`
     ).join('');
 
     const coords = json.chosen.geometry.coordinates;
