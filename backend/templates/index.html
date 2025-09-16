@@ -270,7 +270,7 @@
           nextEl: ".swiper-button-next",
           prevEl: ".swiper-button-prev",
         },
-        // 鼠标悬停控制
+        // Mouse hover control
         on: {
           init: function () {
             const swiperEl = this.el;
@@ -278,21 +278,21 @@
             let mouseX = 0;
             let centerX = 0;
             
-            // 鼠标进入时暂停自动播放
+            // Pause autoplay when mouse enters
             swiperEl.addEventListener('mouseenter', () => {
               isHovering = true;
               this.autoplay.stop();
             });
             
-            // 鼠标离开时恢复自动播放
+            // Resume autoplay when mouse leaves
             swiperEl.addEventListener('mouseleave', () => {
               isHovering = false;
               this.autoplay.start();
             });
             
-            // 鼠标移动控制滑动（带防抖）
+            // Mouse movement controls sliding (with debounce)
             let lastSlideTime = 0;
-            const slideDelay = 800; // 800ms防抖延迟
+            const slideDelay = 800; // 800ms debounce delay
             
             swiperEl.addEventListener('mousemove', (e) => {
               if (!isHovering) return;
@@ -304,13 +304,13 @@
               centerX = rect.left + rect.width / 2;
               mouseX = e.clientX;
               
-              // 根据鼠标位置决定滑动方向
+              // Determine slide direction based on mouse position
               if (mouseX < centerX - 80) {
-                // 鼠标在左侧，向左滑动
+                // Mouse on left side, slide left
                 this.slidePrev();
                 lastSlideTime = now;
               } else if (mouseX > centerX + 80) {
-                // 鼠标在右侧，向右滑动
+                // Mouse on right side, slide right
                 this.slideNext();
                 lastSlideTime = now;
               }
