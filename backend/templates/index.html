@@ -136,21 +136,21 @@
 
             <div class="card swiper-slide">
               <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Chunyu Shi</span>
-                <span class="card__name">Data Specialist</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
                 <img src="{{ url_for('static', filename='img/peer3.jpg') }}" alt="card image">
               </div>
               <div class="card__content">
                 <span class="card__title">Surya Harikrishnan</span>
                 <span class="card__name">Tech Lead & Cyber Security Specialist</span>
+              </div>
+            </div>
+
+            <div class="card swiper-slide">
+              <div class="card__image">
+                <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="card image">
+              </div>
+              <div class="card__content">
+                <span class="card__title">Chunyu Shi</span>
+                <span class="card__name">Data Specialist</span>
               </div>
             </div>
 
@@ -167,9 +167,6 @@
           </div>
           <!-- Add Pagination -->
           <div class="swiper-pagination"></div>
-          <!-- Add Navigation -->
-          <div class="swiper-button-next"></div>
-          <div class="swiper-button-prev"></div>
         </div>
       </section>
     </main>
@@ -250,10 +247,12 @@
         grabCursor: true,
         centeredSlides: true,
         slidesPerView: "auto",
-        loop: true,
+        loop: false,
+        initialSlide: 0,
         autoplay: {
-          delay: 3000,
+          delay: 6000,
           disableOnInteraction: false,
+          stopOnLastSlide: true,
         },
         coverflowEffect: {
           rotate: 15,
@@ -265,34 +264,42 @@
         pagination: {
           el: ".swiper-pagination",
           clickable: true,
+          dynamicBullets: true,
         },
-        navigation: {
-          nextEl: ".swiper-button-next",
-          prevEl: ".swiper-button-prev",
+        // keyboard control
+        keyboard: {
+          enabled: true,
+          onlyInViewport: true,
         },
-        // 鼠标悬停控制
+        // mousewheel control
+        mousewheel: {
+          invert: false,
+        },
+        // mouse hover control
         on: {
           init: function () {
+            // ensure the first slide starts (Ao Shen)
+            this.slideTo(0, 0);
             const swiperEl = this.el;
             let isHovering = false;
             let mouseX = 0;
             let centerX = 0;
             
-            // 鼠标进入时暂停自动播放
+            // mouse enter to pause autoplay
             swiperEl.addEventListener('mouseenter', () => {
               isHovering = true;
               this.autoplay.stop();
             });
             
-            // 鼠标离开时恢复自动播放
+            // mouse leave to resume autoplay
             swiperEl.addEventListener('mouseleave', () => {
               isHovering = false;
               this.autoplay.start();
             });
             
-            // 鼠标移动控制滑动（带防抖）
+            // mouse move to control slide (with debounce)
             let lastSlideTime = 0;
-            const slideDelay = 800; // 800ms防抖延迟
+            const slideDelay = 1200; // 1200ms debounce delay, reduce sensitivity
             
             swiperEl.addEventListener('mousemove', (e) => {
               if (!isHovering) return;
@@ -304,19 +311,71 @@
               centerX = rect.left + rect.width / 2;
               mouseX = e.clientX;
               
-              // 根据鼠标位置决定滑动方向
-              if (mouseX < centerX - 80) {
-                // 鼠标在左侧，向左滑动
-                this.slidePrev();
-                lastSlideTime = now;
-              } else if (mouseX > centerX + 80) {
-                // 鼠标在右侧，向右滑动
-                this.slideNext();
-                lastSlideTime = now;
+              // based on mouse position to decide slide direction, increase trigger area
+              if (mouseX < centerX - 150) {
+                // mouse on the left, slide backward (Ao Shen → Surya → Chunyu → William)
+                if (!this.isEnd) {
+                  this.slideNext();
+                  lastSlideTime = now;
+                }
+              } else if (mouseX > centerX + 150) {
+                // mouse on the right, slide forward (William → Chunyu → Surya → Ao Shen)
+                if (!this.isBeginning) {
+                  this.slidePrev();
+                  lastSlideTime = now;
+                }
               }
+            });
+            
+            // add touch gesture support
+            let startX = 0;
+            let startY = 0;
+            
+            swiperEl.addEventListener('touchstart', (e) => {
+              startX = e.touches[0].clientX;
+              startY = e.touches[0].clientY;
+            });
+            
+            swiperEl.addEventListener('touchend', (e) => {
+              if (!startX || !startY) return;
+              
+              const endX = e.changedTouches[0].clientX;
+              const endY = e.changedTouches[0].clientY;
+              
+              const diffX = startX - endX;
+              const diffY = startY - endY;
+              
+              // ensure it's a horizontal slide instead of a vertical slide
+              if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (Math.abs(diffX) > 50) { // minimum slide distance
+                  if (diffX > 0) {
+                    // slide left, show next (Ao Shen → Surya → Chunyu → William)
+                    if (!this.isEnd) {
+                      this.slideNext();
+                    }
+                  } else {
+                    // slide right, show previous (William → Chunyu → Surya → Ao Shen)
+                    if (!this.isBeginning) {
+                      this.slidePrev();
+                    }
+                  }
+                }
+              }
+              
+              startX = 0;
+              startY = 0;
             });
           }
         }
+      });
+      
+      // ensure the first slide is displayed after page load
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+          if (swiper) {
+            swiper.slideTo(0, 0);
+          }
+        }, 100);
       });
     </script>
   </body>
