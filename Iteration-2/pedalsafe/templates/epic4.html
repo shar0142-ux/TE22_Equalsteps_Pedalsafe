@@ -2,14 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>PedalSafe ·  Cycling Rules Quiz</title>
+  <title>PedalSafe · Cycling Rules Quiz</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    /* ---- Theme ---- */
     :root{
-      --brand-purple:#7c3aed;     /* header like your other pages */
+      --brand-purple:#7c3aed;
       --brand-purple-2:#8b5cf6;
-      --apple-green:#86EFAC;       /* requested accent */
+      --apple-green:#86EFAC;
       --apple-green-2:#22c55e;
       --bg:#f6f8ff;
       --card:#ffffff;
@@ -17,209 +16,183 @@
       --muted:#64748b;
       --good:#10b981;
       --bad:#ef4444;
-      --ring:#dfe5ff;
       --shadow:0 20px 45px rgba(124,58,237,.15);
       --soft:0 8px 24px rgba(2,6,23,.08);
       --radius:18px;
     }
     *{box-sizing:border-box}
-    html,body{margin:0}
-    body{
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji",sans-serif;
-      color:var(--ink);
-      background:
-        radial-gradient(1200px 600px at 10% -10%, #e9d5ff 0%, rgba(233,213,255,0) 60%),
-        radial-gradient(900px 500px at 110% -20%, #c7f9cc 0%, rgba(199,249,204,0) 60%),
-        var(--bg);
-    }
+    body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);}
 
-    /* ---- Header ---- */
+    /* Header */
     .header{
-      background: linear-gradient(135deg, var(--brand-purple), var(--brand-purple-2));
-      padding: 22px 16px;
-      color:#fff;
-      position: sticky; top:0; z-index:10;
-      border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;
-      box-shadow: var(--shadow);
+      background:linear-gradient(135deg,var(--brand-purple),var(--brand-purple-2));
+      padding:22px 16px;color:#fff;position:sticky;top:0;z-index:10;
+      border-bottom-left-radius:18px;border-bottom-right-radius:18px;box-shadow:var(--shadow);
     }
     .container{max-width:1100px;margin:0 auto;padding:0 14px;}
     .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .title{margin:0;font-weight:800;font-size: clamp(22px, 2.8vw, 34px);}
+    .title{margin:0;font-weight:800;font-size:clamp(22px,2.8vw,34px)}
     .subtitle{margin:6px 0 0;opacity:.92;font-weight:500}
 
-    .btn-home-green {
-        display: inline-block;
-        padding: 10px 20px;
-        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-        color: white;
-        text-decoration: none;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 14px;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 12px rgba(34, 197, 94, 0.35);
-        backdrop-filter: blur(10px);
-    }
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+      background:linear-gradient(135deg,var(--apple-green),var(--apple-green-2));
+      border:none;color:#052e16;font-weight:800;padding:10px 16px;border-radius:999px;
+      box-shadow:0 6px 16px rgba(34,197,94,.25);}
+    .btn[disabled]{opacity:.55;cursor:not-allowed}
+    .btn-ghost{background:#ecfeff;color:#075985;border-radius:12px;border:1px solid #bae6fd;
+      padding:8px 12px;font-weight:600;cursor:pointer;}
+    .btn-home{padding:8px 14px;border-radius:12px;background:#22c55e;color:#fff;text-decoration:none;font-weight:600}
 
-    .btn-home-green:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(34, 197, 94, 0.45);
-        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+    /* Bubble-wrap stats */
+    .stats{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .stat-pill{
+      background:linear-gradient(135deg,#d1fae5,#a7f3d0);
+      color:#065f46;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;
+      box-shadow:0 4px 12px rgba(16,185,129,.25);border:1px solid #34d399;
+      display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+      transition:transform .2s ease, box-shadow .2s ease;
     }
-    .btn{
-      display:inline-flex;align-items:center;gap:8px;cursor:pointer;
-      background: linear-gradient(135deg, var(--apple-green), var(--apple-green-2));
-      border:none;color:#052e16;font-weight:800;padding:12px 16px;border-radius:999px;
-      box-shadow: 0 10px 20px rgba(34,197,94,.22);
-      text-decoration:none;
-    }
-    .btn:focus{outline:3px solid #bbf7d0;outline-offset:2px}
+    .stat-pill:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(16,185,129,.35)}
 
-    /* ---- Shell ---- */
-    .wrap{max-width:980px;margin:24px auto;padding:0 14px;}
-    .panel{background:var(--card); border-radius:var(--radius); box-shadow:var(--soft); border:1px solid #eef2ff;}
+    /* Layout */
+    .wrap{max-width:920px;margin:24px auto;padding:0 14px;}
+    .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--soft);border:1px solid #eef2ff;}
+    .toolbar{padding:16px;display:flex;align-items:center;gap:10px}
+    .toolbar .grow{margin-left:auto;color:var(--muted)}
 
-    /* ---- Toolbar ---- */
-    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;}
-    .controls{display:flex;gap:10px; align-items:center;}
-    .btn-ghost{
-      background:#ecfeff;color:#075985;border-radius:12px;border:1px solid #bae6fd;padding:10px 12px;font-weight:700;cursor:pointer;
-    }
-    .hint{color:var(--muted);font-size:14px}
-
-    /* ---- Progress ---- */
+    /* Progress */
     .progress{height:10px;background:#eef2ff;border-radius:999px;margin:10px 16px;}
-    .bar{height:100%;width:0;background:linear-gradient(90deg, var(--apple-green-2), var(--apple-green));border-radius:999px;transition:width .25s ease}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--apple-green-2),var(--apple-green));border-radius:999px;transition:width .25s ease}
 
-    /* ---- Cards / Questions ---- */
+    /* Question */
     #quizArea{padding:14px;}
-    .card{
-      background:var(--card); border-radius:16px; padding:18px; border:1px solid #eaeefc; box-shadow:var(--soft); margin-bottom:14px;
-    }
+    .card{background:var(--card);border-radius:16px;padding:18px;border:1px solid #eaeefc;box-shadow:var(--soft);}
     .qnum{display:inline-block;background:#ede9fe;color:#4c1d95;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;margin-bottom:8px}
-    .q{font-weight:800;font-size:18px;margin:4px 0 12px;}
-    .opts{display:grid; gap:10px;}
-    .opt{
-      border:1px solid #e6eafc; background:#fcfeff; border-radius:12px; padding:12px 14px; cursor:pointer;
-      transition:transform .06s ease, border-color .06s ease, background .06s ease;
-    }
-    .opt:hover{transform:translateY(-1px)}
-    .opt.correct{border-color: var(--good); background:#ecfdf5;}
-    .opt.incorrect{border-color: var(--bad); background:#fef2f2;}
+    .q{font-weight:700;font-size:18px;margin:6px 0 14px;}
+    .opts{display:grid;gap:10px;}
+    .opt{border:1px solid #e6eafc;background:#fcfeff;border-radius:12px;padding:12px;cursor:pointer;transition:.1s;}
+    .opt:hover{transform:translateY(-1px);}
+    .opt.correct{border-color:var(--good);background:#ecfdf5;}
+    .opt.incorrect{border-color:var(--bad);background:#fef2f2;}
     .feedback{margin-top:8px;font-size:14px}
     .feedback.good{color:var(--good)}
     .feedback.bad{color:var(--bad)}
 
-    /* ---- Summary ---- */
-    .summary{padding:16px;margin:8px 14px 0;border:1px solid #dcfce7;background:#f0fff4;border-radius:16px}
-    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#065f46;font-weight:800;font-size:12px}
+    /* Nav row */
+    .nav-row{display:flex;justify-content:space-between;align-items:center;padding:16px;}
 
-    /* ---- History ---- */
+    /* Modal (polished) */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;
+      align-items:center;justify-content:center;z-index:50;animation:fadeIn .25s ease;}
+    .modal{width:min(100%,900px);max-height:86vh;overflow:auto;background:#fff;border-radius:20px;
+      box-shadow:0 40px 100px rgba(2,6,23,.45);animation:pop .28s ease;padding:0 0 20px;}
+    .modal header{
+      background:linear-gradient(135deg,var(--apple-green-2),var(--brand-purple-2));
+      color:#052e16;padding:16px 18px;border-top-left-radius:20px;border-top-right-radius:20px;
+      display:flex;align-items:center;justify-content:space-between;
+      box-shadow:inset 0 -1px 0 rgba(255,255,255,.4);
+    }
+    .modal header h2{margin:0;font-size:20px;font-weight:800}
+    .close{background:#f1f5f9;border:none;border-radius:10px;padding:8px 12px;cursor:pointer;color:#0b1324}
+    .summary-top{padding:14px 18px;background:#f0fff4;border-bottom:1px solid #bbf7d0}
+    .summary-list{padding:14px 18px;}
+    .summary-list li{margin:0 0 12px 18px}
+    .summary-list .ok{color:var(--good)}
+    .summary-list .bad{color:var(--bad)}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes pop{from{transform:translateY(18px) scale(.98);opacity:.8}to{transform:none;opacity:1}}
+
+    /* History */
     .history{margin-top:22px;padding:16px;}
-    .history h3{margin:0 0 8px}
     table{width:100%;border-collapse:collapse}
     th,td{padding:10px;border-bottom:1px solid #eef2ff;text-align:left;font-size:14px}
-
-    /* ---- Small ---- */
-    @media (max-width:640px){
-      .toolbar{flex-direction:column; align-items:flex-start}
-    }
+    .hint{color:var(--muted);font-size:14px}
   </style>
 </head>
 <body>
-  <!-- Header -->
   <div class="header">
     <div class="container">
       <div class="row">
         <div>
           <h1 class="title">PedalSafe | Cycling Rules Quiz</h1>
-          <p class="subtitle">Immediate feedback. Learn Victorian road rules. Track your progress.</p>
+          <p class="subtitle">Immediate feedback. Learn Victorian road bike rules. Track your progress.</p>
         </div>
-        <a href="/" class="btn-home-green" aria-label="Return to Home Page">🏠 Return to Home Page</a>
+        <a href="/" class="btn-home">🏠 Return to Home page</a>
       </div>
     </div>
   </div>
 
   <main class="wrap">
-    <!-- Controls -->
     <section class="panel">
       <div class="toolbar">
-        <div class="controls">
-          <button id="btnStart" class="btn">Start Quiz</button>
-          <button id="btnRestart" class="btn-ghost" style="display:none;">Restart</button>
-        </div>
-        <div class="hint">10 random questions by default • Source: Cyclist Safety Quiz</div>
+        <button id="btnStart" class="btn">Start Quiz</button>
+        <button id="btnRestart" class="btn-ghost" style="display:none;">Restart</button>
+        <span id="statusHint" class="grow">Progress: 0/0</span>
       </div>
       <div class="progress"><div id="bar" class="bar"></div></div>
       <div id="quizArea"></div>
-      <div id="summaryArea" class="summary" style="display:none;"></div>
+      <div class="nav-row">
+        <button id="btnBack" class="btn-ghost" style="display:none;">← Back</button>
+        <div>
+          <button id="btnNext" class="btn" style="display:none;" disabled>Next →</button>
+          <button id="btnFinish" class="btn" style="display:none;">Finish</button>
+        </div>
+      </div>
+      <div class="hint" style="text-align:center; margin-bottom:14px;">
+        Source: <a href="https://www.legalaid.vic.gov.au/bike-law" target="_blank">Bike Law</a>
+      </div>
     </section>
 
-    <!-- History -->
     <section class="panel history">
       <h3>Your past attempts</h3>
       <div id="historyArea" class="hint">No attempts yet.</div>
     </section>
   </main>
 
+  <!-- Summary Modal -->
+  <div id="summaryBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sum-title">
+      <header>
+        <h2 id="sum-title">Quiz Summary</h2>
+        <button class="close" id="btnCloseModal" aria-label="Close summary">✕</button>
+      </header>
+      <div id="summaryContent"></div>
+    </div>
+  </div>
+
 <script>
   const quizArea = document.getElementById('quizArea');
-  const summaryArea = document.getElementById('summaryArea');
-  const historyArea = document.getElementById('historyArea');
   const btnStart = document.getElementById('btnStart');
   const btnRestart = document.getElementById('btnRestart');
+  const btnBack = document.getElementById('btnBack');
+  const btnNext = document.getElementById('btnNext');
+  const btnFinish = document.getElementById('btnFinish');
   const bar = document.getElementById('bar');
+  const statusHint = document.getElementById('statusHint');
+  const historyArea = document.getElementById('historyArea');
+  const summaryBackdrop = document.getElementById('summaryBackdrop');
+  const summaryContent = document.getElementById('summaryContent');
+  const btnCloseModal = document.getElementById('btnCloseModal');
 
   let questions = [];
-  let answered = new Map(); // idx -> {chosen, correct, isCorrect}
+  let currentIdx = 0;
+  let answered = new Map();  // idx -> {chosen, correct, isCorrect, question, options}
+  let finished = false;      // prevents duplicate attempts on Finish
 
-  const STORAGE_KEY = 'pedalsafe_ep4_history';
-
-  function pct(n,d){ return d ? Math.round((n/d)*100) : 0; }
-  function now(){ return new Date().toISOString(); }
+  const STORAGE_KEY = 'pedalsafe_ep4_history_v4';
+  const pct = (n,d)=> d ? Math.round((n/d)*100) : 0;
+  const now = ()=> new Date().toISOString();
 
   function setProgress(){
-    const p = pct(answered.size, questions.length);
-    bar.style.width = p + '%';
+    bar.style.width = pct(answered.size, questions.length) + '%';
+    statusHint.textContent = `Progress: ${answered.size}/${questions.length}`;
   }
 
-  function saveAttempt(summary){
-    const prev = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    prev.unshift(summary);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prev.slice(0,50)));
-    renderHistory();
-  }
-
-  function renderHistory(){
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if(!data.length){ historyArea.textContent = 'No attempts yet.'; return; }
-    let avg = Math.round(data.reduce((a,b)=>a+b.percentage,0)/data.length);
-    let html = `
-      <div style="margin-bottom:8px;">
-        <span class="pill">Attempts: ${data.length}</span>
-        <span class="pill" style="margin-left:8px;">Avg score: ${avg}%</span>
-      </div>
-      <table>
-        <thead><tr><th>Date</th><th>Score</th><th>Total</th><th>Incorrect</th></tr></thead>
-        <tbody>
-          ${data.map(a=>`
-            <tr>
-              <td>${new Date(a.timestamp).toLocaleString()}</td>
-              <td>${a.correct}/${a.total} (${a.percentage}%)</td>
-              <td>${a.total}</td>
-              <td>${a.incorrect.map(i=>i.index+1).join(', ') || '-'}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>`;
-    historyArea.innerHTML = html;
-  }
-
-  function renderQuiz(){
-    quizArea.innerHTML = '';
-    questions.forEach((q, idx) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
+  function renderQuestion(idx){
+    const q = questions[idx];
+    quizArea.innerHTML = `
+      <div class="card">
         <div class="qnum">Question ${idx+1} of ${questions.length}</div>
         <div class="q">${q.question}</div>
         <div class="opts">
@@ -229,95 +202,169 @@
             </div>`).join('')}
         </div>
         <div id="fb-${idx}" class="feedback" style="display:none;"></div>
-      `;
-      quizArea.appendChild(card);
-    });
+      </div>`;
 
-    quizArea.querySelectorAll('.opt').forEach(el => {
-      el.addEventListener('click', () => handleChoice(el));
-    });
+    btnBack.style.display   = idx > 0 ? "inline-block" : "none";
+    btnNext.style.display   = idx < questions.length-1 ? "inline-block" : "none";
+    btnFinish.style.display = idx === questions.length-1 ? "inline-block" : "none";
+    btnNext.disabled = !answered.has(idx);
 
+    quizArea.querySelectorAll('.opt').forEach(el => el.addEventListener('click',()=>handleChoice(el)));
+
+    if(answered.has(idx)){ applyFeedback(idx); }
     setProgress();
   }
 
   function handleChoice(el){
     const idx = parseInt(el.getAttribute('data-idx'),10);
-    if(answered.has(idx)) return;
-
     const choice = el.getAttribute('data-choice');
     const q = questions[idx];
     const correct = q.answer;
 
-    answered.set(idx, {chosen: choice, correct, isCorrect: choice===correct});
-
-    // style options
-    const group = el.parentElement.querySelectorAll('.opt');
-    group.forEach(o=>{
-      const k = o.getAttribute('data-choice');
-      if(k===correct) o.classList.add('correct');
-      if(k===choice && k!==correct) o.classList.add('incorrect');
-    });
-
-    // immediate feedback
-    const fb = document.getElementById(`fb-${idx}`);
-    const good = choice===correct;
-    const correctText = q.options[correct] || '';
-    fb.className = 'feedback ' + (good ? 'good' : 'bad');
-    fb.style.display = 'block';
-    fb.innerHTML = good
-      ? `✅ Correct.`
-      : `❌ Incorrect. Correct answer is <strong>${correct}</strong> - ${correctText}.`;
-
+    answered.set(idx, { chosen: choice, correct, isCorrect: choice===correct, question:q.question, options:q.options });
+    applyFeedback(idx);
+    btnNext.disabled = false;
     setProgress();
-
-    if(answered.size === questions.length) showSummary();
   }
 
-  function showSummary(){
+  function applyFeedback(idx){
+    const {chosen, correct} = answered.get(idx);
+    const list = quizArea.querySelectorAll('.opt');
+    list.forEach(o=>{
+      const k = o.getAttribute('data-choice');
+      if(k===correct) o.classList.add('correct');
+      if(k===chosen && k!==correct) o.classList.add('incorrect');
+    });
+    const fb = document.getElementById(`fb-${idx}`);
+    fb.style.display='block';
+    fb.className = 'feedback ' + (chosen===correct ? 'good' : 'bad');
+    fb.innerHTML = (chosen===correct)
+      ? `✅ Correct`
+      : `❌ Incorrect. Correct: <strong>${correct}</strong> - ${questions[idx].options[correct]}`;
+  }
+
+  function buildSummaryHTML(detail, correct, total, percentage){
+    return `
+      <div class="summary-top"><strong>Score:</strong> ${correct}/${total} (${percentage}%)</div>
+      <div class="summary-list">
+        <ul>
+          ${detail.map((v,i)=>`
+            <li>
+              <strong>Q${i+1}:</strong> ${v.question}<br>
+              You chose ${v.chosen}
+              ${v.isCorrect
+                ? `<span class="ok">✓ Correct</span>`
+                : `<span class="bad">✗ Incorrect</span> (Correct: ${v.correct} - ${v.options[v.correct]})`}
+            </li>`).join('')}
+        </ul>
+        <p class="hint" style="margin-top:8px;">Tip: See VicRoads "Bicycles and road rules" for official references.</p>
+      </div>`;
+  }
+
+  function openSummaryModal(html){
+    summaryContent.innerHTML = html;
+    summaryBackdrop.style.display = 'flex';
+    summaryBackdrop.setAttribute('aria-hidden','false');
+  }
+  function closeSummaryModal(){
+    summaryBackdrop.style.display = 'none';
+    summaryBackdrop.setAttribute('aria-hidden','true');
+  }
+  btnCloseModal.addEventListener('click', closeSummaryModal);
+  summaryBackdrop.addEventListener('click', e => { if(e.target === summaryBackdrop) closeSummaryModal(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSummaryModal(); });
+
+  function saveAttempt(attempt){
+    const prev = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    prev.unshift(attempt);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prev.slice(0,50)));
+    renderHistory();
+  }
+
+  function showFinalSummary(){
+    if(finished) return;
+    finished = true;
+    btnFinish.disabled = true;
+
     const total = questions.length;
-    let correct = 0; const incorrect = [];
-    answered.forEach((v,i)=>{ if(v.isCorrect) correct++; else incorrect.push({index:i, chosen:v.chosen, correct:v.correct}); });
+    const detail = [];
+    answered.forEach(v=>detail.push(v));
+    const correct = detail.filter(v=>v.isCorrect).length;
     const percentage = pct(correct,total);
 
-    summaryArea.style.display='block';
-    summaryArea.innerHTML = `
-      <h3 style="margin:0 0 6px;">Quiz summary</h3>
-      <p><strong>Score:</strong> ${correct}/${total} (${percentage}%).</p>
-      ${incorrect.length ? `
-        <div class="card" style="background:#fff;">
-          <div><strong>Review incorrect answers</strong></div>
-          <ul style="margin:10px 0 0 18px;">
-            ${incorrect.map(i=>{
-              const q = questions[i.index];
-              return `<li>Q${i.index+1}: ${q.question}<br>
-                You chose <em>${i.chosen}</em>. Correct is <strong>${i.correct}</strong> - ${q.options[i.correct] || ""}</li>`
-            }).join('')}
-          </ul>
-          <p class="hint" style="margin-top:10px;">Tip: See VicRoads "Bicycles and road rules" for official references.</p>
-        </div>` : `<p>Perfect! 🚲✨</p>`}
-    `;
+    saveAttempt({timestamp: now(), correct, total, percentage, questions: detail});
 
-    // persist the attempt
-    saveAttempt({timestamp: now(), correct, total, percentage, incorrect});
-    btnRestart.style.display='inline-block';
+    btnNext.style.display = 'none';
+    btnBack.style.display = 'none';
+    btnFinish.style.display = 'none';
+    btnRestart.style.display = 'inline-block';
+
+    openSummaryModal(buildSummaryHTML(detail, correct, total, percentage));
+  }
+
+  /* >>> UPDATED to use bubble pills <<< */
+  function renderHistory(){
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if(!data.length){ historyArea.textContent = 'No attempts yet.'; return; }
+    const avg = Math.round(data.reduce((a,b)=>a+b.percentage,0)/data.length);
+
+    historyArea.innerHTML = `
+      <div class="stats">
+        <div class="stat-pill">Attempts: ${data.length}</div>
+        <div class="stat-pill">Avg score: ${avg}%</div>
+      </div>
+      <table>
+        <thead><tr><th>Date</th><th>Score</th><th>Total</th><th>Summary</th></tr></thead>
+        <tbody>
+          ${data.map((a,i)=>`
+            <tr>
+              <td>${new Date(a.timestamp).toLocaleString()}</td>
+              <td>${a.correct}/${a.total} (${a.percentage}%)</td>
+              <td>${a.total}</td>
+              <td><button class="btn-ghost" data-view="${i}" aria-label="View summary for attempt ${i+1}">View</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+
+    historyArea.querySelectorAll('[data-view]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        const a = data[b.dataset.view];
+        openSummaryModal(buildSummaryHTML(a.questions, a.correct, a.total, a.percentage));
+      });
+    });
   }
 
   async function startQuiz(){
     answered.clear();
-    summaryArea.style.display='none';
-    btnRestart.style.display='none';
-    bar.style.width='0%';
+    currentIdx = 0;
+    finished = false;
+    btnRestart.style.display = 'none';
+    btnBack.style.display = 'none';
+    btnNext.style.display = 'none';
+    btnFinish.style.display = 'none';
+    btnFinish.disabled = false;
+    bar.style.width = '0%';
+    statusHint.textContent = 'Progress: 0/0';
+    quizArea.innerHTML = '';
 
     const resp = await fetch('/api/v4/quiz?count=10&shuffle=1');
     const data = await resp.json();
     questions = data.items || [];
-    renderQuiz();
+
+    if(!questions.length){
+      quizArea.innerHTML = '<div class="card">Could not load questions.</div>';
+      return;
+    }
+    renderQuestion(currentIdx);
   }
 
   btnStart.addEventListener('click', startQuiz);
   btnRestart.addEventListener('click', startQuiz);
+  btnBack.addEventListener('click', ()=>{ if(currentIdx>0){ currentIdx--; renderQuestion(currentIdx); }});
+  btnNext.addEventListener('click', ()=>{ if(currentIdx<questions.length-1){ currentIdx++; renderQuestion(currentIdx); }});
+  btnFinish.addEventListener('click', showFinalSummary);
 
-  // initial history
   renderHistory();
 </script>
 </body>
