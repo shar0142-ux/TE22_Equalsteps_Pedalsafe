@@ -60,21 +60,27 @@
 
         .container {
             display: flex;
-            height: calc(100vh - 100px);
+            height: 100vh;
+            overflow: hidden;
         }
 
         .sidebar {
             width: 350px;
+            min-width: 300px;
+            max-width: 400px;
             background: white;
             border-right: 1px solid #e0e0e0;
             display: flex;
             flex-direction: column;
             box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            height: 100vh;
+            overflow: hidden;
         }
 
         .search-section {
-            padding: 1.5rem;
+            padding: 1rem;
             border-bottom: 1px solid #e0e0e0;
+            flex-shrink: 0;
         }
 
         .search-section h3 {
@@ -144,7 +150,30 @@
         .results-section {
             flex: 1;
             overflow-y: auto;
+            overflow-x: hidden;
             padding: 1rem;
+            min-height: 0;
+            height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #667eea #f1f1f1;
+        }
+        
+        .results-section::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .results-section::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .results-section::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+        
+        .results-section::-webkit-scrollbar-thumb:hover {
+            background: #5a6fd8;
         }
 
         .results-header {
@@ -256,6 +285,8 @@
         .map-container {
             flex: 1;
             position: relative;
+            height: 100vh;
+            overflow: hidden;
         }
 
         #map {
@@ -337,18 +368,64 @@
             border: 1px solid #f5c6cb;
         }
 
+        /* 响应式设计 - 自适应所有屏幕尺寸 */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 300px;
+                min-width: 280px;
+            }
+        }
+        
         @media (max-width: 768px) {
             .container {
                 flex-direction: column;
+                height: 100vh;
             }
             
             .sidebar {
                 width: 100%;
-                height: 300px;
+                height: 40vh;
+                min-width: auto;
+                max-width: none;
             }
             
             .map-container {
-                height: calc(100vh - 400px);
+                height: 60vh;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .sidebar {
+                height: 45vh;
+            }
+            
+            .map-container {
+                height: 55vh;
+            }
+            
+            .search-section {
+                padding: 0.75rem;
+            }
+            
+            .search-section h3 {
+                font-size: 1rem;
+                margin-bottom: 0.75rem;
+            }
+        }
+        
+        /* 超小屏幕优化 */
+        @media (max-height: 600px) {
+            .search-section {
+                padding: 0.5rem;
+            }
+            
+            .search-section h3 {
+                font-size: 0.9rem;
+                margin-bottom: 0.5rem;
+            }
+            
+            .filter-section {
+                margin-bottom: 0.75rem;
             }
         }
     </style>
@@ -917,9 +994,44 @@
             clearResults();
         }
 
+        // 动态调整布局以适应不同屏幕尺寸
+        function adjustLayout() {
+            const container = document.querySelector('.container');
+            const sidebar = document.querySelector('.sidebar');
+            const resultsSection = document.querySelector('.results-section');
+            
+            // 获取视口高度
+            const viewportHeight = window.innerHeight;
+            const headerHeight = 100; // 头部高度
+            
+            // 设置容器高度
+            container.style.height = viewportHeight + 'px';
+            
+            // 如果是小屏幕，调整侧边栏高度
+            if (window.innerWidth <= 768) {
+                const sidebarHeight = Math.min(viewportHeight * 0.4, 300);
+                sidebar.style.height = sidebarHeight + 'px';
+            } else {
+                sidebar.style.height = viewportHeight + 'px';
+            }
+            
+            // 确保结果区域可以滚动
+            if (resultsSection) {
+                resultsSection.style.maxHeight = 'none';
+                resultsSection.style.overflowY = 'auto';
+            }
+        }
+        
+        // 监听窗口大小变化
+        window.addEventListener('resize', adjustLayout);
+        
+        // 页面加载完成后调整布局
+        document.addEventListener('DOMContentLoaded', adjustLayout);
+        
         // Initialize
         map.on('load', function() {
             console.log('Map loaded successfully');
+            adjustLayout(); // 地图加载完成后再次调整布局
         });
     </script>
 </body>
