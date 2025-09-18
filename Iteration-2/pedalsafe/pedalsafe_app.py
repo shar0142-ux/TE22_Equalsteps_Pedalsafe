@@ -36,6 +36,10 @@ EPIC2_SEARCH_RADIUS_DEFAULT_M = int(os.getenv("EPIC2_SEARCH_RADIUS_DEFAULT_M", "
 TABLE = os.getenv("CRASH_TABLE", "cyclist_crashes")
 print(f"[PedalSafe] Using table: {TABLE}")
 
+# Epic 3 config
+STREET_FURNITURE_TABLE = os.getenv("STREET_FURNITURE_TABLE", "street_furniture")
+print(f"[Epic3] Using table: {STREET_FURNITURE_TABLE}")
+
 # Severity colors used by the frontend legend
 SEV_COLORS = {
     "Fatal accident": "#e74c3c",
@@ -43,6 +47,36 @@ SEV_COLORS = {
     "Other injury accident": "#3498db",
     "Property damage only": "#95a5a6",
     "Unknown": "#7f8c8d",
+}
+
+# Epic 3: Amenity type colors for map display
+AMENITY_COLORS = {
+    "parking": "#2ECC71",      # Green for bicycle parking
+    "water": "#3498DB",        # Blue for water fountains
+    "resting": "#E67E22",      # Orange for resting areas
+    "repair": "#9B59B6",       # Purple for repair stations
+    "information": "#F39C12",  # Orange for information
+    "waste": "#34495E",        # Dark grey for waste bins
+    "safety": "#E74C3C",       # Red for safety/barrier
+    "recreation": "#8E44AD",   # Purple for recreation
+    "greenery": "#27AE60",     # Green for greenery
+    "other": "#95A5A6",        # Grey for other amenities
+    "unknown": "#7F8C8D"       # Dark grey for unknown types
+}
+
+# Epic 3: Amenity type icons (for frontend)
+AMENITY_ICONS = {
+    "parking": "🚲",
+    "water": "💧",
+    "resting": "🪑",
+    "repair": "🔧",
+    "information": "ℹ️",
+    "waste": "🗑️",
+    "safety": "🛡️",
+    "recreation": "🍖",
+    "greenery": "🌱",
+    "other": "📦",
+    "unknown": "❓"
 }
 
 
@@ -157,6 +191,37 @@ def epic2_page():
         mapbox_token=MAPBOX_TOKEN or "",
         initial_view=initial_view,
     )
+
+@app.get("/amenities")
+@app.get("/amenity")
+@app.get("/iteration1/amenities")
+@app.get("/iteration1/amenity")
+@app.get("/iteration2/amenities")
+@app.get("/iteration2/amenity")
+@app.get("/iteration3/amenities")
+@app.get("/iteration3/amenity")
+@app.get("/iteration1/epics/amenities")
+@app.get("/iteration1/epics/amenity")
+@app.get("/iteration2/epics/amenities")
+@app.get("/iteration2/epics/amenity")
+@app.get("/iteration3/epics/amenities")
+@app.get("/iteration3/epics/amenity")
+def epic3_page():
+    """Render Epic 3 page (Bicycle Parking & Amenities Finder)."""
+    initial_view = dict(DEFAULT_CENTER)
+    return render_template(
+        "epic3.html",
+        mapbox_token=MAPBOX_TOKEN or "",
+        initial_view=initial_view,
+    )
+
+@app.get("/debug")
+@app.get("/iteration1/debug")
+@app.get("/iteration2/debug")
+@app.get("/iteration3/debug")
+def debug_page():
+    """Render Epic 3 debug page."""
+    return render_template("debug_epic3.html")
 
 
 @app.get("/quiz")
@@ -655,6 +720,546 @@ def api_plan_route():
         "alternatives": scored,
         "count": len(scored),
     })
+
+
+# -------------------- Epic 3 helpers --------------------
+
+def _get_amenity_type(asset_type_clean: str, description: str = "") -> str:
+    """
+    Determine amenity type based on asset_type_clean and description
+    Match based on actual database values
+    """
+    if not asset_type_clean:
+        return "unknown"
+    
+    asset_lower = asset_type_clean.lower().strip()
+    desc_lower = description.lower().strip() if description else ""
+    
+    # Match based on actual database values
+    # 1. Water Fountains
+    if any(keyword in asset_lower for keyword in ['drinking fountain', 'fountain', 'water']):
+        return "water"
+    
+    # 2. Waste Management
+    elif any(keyword in asset_lower for keyword in ['litter bin', 'bin', 'waste', 'trash', 'rubbish']):
+        return "waste"
+    
+    # 3. Bicycle Parking
+    elif any(keyword in asset_lower for keyword in ['bicycle', 'hoop', 'rail']):
+        return "parking"
+    
+    # 4. Resting Areas
+    elif any(keyword in asset_lower for keyword in ['seat', 'bench', 'picnic', 'table']):
+        return "resting"
+    
+    # 5. Safety/Barrier
+    elif any(keyword in asset_lower for keyword in ['bollard', 'barrier', 'guard']):
+        return "safety"
+    
+    # 6. Recreation
+    elif any(keyword in asset_lower for keyword in ['barbeque', 'bbq', 'barbecue', 'grill']):
+        return "recreation"
+    
+    # 7. Information
+    elif any(keyword in asset_lower for keyword in ['information', 'sign', 'pillar']):
+        return "information"
+    
+    # 8. Greenery
+    elif any(keyword in asset_lower for keyword in ['floral', 'planter', 'garden', 'plant', 'flower', 'tree']):
+        return "greenery"
+    
+    # 9. Repair
+    elif any(keyword in asset_lower for keyword in ['repair', 'tool', 'pump', 'maintenance', 'station']):
+        return "repair"
+    
+    # Check description field
+    if desc_lower:
+        if any(keyword in desc_lower for keyword in ['fountain', 'water', 'drinking']):
+            return "water"
+        elif any(keyword in desc_lower for keyword in ['bin', 'litter', 'waste', 'trash']):
+            return "waste"
+        elif any(keyword in desc_lower for keyword in ['bicycle', 'bike', 'hoop', 'rail']):
+            return "parking"
+        elif any(keyword in desc_lower for keyword in ['bench', 'seat', 'picnic', 'table']):
+            return "resting"
+        elif any(keyword in desc_lower for keyword in ['bollard', 'barrier', 'guard']):
+            return "safety"
+        elif any(keyword in desc_lower for keyword in ['barbeque', 'bbq', 'grill']):
+            return "recreation"
+        elif any(keyword in desc_lower for keyword in ['information', 'sign', 'pillar']):
+            return "information"
+        elif any(keyword in desc_lower for keyword in ['floral', 'planter', 'garden', 'plant', 'flower']):
+            return "greenery"
+        elif any(keyword in desc_lower for keyword in ['repair', 'tool', 'pump', 'maintenance']):
+            return "repair"
+    
+    # Default return other
+    return "other"
+
+def _get_amenity_color(amenity_type: str) -> str:
+    """Get color for amenity type"""
+    return AMENITY_COLORS.get(amenity_type, AMENITY_COLORS["unknown"])
+
+def _get_amenity_icon(amenity_type: str) -> str:
+    """Get icon for amenity type"""
+    return AMENITY_ICONS.get(amenity_type, AMENITY_ICONS["unknown"])
+
+def _calculate_distance_to_route(amenity_lat: float, amenity_lon: float, route_coords: List[List[float]]) -> float:
+    """
+    Calculate the minimum distance from an amenity to a route
+    Returns distance in meters
+    """
+    import math
+    
+    min_distance = float('inf')
+    
+    for i in range(len(route_coords) - 1):
+        # Get two consecutive points on the route
+        p1_lon, p1_lat = route_coords[i]
+        p2_lon, p2_lat = route_coords[i + 1]
+        
+        # Calculate distance from amenity to line segment
+        distance = _point_to_line_distance(amenity_lat, amenity_lon, p1_lat, p1_lon, p2_lat, p2_lon)
+        min_distance = min(min_distance, distance)
+    
+    return min_distance
+
+def _point_to_line_distance(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+    """
+    Calculate distance from a point to a line segment
+    Returns distance in meters
+    """
+    import math
+    
+    # Convert to meters using Haversine formula for distance calculation
+    def haversine_distance(lat1, lon1, lat2, lon2):
+        R = 6371000  # Earth's radius in meters
+        dlat = math.radians(lat2 - lat1)
+        dlon = math.radians(lon2 - lon1)
+        a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+        return R * c
+    
+    # Calculate the distance from point to line segment
+    A = px - x1
+    B = py - y1
+    C = x2 - x1
+    D = y2 - y1
+    
+    dot = A * C + B * D
+    len_sq = C * C + D * D
+    
+    if len_sq == 0:
+        # Line segment is actually a point
+        return haversine_distance(px, py, x1, y1)
+    
+    param = dot / len_sq
+    
+    if param < 0:
+        # Closest point is the first endpoint
+        return haversine_distance(px, py, x1, y1)
+    elif param > 1:
+        # Closest point is the second endpoint
+        return haversine_distance(px, py, x2, y2)
+    else:
+        # Closest point is on the line segment
+        xx = x1 + param * C
+        yy = y1 + param * D
+        return haversine_distance(px, py, xx, yy)
+
+def _calculate_route_distance(route_coords: List[List[float]]) -> float:
+    """
+    Calculate total distance of a route
+    Returns distance in kilometers
+    """
+    import math
+    
+    total_distance = 0.0
+    
+    for i in range(len(route_coords) - 1):
+        lon1, lat1 = route_coords[i]
+        lon2, lat2 = route_coords[i + 1]
+        
+        # Haversine formula
+        R = 6371  # Earth's radius in kilometers
+        dlat = math.radians(lat2 - lat1)
+        dlon = math.radians(lon2 - lon1)
+        a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+        distance = R * c
+        
+        total_distance += distance
+    
+    return round(total_distance, 2)
+
+
+# ---------------------------------------------------------------------
+# Epic 3 API endpoints
+# ---------------------------------------------------------------------
+
+@app.get("/api/v3/amenities/search")
+def api_amenities_search():
+    """
+    Search amenities with optional query and type filter
+    Query params: q (optional), amenity_type (optional), bbox (optional), limit (optional, default 100)
+    """
+    query = request.args.get("q", "").strip()
+    amenity_type_filter = request.args.get("amenity_type", "").strip()
+    bbox = request.args.get("bbox", "").strip()
+    limit = min(int(request.args.get("limit", 100)), 500)
+    
+    try:
+        # Build SQL query
+        sql_parts = [f"SELECT * FROM {STREET_FURNITURE_TABLE} WHERE latitude IS NOT NULL AND longitude IS NOT NULL"]
+        params = {}
+        
+        # Add bbox filter if provided
+        if bbox:
+            try:
+                south, west, north, east = map(float, bbox.split(','))
+                sql_parts.append("AND latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east")
+                params.update({"south": south, "north": north, "west": west, "east": east})
+            except ValueError:
+                return jsonify({"error": "Invalid bbox format. Use 'south,west,north,east'"}), 400
+        
+        # Add text search if query provided
+        if query:
+            sql_parts.append("AND (LOWER(COALESCE(description, '')) LIKE :query OR LOWER(COALESCE(asset_type, '')) LIKE :query OR LOWER(COALESCE(asset_type_clean, '')) LIKE :query OR LOWER(COALESCE(location_desc, '')) LIKE :query)")
+            params["query"] = f"%{query.lower()}%"
+        
+        # Add limit
+        sql_parts.append("ORDER BY id ASC LIMIT :limit")
+        params["limit"] = limit * 2  # Fetch more to account for filtering
+        
+        sql = " ".join(sql_parts)
+        
+        with engine.begin() as conn:
+            rows = conn.execute(text(sql), params).mappings().all()
+        
+        # Filter by amenity type in Python
+        amenities = []
+        hidden_types = ['other', 'repair', 'information']
+        
+        for row in rows:
+            amenity_type = _get_amenity_type(row["asset_type_clean"], row["description"] or "")
+            
+            # Skip hidden types
+            if amenity_type in hidden_types:
+                continue
+                
+            # Apply type filter if specified
+            if amenity_type_filter and amenity_type != amenity_type_filter:
+                continue
+            
+            amenity = {
+                "id": row["id"],
+                "gis_id": row["gis_id"],
+                "description": row["description"],
+                "asset_type": row["asset_type"],
+                "asset_type_clean": row["asset_type_clean"],
+                "asset_category": row["asset_category"],
+                "amenity_type": amenity_type,
+                "lat": float(row["latitude"]),
+                "lon": float(row["longitude"]),
+                "location_desc": row["location_desc"],
+                "condition_rating": float(row["condition_rating"]) if row["condition_rating"] else None,
+                "condition_category": row["condition_category"],
+                "division": row["division"],
+                "company": row["company"],
+                "evaluation_date": row["evaluation_date"].isoformat() if row["evaluation_date"] else None,
+                "color": _get_amenity_color(amenity_type),
+                "icon": _get_amenity_icon(amenity_type),
+                "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+                "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None
+            }
+            amenities.append(amenity)
+            
+            # Stop when we have enough results
+            if len(amenities) >= limit:
+                break
+        
+        return jsonify({
+            "count": len(amenities),
+            "amenities": amenities,
+            "query": query,
+            "amenity_type": amenity_type_filter,
+            "bbox": bbox
+        })
+        
+    except Exception as e:
+        import traceback
+        return jsonify({
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }), 500
+
+@app.get("/api/v3/amenities/by_type")
+def api_amenities_by_type():
+    """
+    Precise type-based search API - ensures only specified type data is returned
+    Query params: amenity_type (required), limit (optional, default 100)
+    """
+    amenity_type_filter = request.args.get("amenity_type", "").strip()
+    limit = min(int(request.args.get("limit", 100)), 500)
+
+    if not amenity_type_filter:
+        return jsonify({"error": "amenity_type parameter is required"}), 400
+
+    try:
+        # Get all data, then filter precisely in Python
+        sql = text(f"""
+            SELECT
+                id, gis_id, description, asset_class, asset_type, asset_type_clean,
+                asset_category, latitude, longitude, location_desc, condition_rating,
+                condition_category, division, company, evaluation_date, created_at, updated_at
+            FROM {STREET_FURNITURE_TABLE}
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY id ASC
+            LIMIT 2000
+        """)
+
+        with engine.begin() as conn:
+            rows = conn.execute(sql).mappings().all()
+
+        # Filter precisely, only return specified type
+        matching_amenities = []
+        type_stats = {}
+
+        for row in rows:
+            amenity_type = _get_amenity_type(row["asset_type_clean"], row["description"] or "")
+
+            # Count type distribution
+            if amenity_type not in type_stats:
+                type_stats[amenity_type] = 0
+            type_stats[amenity_type] += 1
+
+            # Only add exactly matching types
+            if amenity_type == amenity_type_filter:
+                amenity = {
+                    "id": row["id"],
+                    "gis_id": row["gis_id"],
+                    "description": row["description"],
+                    "asset_type": row["asset_type"],
+                    "asset_type_clean": row["asset_type_clean"],
+                    "asset_category": row["asset_category"],
+                    "amenity_type": amenity_type,
+                    "lat": float(row["latitude"]),
+                    "lon": float(row["longitude"]),
+                    "location_desc": row["location_desc"],
+                    "condition_rating": float(row["condition_rating"]) if row["condition_rating"] else None,
+                    "condition_category": row["condition_category"],
+                    "division": row["division"],
+                    "company": row["company"],
+                    "evaluation_date": row["evaluation_date"].isoformat() if row["evaluation_date"] else None,
+                    "color": _get_amenity_color(amenity_type),
+                    "icon": _get_amenity_icon(amenity_type),
+                    "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+                    "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None
+                }
+                matching_amenities.append(amenity)
+
+                # Limit result count
+                if len(matching_amenities) >= limit:
+                    break
+
+        return jsonify({
+            "count": len(matching_amenities),
+            "amenities": matching_amenities,
+            "target_type": amenity_type_filter,
+            "type_statistics": type_stats,
+            "summary": f"Found {len(matching_amenities)} '{amenity_type_filter}' type amenities"
+        })
+
+    except Exception as e:
+        import traceback
+        return jsonify({
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }), 500
+
+@app.get("/api/v3/amenities/along_route")
+def api_amenities_along_route():
+    """
+    Find amenities along a specific route with distance calculations
+    Query params: route_geometry (GeoJSON LineString), amenity_type (optional), limit (optional, default 100)
+    """
+    route_geometry = request.args.get("route_geometry", "").strip()
+    amenity_type_filter = request.args.get("amenity_type", "").strip()
+    limit = min(int(request.args.get("limit", 100)), 500)
+    
+    if not route_geometry:
+        return jsonify({"error": "route_geometry parameter is required"}), 400
+    
+    try:
+        import json
+        route_data = json.loads(route_geometry)
+        
+        if route_data.get("type") != "LineString":
+            return jsonify({"error": "route_geometry must be a GeoJSON LineString"}), 400
+        
+        route_coords = route_data.get("coordinates", [])
+        if len(route_coords) < 2:
+            return jsonify({"error": "route must have at least 2 coordinates"}), 400
+        
+        # Get all amenities
+        sql = text(f"""
+            SELECT
+                id, gis_id, description, asset_class, asset_type, asset_type_clean,
+                asset_category, latitude, longitude, location_desc, condition_rating,
+                condition_category, division, company, evaluation_date, created_at, updated_at
+            FROM {STREET_FURNITURE_TABLE}
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY id ASC
+            LIMIT 2000
+        """)
+        
+        with engine.begin() as conn:
+            rows = conn.execute(sql).mappings().all()
+        
+        # Process amenities and calculate distances
+        amenities = []
+        type_stats = {}
+        
+        for row in rows:
+            amenity_type = _get_amenity_type(row["asset_type_clean"], row["description"] or "")
+            
+            # Filter by type if specified
+            if amenity_type_filter and amenity_type != amenity_type_filter:
+                continue
+            
+            # Calculate distance to route
+            amenity_lat = float(row["latitude"])
+            amenity_lon = float(row["longitude"])
+            distance_to_route = _calculate_distance_to_route(amenity_lat, amenity_lon, route_coords)
+            
+            # Only include amenities within reasonable distance (e.g., 500m)
+            if distance_to_route > 500:
+                continue
+            
+            amenity = {
+                "id": row["id"],
+                "gis_id": row["gis_id"],
+                "description": row["description"],
+                "asset_type": row["asset_type"],
+                "asset_type_clean": row["asset_type_clean"],
+                "asset_category": row["asset_category"],
+                "amenity_type": amenity_type,
+                "lat": amenity_lat,
+                "lon": amenity_lon,
+                "location_desc": row["location_desc"],
+                "condition_rating": float(row["condition_rating"]) if row["condition_rating"] else None,
+                "condition_category": row["condition_category"],
+                "division": row["division"],
+                "company": row["company"],
+                "evaluation_date": row["evaluation_date"].isoformat() if row["evaluation_date"] else None,
+                "color": _get_amenity_color(amenity_type),
+                "icon": _get_amenity_icon(amenity_type),
+                "distance_m": round(distance_to_route)
+            }
+            
+            amenities.append(amenity)
+            
+            # Count type distribution
+            if amenity_type not in type_stats:
+                type_stats[amenity_type] = 0
+            type_stats[amenity_type] += 1
+        
+        # Sort by distance to route
+        amenities.sort(key=lambda x: x["distance_m"])
+        
+        # Limit results
+        amenities = amenities[:limit]
+        
+        return jsonify({
+            "amenities": amenities,
+            "total": len(amenities),
+            "type_stats": type_stats,
+            "route_info": {
+                "coordinates_count": len(route_coords),
+                "distance_km": _calculate_route_distance(route_coords)
+            }
+        })
+        
+    except json.JSONDecodeError:
+        return jsonify({"error": "Invalid JSON in route_geometry"}), 400
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v3/amenities/all_types")
+def api_amenities_all_types():
+    """
+    Get representative samples of all types
+    """
+    try:
+        # Get more representative samples of each asset_type
+        sql = text(f"""
+            SELECT
+                id, gis_id, description, asset_class, asset_type, asset_type_clean,
+                asset_category, latitude, longitude, location_desc, condition_rating,
+                condition_category, division, company, evaluation_date, created_at, updated_at
+            FROM {STREET_FURNITURE_TABLE}
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY RANDOM()
+            LIMIT 1000
+        """)
+
+        with engine.begin() as conn:
+            rows = conn.execute(sql).mappings().all()
+
+        # Process data and filter hidden types
+        amenities = []
+        hidden_types = ['other', 'repair', 'information']
+        type_counts = {}
+
+        for row in rows:
+            amenity_type = _get_amenity_type(row["asset_type_clean"], row["description"] or "")
+            
+            # Skip hidden types
+            if amenity_type in hidden_types:
+                continue
+            
+            # Limit count per type
+            if amenity_type not in type_counts:
+                type_counts[amenity_type] = 0
+            if type_counts[amenity_type] >= 50:  # Max 50 per type
+                continue
+            type_counts[amenity_type] += 1
+
+            amenity = {
+                "id": row["id"],
+                "gis_id": row["gis_id"],
+                "description": row["description"],
+                "asset_type": row["asset_type"],
+                "asset_type_clean": row["asset_type_clean"],
+                "asset_category": row["asset_category"],
+                "amenity_type": amenity_type,
+                "lat": float(row["latitude"]),
+                "lon": float(row["longitude"]),
+                "location_desc": row["location_desc"],
+                "condition_rating": float(row["condition_rating"]) if row["condition_rating"] else None,
+                "condition_category": row["condition_category"],
+                "division": row["division"],
+                "company": row["company"],
+                "evaluation_date": row["evaluation_date"].isoformat() if row["evaluation_date"] else None,
+                "color": _get_amenity_color(amenity_type),
+                "icon": _get_amenity_icon(amenity_type),
+                "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+                "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None
+            }
+            amenities.append(amenity)
+
+        return jsonify({
+            "count": len(amenities),
+            "amenities": amenities,
+            "type_counts": type_counts
+        })
+
+    except Exception as e:
+        import traceback
+        return jsonify({
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }), 500
 
 
 # ---------- EPIC 4: Cycling Rules Quiz (From DB) ----------
