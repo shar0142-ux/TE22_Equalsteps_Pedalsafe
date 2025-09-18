@@ -199,9 +199,49 @@
     .btn:focus-visible, .card:focus-within{
       outline: 3px solid #fff; outline-offset: 3px;
     }
+
+    /* Return to Home Page Button */
+    .home-btn {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 1000;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--brand1);
+      text-decoration: none;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .home-btn:hover {
+      background: rgba(255, 255, 255, 1);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      color: var(--brand2);
+    }
+
+    .home-btn::before {
+      content: "←";
+      font-size: 16px;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
+
+  <!-- Return to Home Page Button -->
+  <a href="/iteration2" class="home-btn" aria-label="Return to Home Page">
+    Return to Home Page
+  </a>
 
   <section class="features" aria-labelledby="ps-features">
     <header class="header">
