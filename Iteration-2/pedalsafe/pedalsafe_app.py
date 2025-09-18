@@ -1,7 +1,7 @@
 # backend/epic1_app.py
 # Flask + Aurora (PostgreSQL) backend for EPIC 1 and EPIC2
 import json
-import requests  
+import requests
 import os
 from datetime import datetime
 from pathlib import Path
@@ -29,9 +29,7 @@ DEFAULT_CENTER = {"lat": -37.8136, "lon": 144.9631, "zoom": 11}
 OSRM_BASE_URL = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org")
 EPIC2_SEARCH_RADIUS_DEFAULT_M = int(os.getenv("EPIC2_SEARCH_RADIUS_DEFAULT_M", "600"))
 
-
-
-# Your Aurora table name 
+# Your Aurora table name
 TABLE = os.getenv("CRASH_TABLE", "cyclist_crashes")
 print(f"[PedalSafe] Using table: {TABLE}")
 
@@ -44,6 +42,15 @@ SEV_COLORS = {
     "Unknown": "#7f8c8d",
 }
 
+# Amenity colors for grouped amenity filters (frontend hint)
+AMENITY_COLORS = {
+    "Bike parking": "#7C6EE6",
+    "Drinking fountain": "#10b981",
+    "Public toilet": "#0ea5e9",
+    "Repair station": "#f59e0b",
+    "Rest area": "#9ca3af",
+    "Other": "#9ca3af",
+}
 
 # ---------------------------------------------------------------------
 # DB URL builder
@@ -74,7 +81,6 @@ def build_db_url_from_env():
         query={"sslmode": os.getenv("DB_SSLMODE", "require")},
     )
 
-
 # ---------------------------------------------------------------------
 # SQLAlchemy engine
 # ---------------------------------------------------------------------
@@ -86,7 +92,6 @@ engine = create_engine(
     future=True,
 )
 
-
 # ---------------------------------------------------------------------
 # Flask app
 # ---------------------------------------------------------------------
@@ -94,36 +99,31 @@ app = Flask(__name__, template_folder="templates", static_folder="assets", stati
 # Allow cross-origin only for API during local dev; in prod, prefer same-origin.
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-
+# ---------- Landing page -> Route Planner ----------
 @app.get("/")
 def index():
-     return render_template("index2.html")
+    # Navigation doesn’t require manual URL change
+    return redirect(url_for("epic2_page"))
 
 @app.get("/iteration1")
 def index1():
-     return render_template("index1.html")
+    return render_template("index1.html")
+
 @app.get("/iteration2")
 def index2():
-     return render_template("index2.html")
-# @app.get("/iteration3")
-# def index3():
-#     return render_template("index3.html")
+    return render_template("index2.html")
 
 @app.get("/iteration1/epics")
 def select1():
     return render_template("epic_selector1.html")
+
 @app.get("/iteration2/epics")
 def select2():
     return render_template("epic_selector2.html")
-# @app.get("iteration3/epics")
-# def select3():
-#     return render_template("epic_selector3.html")
-
 
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
-
 
 @app.get("/hazards")
 @app.get("/iteration1/hazards")
@@ -157,7 +157,6 @@ def epic2_page():
         initial_view=initial_view,
     )
 
-
 @app.get("/quiz")
 @app.get("/iteration2/quiz")
 @app.get("/iteration3/quiz")
@@ -175,12 +174,9 @@ def _404(e):
 def _500(e):
     return (jsonify({"error":"Server error"}), 500) if request.path.startswith("/api/") else e
 
-
 # ---------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------
-
-# -------------------- Epic 1 helpers --------------------
 
 def _csv(name: str) -> List[str]:
     raw = (request.args.get(name) or "").strip()
@@ -188,83 +184,62 @@ def _csv(name: str) -> List[str]:
         return []
     return [x.strip() for x in raw.split(",") if x.strip()]
 
-
 def _sev_color(s: str) -> str:
     return SEV_COLORS.get(s or "Unknown", "#888888")
-
 
 # -------------------- Epic 2 helpers --------------------
 
 def _parse_latlon_csv(val: str):
-    """Parse 'lat,lon' into tuple[float,float]. Raises ValueError on bad input."""
     lat_str, lon_str = [x.strip() for x in val.split(",", 1)]
     return float(lat_str), float(lon_str)
 
 def _geocode_location(query: str) -> tuple[float, float]:
-    """
-    Use Mapbox Geocoding API to convert place names to latitude and longitude coordinates
-    Prioritize search in Melbourne CBD area
-    """
     if not MAPBOX_TOKEN:
         raise ValueError("Mapbox token not configured")
-    
+
     base_url = "https://api.mapbox.com/geocoding/v5/mapbox.places"
     encoded_query = requests.utils.quote(query)
     url = f"{base_url}/{encoded_query}.json"
-    
-    
     params = {
         "access_token": MAPBOX_TOKEN,
         "country": "AU",
         "types": "poi,place,address",
-        "limit": 5,  # Get more results for filtering
-        "bbox": "144.8,-37.9,145.1,-37.7"  
+        "limit": 5,
+        "bbox": "144.8,-37.9,145.1,-37.7"
     }
-    
+
     try:
         response = requests.get(url, params=params, timeout=10)
         response.raise_for_status()
         data = response.json()
-        
+
         if not data.get("features"):
-            # If CBD not found, expand search area
             params["bbox"] = "144.5,-38.0,145.5,-37.5"
             response = requests.get(url, params=params, timeout=10)
             response.raise_for_status()
             data = response.json()
-            
             if not data.get("features"):
                 raise ValueError(f"Location '{query}' not found")
-        
+
         features = data["features"]
-        
-        # Prioritize CBD results
-        # Calculate distance from each result to Melbourne CBD (Flinders Street)
-        melbourne_center = (-37.8136, 144.9631)  # Melbourne CBD coordinates
-        
+        melbourne_center = (-37.8136, 144.9631)
+
         def distance_to_center(feature):
             lon, lat = feature["center"]
-            # Simple Euclidean distance calculation
             return ((lat - melbourne_center[0]) ** 2 + (lon - melbourne_center[1]) ** 2) ** 0.5
-        
-        # Sort by distance, choose the closest
+
         features.sort(key=distance_to_center)
-        
         feature = features[0]
         lon, lat = feature["center"]
-        
-        # Log for debugging
         print(f"[Geocoding] '{query}' -> {lat}, {lon} (distance to center: {distance_to_center(feature):.4f})")
-        
         return lat, lon
-        
+
     except requests.RequestException as e:
         raise ValueError(f"Geocoding service error: {e}")
     except (KeyError, IndexError) as e:
         raise ValueError(f"Invalid response from geocoding service: {e}")
 
 def _parse_latlon_csv_list(val: str) -> tuple[float,float]:
-    """Parse 'lat,lon' into tuple[float,float]. Raises ValueError on bad input."""
     if ',' in val and val.count(',') == 1:
         try:
             return _parse_latlon_csv(val)
@@ -273,9 +248,6 @@ def _parse_latlon_csv_list(val: str) -> tuple[float,float]:
     return _geocode_location(val)
 
 def _osrm_route(start_lat, start_lon, end_lat, end_lon, alternatives=2):
-    """
-    Call OSRM bicycle profile; returns list of candidate routes with geojson LineStrings.
-    """
     slon, slat = start_lon, start_lat
     elon, elat = end_lon, end_lat
     url = f"{OSRM_BASE_URL.rstrip('/')}/route/v1/bicycle/{slon},{slat};{elon},{elat}"
@@ -294,10 +266,6 @@ def _osrm_route(start_lat, start_lon, end_lat, end_lon, alternatives=2):
 from sqlalchemy import text, bindparam, String
 
 def _score_route_geojson(conn, route_geojson: dict) -> dict:
-    """
-    Robust scoring over intersections with bicycle_routes and bicycle_infrastructure.
-    Only length of linework is measured; collections/points/polygons are ignored.
-    """
     sql = text("""
     WITH input AS (
       SELECT ST_SetSRID(ST_GeomFromGeoJSON(:route), 4326) AS g
@@ -371,20 +339,11 @@ def _score_route_geojson(conn, route_geojson: dict) -> dict:
         "score": round(float(score), 3),
     }
 
-
-
-
 # ---------------------------------------------------------------------
 # API: /api/v1/incidents  (bbox + filters; cyclist-only)
 # ---------------------------------------------------------------------
 @app.get("/api/v1/incidents")
 def api_incidents():
-    """
-    Query params (kept):
-      south, west, north, east   (float, required) - bounding box
-      hour_from, hour_to         (0..23)
-      limit                      (int, optional; default 20000, max 50000)
-    """
     q = request.args
     try:
         south = float(q.get("south"))
@@ -399,16 +358,12 @@ def api_incidents():
     limit = min(int(q.get("limit", 20000)), 50000)
 
     where = [
-    "(latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east)",
-    "(COALESCE(CAST(bicyclist AS TEXT), '') IN ('1','Y','y','true','t','yes'))"  # cyclist only
-]
+        "(latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east)",
+        "(COALESCE(CAST(bicyclist AS TEXT), '') IN ('1','Y','y','true','t','yes'))"
+    ]
 
-    params = {
-        "south": south, "west": west, "north": north, "east": east,
-        "h1": h1, "h2": h2, "limit": limit,
-    }
+    params = {"south": south, "west": west, "north": north, "east": east, "h1": h1, "h2": h2, "limit": limit}
 
-    # Hour filter (wrap-around supported: e.g., 20..02)
     if 0 <= h1 <= 23 and 0 <= h2 <= 23:
         if h1 <= h2:
             where.append("EXTRACT(HOUR FROM accident_time) BETWEEN :h1 AND :h2")
@@ -436,12 +391,10 @@ def api_incidents():
     with engine.begin() as conn:
         rows = conn.execute(sql, params).mappings().all()
 
-    # shape response
     items = []
     for r in rows:
         if r["lat"] is None or r["lon"] is None:
             continue
-        # stringify date/time safely
         date_str = getattr(r["accident_date"], "isoformat", lambda: str(r["accident_date"]))()
         t = r["accident_time"]
         time_str = t.strftime("%H:%M:%S") if hasattr(t, "strftime") else (str(t) if t is not None else None)
@@ -460,21 +413,11 @@ def api_incidents():
 
     return jsonify({"count": len(items), "items": items})
 
-
 # ---------------------------------------------------------------------
 # EPIC 2: Safe Route & Infrastructure Planner
 # ---------------------------------------------------------------------
-
 @app.get("/api/v2/infrastructure/nearby")
 def api_infra_nearby():
-    """
-    Query params:
-      lat, lon            required
-      radius_m            optional (default 600)
-      limit               optional (default 400, max 2000)
-      simplify_tol        optional degrees tolerance for ST_Simplify (default 0.00005 ~ 5m)
-      detailed            optional (default false) - if true, returns different colors for 8 infrastructure types
-    """
     try:
         lat = float(request.args.get("lat"))
         lon = float(request.args.get("lon"))
@@ -506,17 +449,17 @@ def api_infra_nearby():
             'color', CASE 
               WHEN :detailed THEN
                 CASE bi.infra_type
-                  WHEN 'Basic painted lane' THEN '#FF6B6B'           -- red
-                  WHEN 'Buffered painted lane' THEN '#4ECDC4'        -- cyan
-                  WHEN 'Intermittent/informal (on-road)' THEN '#45B7D1' -- blue
-                  WHEN 'Protected bike lane (on-road)' THEN '#96CEB4'   -- green
-                  WHEN 'Separated path (off-road)' THEN '#FFEAA7'      -- yellow
-                  WHEN 'Shared bike/parking lane' THEN '#DDA0DD'       -- purple
-                  WHEN 'Shared street (sharrows)' THEN '#F8B195'       -- orange
-                  WHEN 'Shared use path (off-road)' THEN '#6C5B7B'     -- deep purple
-                  ELSE '#8B5CF6'                                       -- default purple
+                  WHEN 'Basic painted lane' THEN '#FF6B6B'
+                  WHEN 'Buffered painted lane' THEN '#4ECDC4'
+                  WHEN 'Intermittent/informal (on-road)' THEN '#45B7D1'
+                  WHEN 'Protected bike lane (on-road)' THEN '#96CEB4'
+                  WHEN 'Separated path (off-road)' THEN '#FFEAA7'
+                  WHEN 'Shared bike/parking lane' THEN '#DDA0DD'
+                  WHEN 'Shared street (sharrows)' THEN '#F8B195'
+                  WHEN 'Shared use path (off-road)' THEN '#6C5B7B'
+                  ELSE '#8B5CF6'
                 END
-              ELSE '#86EFAC'  -- default green cycle network
+              ELSE '#86EFAC'
             END
         )
       ) AS feat
@@ -535,41 +478,99 @@ def api_infra_nearby():
         app.logger.exception("infra_nearby failed")
         return jsonify({"error": f"DB error: {type(ex).__name__}"}), 500
 
+# -------- NEW: amenities nearby (grouped) --------
+@app.get("/api/v2/amenities/nearby")
+def api_amenities_nearby():
+    """
+    Nearby amenities for grouped filters.
 
+    Query params:
+      lat, lon (required)
+      radius_m (optional)
+      limit (optional)
+      types (optional CSV of the grouped names)
+    """
+    try:
+        lat = float(request.args.get("lat"))
+        lon = float(request.args.get("lon"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid lat/lon"}), 400
 
+    radius_m = float(request.args.get("radius_m", EPIC2_SEARCH_RADIUS_DEFAULT_M))
+    limit = min(int(request.args.get("limit", 500)), 2000)
+    want_types = set(_csv("types"))
+
+    sql = text("""
+      WITH pt AS (
+        SELECT ST_SetSRID(ST_MakePoint(:lon,:lat), 4326) AS g
+      ),
+      cand AS (
+        SELECT
+          ST_PointOnSurface(ST_Force2D(sf.geom)) AS pnt,
+          CASE
+            WHEN row_to_json(sf)::text ILIKE '%bike%park%' OR row_to_json(sf)::text ILIKE '%bicycle%rack%'
+                 OR row_to_json(sf)::text ILIKE '%bike%rack%' THEN 'Bike parking'
+            WHEN row_to_json(sf)::text ILIKE '%drink%' OR row_to_json(sf)::text ILIKE '%water%'
+                 OR row_to_json(sf)::text ILIKE '%fountain%' THEN 'Drinking fountain'
+            WHEN row_to_json(sf)::text ILIKE '%toilet%' OR row_to_json(sf)::text ILIKE '%restroom%'
+                 OR row_to_json(sf)::text ILIKE '%wc%' THEN 'Public toilet'
+            WHEN row_to_json(sf)::text ILIKE '%repair%' OR row_to_json(sf)::text ILIKE '%pump%'
+                 OR row_to_json(sf)::text ILIKE '%fixit%' THEN 'Repair station'
+            WHEN row_to_json(sf)::text ILIKE '%bench%' OR row_to_json(sf)::text ILIKE '%shelter%'
+                 OR row_to_json(sf)::text ILIKE '%rest area%' THEN 'Rest area'
+            ELSE 'Other'
+          END AS atype
+        FROM street_furniture sf, pt
+        WHERE sf.geom IS NOT NULL
+          AND ST_DWithin(sf.geom::geography, pt.g::geography, :r)
+        ORDER BY ST_Distance(sf.geom::geography, pt.g::geography) ASC
+        LIMIT :lim
+      )
+      SELECT jsonb_build_object(
+        'type','Feature',
+        'geometry', ST_AsGeoJSON(pnt)::jsonb,
+        'properties', jsonb_build_object(
+          'amenity_type', atype
+        )
+      ) AS feat
+      FROM cand;
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {"lat": lat, "lon": lon, "r": radius_m, "lim": limit}).all()
+            feats = [row[0] for row in rows]
+    except Exception as ex:
+        app.logger.exception("amenities_nearby failed")
+        return jsonify({"error": f"DB error: {type(ex).__name__}"}), 500
+
+    if want_types:
+        feats = [f for f in feats if f.get("properties", {}).get("amenity_type") in want_types]
+
+    for f in feats:
+        t = f.get("properties", {}).get("amenity_type", "Other")
+        f["properties"]["color"] = AMENITY_COLORS.get(t, AMENITY_COLORS["Other"])
+
+    return jsonify({"type": "FeatureCollection", "features": feats, "count": len(feats)})
+
+# ----------------- Geo helpers -----------------
 @app.get("/api/v1/geocode")
 def api_geocode():
-    """
-    Geocoding API: Convert place names to coordinates
-    Query parameter: q (place name)
-    Returns: {"lat": float, "lon": float, "name": str}
-    """
     query = request.args.get("q", "").strip()
     if not query:
         return jsonify({"error": "Missing query parameter 'q'"}), 400
-    
+
     try:
         lat, lon = _geocode_location(query)
-        return jsonify({
-            "lat": lat,
-            "lon": lon,
-            "name": query,
-            "success": True
-        })
+        return jsonify({"lat": lat, "lon": lon, "name": query, "success": True})
     except ValueError as e:
         return jsonify({"error": str(e), "success": False}), 400
-    except Exception as e:
+    except Exception:
         app.logger.exception("Geocoding failed")
         return jsonify({"error": "Internal server error", "success": False}), 500
 
-
 @app.get("/api/v2/routes/within_bbox")
 def api_routes_within_bbox():
-    """
-    Query params:
-      south, west, north, east (required) - map viewport
-    Returns GeoJSON FeatureCollection of clipped bicycle_routes in view.
-    """
     q = request.args
     try:
         south = float(q.get("south")); west = float(q.get("west"))
@@ -598,7 +599,6 @@ def api_routes_within_bbox():
     with engine.begin() as conn:
         feats = [row[0] for row in conn.execute(sql, {"south": south, "west": west, "north": north, "east": east}).all()]
     return jsonify({"type": "FeatureCollection", "features": feats, "count": len(feats)})
-
 
 @app.get("/api/v2/plan")
 def api_plan_route():
@@ -637,7 +637,6 @@ def api_plan_route():
         app.logger.exception("Epic2 scoring failed")
         if request.args.get("debug") == "1":
             return jsonify({"error": "DB/scoring error", "detail": str(ex)}), 500
-        # Fallback: still return OSRM routes with neutral metrics
         for r in routes:
             scored.append({
                 "distance_km": round(r.get("distance", 0)/1000.0, 2),
@@ -655,74 +654,50 @@ def api_plan_route():
         "count": len(scored),
     })
 
-
-
-# ---------- EPIC 4: Cycling Rules Quiz (robust CSV loader) ----------
+# ---------- EPIC 4: Cycling Rules Quiz ----------
 from csv import DictReader
 import random
 
 @app.get("/api/v4/quiz")
 def api_quiz():
-    """
-    Returns quiz questions from CSV.
-    Query params:
-      count   -> how many questions (default 10, max 50)
-      shuffle -> '1' to shuffle (default 1)
-    """
     try:
         count = min(int(request.args.get("count", 10)), 50)
     except Exception:
         count = 10
     shuffle = (request.args.get("shuffle", "1") == "1")
 
-    # CSV lives under assets/data/
     data_path = Path(app.static_folder) / "data" / "Cyclist_Safety_Quiz.csv"
     if not data_path.exists():
         return jsonify({"count": 0, "items": [], "error": f"CSV not found at {data_path}"}), 200
 
     items = []
     with data_path.open("r", encoding="utf-8") as f:
-        # skipinitialspace helps with "A, B, C"
         rdr = DictReader(f, skipinitialspace=True)
         for row in rdr:
-            # Normalize keys + values (strip + remove BOM on keys)
             norm = {}
             for k, v in row.items():
-                k = (k or "").strip().lstrip("\ufeff")   # handle BOM + spaces
+                k = (k or "").strip().lstrip("\ufeff")
                 v = (v or "").strip()
                 norm[k] = v
 
             qtext = norm.get("Question", "")
             if not qtext:
-                continue  # skip rows with no question
+                continue
 
-            # Handle "Correct Answer", "Correct Answer " (with trailing space), or "Correct"
-            ans = (norm.get("Correct Answer") or
-                   norm.get("Correct Answer ") or
-                   norm.get("Correct") or "").strip().upper()
-
-            # Build record; we don't strictly require ans to show questions,
-            # but if present validate it is one of A/B/C/D.
+            ans = (norm.get("Correct Answer") or norm.get("Correct Answer ") or norm.get("Correct") or "").strip().upper()
             if ans and ans not in {"A", "B", "C", "D"}:
-                # skip malformed rows with bad answer code
                 continue
 
             items.append({
                 "question": qtext,
-                "options": {
-                    "A": norm.get("A", ""),
-                    "B": norm.get("B", ""),
-                    "C": norm.get("C", ""),
-                    "D": norm.get("D", ""),
-                },
-                "answer": ans or "A",  # default to A if missing (shouldn't happen after normalization)
+                "options": {"A": norm.get("A", ""), "B": norm.get("B", ""), "C": norm.get("C", ""), "D": norm.get("D", "")},
+                "answer": ans or "A",
             })
 
     if shuffle:
         random.shuffle(items)
     items = items[:count]
 
-    # Return friendly hint if still empty
     if not items:
         return jsonify({
             "count": 0,
@@ -732,11 +707,8 @@ def api_quiz():
 
     return jsonify({"count": len(items), "items": items})
 
-
-
 # ---------------------------------------------------------------------
 # Main (dev server). In production, run with Gunicorn and Nginx.
 # ---------------------------------------------------------------------
 if __name__ == "__main__":
-    # Example: python epic1_app.py  -> http://127.0.0.1:5000/epic1
-    app.run(host="0.0.0.0",port=9000)
+    app.run(host="0.0.0.0", port=9000)

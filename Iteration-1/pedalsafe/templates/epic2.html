@@ -1,3 +1,8 @@
+<!-- ≤3 clicks: enter start & end (or pick on map) → “Plan route”. Also auto-plans as soon as both are set.
+Grouped filters: Infrastructure broken into On-road lanes and Off-road & paths; Amenities grouped separately.
+Crash hotspots OFF by default: toggle controls a heatmap from /api/v1/incidents.
+Elevation + Avoid steep: toggle “Show elevation” to enable terrain & hillshade. If “Avoid steep roads” is checked, alternatives are re-ranked by total climb (client-side using Mapbox terrain). Elevation totals + sparkline are shown. -->
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,1095 +10,518 @@
   <title>PedalSafe | Epic 2: Safe Route Planner</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" sizes="any">
+
   <!-- Mapbox GL -->
   <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
   <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
 
+  <!-- Tiny helper for geodesic distance -->
+  <script>
+    function haversine(a,b){
+      const toRad = d=>d*Math.PI/180;
+      const R=6371000;
+      const dLat=toRad(b[1]-a[1]), dLon=toRad(b[0]-a[0]);
+      const s = Math.sin(dLat/2)**2 + Math.cos(toRad(a[1]))*Math.cos(toRad(b[1]))*Math.sin(dLon/2)**2;
+      return 2*R*Math.asin(Math.sqrt(s));
+    }
+  </script>
+
   <style>
-    /* ---------------------------
-       PedalSafe Light + Lavender
-       --------------------------- */
     :root{
-      --bg: #f7f7fb;
-      --panel: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --ring: #e9e5ff;
-
-      --brand: #9B8AFB;       /* primary lavender */
-      --brand-600: #7C6EE6;
-      --brand-700: #6A5BD6;
-      --brand-100: #F3F0FF;   /* pale lavender surface */
-
-    --blue: #2563EB;          /* chosen thick line */
-    --blue-lite: #93C5FD;     /* dashed alt line */
-    --purple: #8B5CF6;        /* nearby infrastructure */
-    --green-lite: #86EFAC;    /* cycle network in view */
-
-      --ok: #10b981;
-      --warn: #f59e0b;
+      --bg:#f7f7fb; --panel:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb; --ring:#e9e5ff;
+      --brand:#9B8AFB; --brand-600:#7C6EE6; --brand-700:#6A5BD6; --brand-100:#F3F0FF;
+      --blue:#2563EB; --blue-lite:#93C5FD; --purple:#8B5CF6; --green-lite:#86EFAC;
+      --ok:#10b981; --warn:#f59e0b;
     }
-
-    html,body{height:100%; margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;}
-    body{background:var(--bg); color:var(--text);}
-
-    .wrap{display:grid; grid-template-columns: 380px 1fr; height:100%; gap:16px; padding:16px; box-sizing:border-box;}
-    .panel{
-      background:var(--panel);
-      border:1px solid var(--border);
-      border-radius:16px;
-      padding:18px;
-      box-shadow: 0 10px 15px -12px rgba(31,41,55,.15);
-      display:flex; flex-direction:column;  
-    }
-
-    .brand{
-      display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;
-    }
-    .brand h1{font-size:18px; margin:0; font-weight:800; letter-spacing:.2px;}
-
-    .sub{color:var(--muted); font-size:12px; margin-bottom:16px;}
-    label{font-size:12px; color:var(--muted); display:block; margin:12px 0 6px;}
-    input[type=text], select{
-      width:100%; padding:12px 12px; border-radius:12px; border:1px solid var(--border); background:#fff; color:var(--text);
-      outline:none; transition: box-shadow .15s, border-color .15s;
-    }
-    input[type=text]:focus, select:focus{border-color:var(--brand-600); box-shadow:0 0 0 4px var(--ring);}
-    .row{display:flex; gap:8px; align-items:center;}
-    .btn{
-      background: linear-gradient(90deg, var(--brand-700), var(--brand-600));
-      color:#fff; border:none; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer;
-      box-shadow: 0 6px 14px -8px var(--brand-700);
-    }
-    .btn.secondary{
-      background:#fff; color:var(--text); border:1px solid var(--border);
-      box-shadow:none;
-    }
-    .btn:disabled{opacity:.6; cursor:not-allowed;}
-
-    .toggle{display:flex; align-items:center; gap:10px; margin-top:12px; user-select:none;}
-    .note{font-size:12px; color:var(--muted); margin-top:8px;}
-
-    .kpi{
-      display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px;
-    }
-    .card{
-      background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px;
-    }
-    .label{font-size:12px; color:var(--muted); margin-bottom:4px;}
-    .num{font-weight:800; font-size:18px;}
-    .alt-list{margin-top:10px; font-size:12px; color:var(--muted);}
-    .alt-item{
-      background:var(--brand-100); border:1px solid var(--ring); color:var(--brand-700);
-      padding:8px 10px; border-radius:10px; margin-bottom:6px;
-    }
-
-    .legend{margin-top:10px; font-size:12px; color:var(--muted);}
-  .pill{
-    display:inline-flex; align-items:center; gap:8px;
-    padding:6px 12px; border-radius:999px; font-weight:800; letter-spacing:.2px;
-    background:#f3f4f6; border:1px solid #e5e7eb;
-  }
-  .pill::before{content:""; width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 2px #fff inset;}
-  .pill.p-chosen{ color:var(--blue); }
-  .pill.p-chosen::before{ background:var(--blue); }
-  .pill.p-alt{ color:var(--blue-lite); }
-  .pill.p-alt::before{ background:var(--blue-lite); }
-  .pill.p-infra{ color:var(--purple); }
-  .pill.p-infra::before{ background:var(--purple); }
-  .pill.p-network{ color:#059669; } /* darker text over light green */
-  .pill.p-network::before{ background:var(--green-lite); }
-
-    .footer{margin-top:20px; font-size:12px; color:var(--muted);}
-    #map{
-      width:100%; height:100%; border:1px solid var(--border); border-radius:16px; overflow:hidden;
-      box-shadow: 0 10px 15px -12px rgba(31,41,55,.15);
-    }
-
-    @media (max-width: 980px){
-      .wrap{grid-template-columns: 1fr; grid-auto-rows: min-content auto;}
-      .panel{order:2;}
-      #map{order:1; height:60vh;}
-    }
-
-    .suggestions {
-      position: absolute;
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      max-height: 200px;
-      overflow-y: auto;
-      z-index: 1000;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-      margin-top: 4px;
-      left: 0;
-      width: 100%;
-      top: 100%;
-      box-sizing: border-box;
-    }
-
-    .input-container {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-    }
-
-    .row {
-      position: relative;
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      margin-bottom: 16px;
-    }
-
-    .row input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 14px;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 500;
-      color: var(--text);
-    }
-
-    .suggestion-item {
-      padding: 10px 12px;
-      cursor: pointer;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .suggestion-item:hover {
-      background: var(--brand-100);
-    }
-
-    .suggestion-item:last-child {
-      border-bottom: none;
-    }
-
-    .input-container {
-      position: relative;
-    }
-    
-    /* Home button positioned in top-left corner */
-    .home-button-top-left {
-      position: absolute;
-      top: 20px;
-      left: 20px;
-      z-index: 1000;
-    }
-    
-    .btn-home {
-      display: inline-block;
-      padding: 10px 20px;
-      background: linear-gradient(135deg, #7c4dff 0%, #a57cff 100%);
-      color: white;
-      text-decoration: none;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 14px;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
-      backdrop-filter: blur(10px);
-    }
-    
-    .btn-home:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(124, 77, 255, 0.4);
-      background: linear-gradient(135deg, #6b46c1 0%, #9333ea 100%);
-    }
-    
-    .infra-legend {
-      margin-top: 10px;
-      padding: 10px;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 8px;
-      border: 1px solid #e0e0e0;
-      font-size: 11px;
-    }
-    
-    .infra-legend > div {
-      margin: 3px 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    
-    .infra-legend span {
-      font-size: 14px;
-      font-weight: bold;
-    }
-    
-    /* notification */
-    .notification {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 1000;
-      max-width: 400px;
-      animation: slideIn 0.3s ease-out;
-    }
-    
-    .notification-content {
-      background: white;
-      border-radius: 8px;
-      padding: 12px 16px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      border-left: 4px solid var(--brand);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    
-    .notification-success .notification-content {
-      border-left-color: var(--ok);
-    }
-    
-    .notification-error .notification-content {
-      border-left-color: var(--warn);
-    }
-    
-    .notification-message {
-      font-size: 14px;
-      color: var(--text);
-      margin-right: 12px;
-    }
-    
-    .notification-close {
-      background: none;
-      border: none;
-      font-size: 18px;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 0;
-      width: 20px;
-      height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    
-    .notification-close:hover {
-      color: var(--text);
-    }
-    
-    @keyframes slideIn {
-      from {
-        transform: translateX(100%);
-        opacity: 0;
-      }
-      to {
-        transform: translateX(0);
-        opacity: 1;
-      }
-    }
+    html,body{height:100%;margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    body{background:var(--bg);color:var(--text)}
+    .wrap{display:grid;grid-template-columns:360px 1fr;height:100%;gap:16px;padding:16px;box-sizing:border-box}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 10px 15px -12px rgba(31,41,55,.15);display:flex;flex-direction:column}
+    .brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .brand h1{font-size:18px;margin:0;font-weight:800}
+    .sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+    label{font-size:12px;color:var(--muted);display:block;margin:10px 0 6px}
+    input[type=text],select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#fff;color:var(--text);outline:none}
+    input[type=text]:focus,select:focus{border-color:var(--brand-600);box-shadow:0 0 0 4px var(--ring)}
+    .row{display:flex;gap:8px;align-items:center}
+    .btn{background:linear-gradient(90deg,var(--brand-700),var(--brand-600));color:#fff;border:none;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 6px 14px -8px var(--brand-700)}
+    .btn.secondary{background:#fff;color:var(--text);border:1px solid var(--border);box-shadow:none}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    #map{width:100%;height:100%;border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 10px 15px -12px rgba(31,41,55,.15)}
+    @media (max-width: 980px){.wrap{grid-template-columns:1fr;grid-auto-rows:min-content auto}.panel{order:2}#map{order:1;height:60vh}}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:800;background:#f3f4f6;border:1px solid #e5e7eb}
+    .pill::before{content:"";width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #fff inset}
+    .p-chosen{color:var(--blue)} .p-chosen::before{background:var(--blue)}
+    .p-alt{color:var(--blue-lite)} .p-alt::before{background:var(--blue-lite)}
+    .p-infra{color:var(--purple)} .p-infra::before{background:var(--purple)}
+    .p-network{color:#059669} .p-network::before{background:var(--green-lite)}
+    .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+    .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px}
+    .label{font-size:12px;color:var(--muted);margin-bottom:4px}
+    .num{font-weight:800;font-size:18px}
+    .legend{margin-top:10px;font-size:12px;color:var(--muted)}
+    .group{border:1px solid var(--border);border-radius:12px;margin-top:10px}
+    .group summary{cursor:pointer;padding:10px 12px;font-weight:700;background:#fff;border-radius:12px}
+    .group .inner{padding:10px 12px;padding-top:0}
+    .chip{display:flex;align-items:center;gap:8px;margin:6px 0}
+    .chip input{transform:translateY(1px)}
+    .home-button-top-left{position:absolute;top:20px;left:20px;z-index:1000}
+    .btn-home{display:inline-block;padding:10px 20px;background:linear-gradient(135deg,#7c4dff 0%,#a57cff 100%);color:#fff;text-decoration:none;border-radius:10px;font-weight:600;box-shadow:0 4px 12px rgba(124,77,255,.3)}
+    .note{font-size:11px;color:var(--muted);margin-top:6px}
+    .suggestions{position:absolute;background:white;border:1px solid var(--border);border-radius:8px;max-height:200px;overflow:auto;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.1);margin-top:4px;left:0;width:100%;top:100%}
+    .suggestion-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border)}
+    .suggestion-item:hover{background:var(--brand-100)}
+    .hidden{display:none}
+    .elev-box{margin-top:10px;font-size:12px;color:var(--muted)}
+    .spark{height:36px;width:100%;border:1px solid var(--border);border-radius:8px}
   </style>
 </head>
-
 <body>
 <div class="wrap">
   <aside class="panel">
-    <div class="brand">
-      <h1>PedalSafe · Safe Route Planner</h1>
-    </div>
-    <div class="sub">Plan a bicycle-friendly route and see nearby bike infrastructure.</div>
+    <div class="brand"><h1>PedalSafe · Safe Route Planner</h1></div>
+    <div class="sub">Plan a bicycle-friendly route and see nearby infrastructure & amenities.</div>
 
     <label>Start location</label>
     <div class="row">
-      <div class="input-container">
-        <input id="start" type="text" placeholder="Enter location name (e.g., Footscray)" autocomplete="off">
-        <div id="startSuggestions" class="suggestions" style="display:none;"></div>
+      <div style="position:relative;flex:1">
+        <input id="start" type="text" placeholder="Enter location (e.g., Footscray)" autocomplete="off">
+        <div id="startSuggestions" class="suggestions hidden"></div>
       </div>
-      <button class="btn secondary" id="pickStart" title="Pick on map">Pick</button>
+      <button class="btn secondary" id="pickStart">Pick</button>
     </div>
 
     <label>End location</label>
     <div class="row">
-      <div class="input-container">
-        <input id="end" type="text" placeholder="Enter location name (e.g., St Kilda)" autocomplete="off">
-        <div id="endSuggestions" class="suggestions" style="display:none;"></div>
+      <div style="position:relative;flex:1">
+        <input id="end" type="text" placeholder="Enter location (e.g., St Kilda)" autocomplete="off">
+        <div id="endSuggestions" class="suggestions hidden"></div>
       </div>
-      <button class="btn secondary" id="pickEnd" title="Pick on map">Pick</button>
+      <button class="btn secondary" id="pickEnd">Pick</button>
     </div>
 
-    <label>Alternatives</label>
-    <select id="alts">
-      <option value="0">0</option>
-      <option value="1" selected>1</option>
-    </select>
-
-    <div class="row" style="margin-top:12px;">
-      <button class="btn" id="planBtn">Plan route</button>
-      <button class="btn secondary" id="useCenter" title="Clear current route and reset map">
-        🗑️ Clear Route
-      </button>
-    </div>
-    <div class="note" style="margin-top: 8px; font-size: 11px; color: var(--muted);">
-      💡 Tip: Type place names above and routes will be planned automatically! Use "Clear Route" to reset everything.
+    <div class="row" style="gap:12px">
+      <div style="flex:1">
+        <label>Alternatives</label>
+        <select id="alts"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option></select>
+      </div>
+      <div style="flex:1">
+        <label>&nbsp;</label>
+        <button class="btn" id="planBtn" style="width:100%">Plan route</button>
+      </div>
     </div>
 
-    <div class="toggle">
-      <input type="checkbox" id="showDetailedInfra">
-      <label for="showDetailedInfra">Show detailed Infrastructure types</label>
+    <div class="row" style="margin-top:8px">
+      <button class="btn secondary" id="useCenter">🗑️ Clear Route</button>
     </div>
-    <div class="toggle">
-      <input type="checkbox" id="showNetwork" checked>
-      <label for="showNetwork">Show cycle routes in view</label>
-    </div>
+    <div class="note">💡 Tip: Type place names; routes auto-plan when both are set.</div>
+
+    <!-- Filters (grouped to avoid clutter) -->
+    <details class="group" open>
+      <summary>Infrastructure</summary>
+      <div class="inner">
+        <div class="chip"><input type="checkbox" id="showDetailedInfra"><label for="showDetailedInfra">Show detailed infrastructure types</label></div>
+
+        <div style="margin:6px 0 2px;font-weight:700">On-road lanes</div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Basic painted lane" checked><span>Basic painted lane</span></div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Buffered painted lane" checked><span>Buffered painted lane</span></div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Protected bike lane (on-road)" checked><span>Protected bike lane</span></div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Intermittent/informal (on-road)"><span>Intermittent / informal</span></div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Shared bike/parking lane"><span>Shared bike / parking</span></div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Shared street (sharrows)"><span>Shared street (sharrows)</span></div>
+
+        <div style="margin:10px 0 2px;font-weight:700">Off-road & paths</div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Separated path (off-road)" checked><span>Separated path (off-road)</span></div>
+        <div class="chip"><input type="checkbox" class="ft" data-type="Shared use path (off-road)" checked><span>Shared use path (off-road)</span></div>
+
+        <div class="chip" style="margin-top:10px"><input type="checkbox" id="showNetwork" checked><label for="showNetwork">Show cycle network in view</label></div>
+      </div>
+    </details>
+
+    <details class="group" open>
+      <summary>Amenities</summary>
+      <div class="inner">
+        <div class="chip"><input type="checkbox" class="amen" data-type="Bike parking" checked><span>Bike parking</span></div>
+        <div class="chip"><input type="checkbox" class="amen" data-type="Drinking fountain"><span>Drinking fountain</span></div>
+        <div class="chip"><input type="checkbox" class="amen" data-type="Public toilet"><span>Public toilet</span></div>
+        <div class="chip"><input type="checkbox" class="amen" data-type="Repair station"><span>Repair station</span></div>
+        <div class="chip"><input type="checkbox" class="amen" data-type="Rest area"><span>Rest area</span></div>
+      </div>
+    </details>
+
+    <details class="group" open>
+      <summary>Safety & terrain</summary>
+      <div class="inner">
+        <div class="chip"><input type="checkbox" id="showHotspots"><label for="showHotspots">Show crash hotspots (OFF by default)</label></div>
+        <div class="chip"><input type="checkbox" id="showElevation"><label for="showElevation">Show elevation & hillshade</label></div>
+        <div class="chip"><input type="checkbox" id="avoidSteep"><label for="avoidSteep">Avoid steep roads (prefer lower total climb)</label></div>
+        <div class="elev-box hidden" id="elevBox">
+          <div>Total climb: <b id="elevTotal">–</b> · Max grade: <b id="elevMax">–</b></div>
+          <canvas id="elevSpark" class="spark"></canvas>
+        </div>
+      </div>
+    </details>
 
     <div class="kpi">
-      <div class="card">
-        <div class="label">Distance</div>
-        <div class="num" id="kDistance">-</div>
-      </div>
-      <div class="card">
-        <div class="label">Duration</div>
-        <div class="num" id="kDuration">-</div>
-      </div>
+      <div class="card"><div class="label">Distance</div><div class="num" id="kDistance">-</div></div>
+      <div class="card"><div class="label">Duration</div><div class="num" id="kDuration">-</div></div>
     </div>
 
-    <div class="alt-list" id="altList"></div>
-
-<div class="legend">
-  <div><span class="pill p-chosen">Chosen</span> thick <b>blue</b> line</div>
-  <div><span class="pill p-alt">Alternative</span> <b>light-blue</b> dashed line</div>
-  <div><span class="pill p-infra">Detailed Infrastructure</span> <b>8 types</b> overlay</div>
-   <div class="infra-legend" id="infraLegend" style="display: none;">
-
-     <div><span style="color: #FF6B6B">●</span> Basic painted lane</div>
-     <div><span style="color: #4ECDC4">●</span> Buffered painted lane</div>
-     <div><span style="color: #45B7D1">●</span> Intermittent/informal (on-road)</div>
-     <div><span style="color: #96CEB4">●</span> Protected bike lane (on-road)</div>
-     <div><span style="color: #FFEAA7">●</span> Separated path (off-road)</div>
-     <div><span style="color: #DDA0DD">●</span> Shared bike/parking lane</div>
-     <div><span style="color: #F8B195">●</span> Shared street (sharrows)</div>
-     <div><span style="color: #6C5B7B">●</span> Shared use path (off-road)</div>
-
-   </div>
-  <div><span class="pill p-network">Cycle network</span> <b>light-green</b> overlay</div>
-</div>
-
-
-
-    <div class="footer">
-      Tip: click <b>Pick</b> then click on the map to set a point. <br>
-      You can also set the first empty box to the map center.
+    <div class="legend" style="margin-top:8px">
+      <div><span class="pill p-chosen">Chosen</span> thick <b>blue</b> line</div>
+      <div><span class="pill p-alt">Alternative</span> <b>light-blue</b> dashed line</div>
+      <div><span class="pill p-infra">Detailed Infrastructure</span> grouped overlay</div>
+      <div><span class="pill p-network">Cycle network</span> <b>light-green</b> overlay</div>
     </div>
+
+    <div class="note">Tip: click <b>Pick</b> then click on the map to set a point.</div>
   </aside>
 
   <main id="map">
-    <!-- Return to Home Page button positioned in top-left corner -->
-    <div class="home-button-top-left">
-      <a href="/" class="btn-home">🏠 Return to Home Page</a>
-    </div>
+    <div class="home-button-top-left"><a href="/" class="btn-home">🏠 Return to Home Page</a></div>
   </main>
 </div>
 
 <script>
-  // Jinja variables
+  // Jinja vars
   mapboxgl.accessToken = "{{ mapbox_token }}";
   const INIT = {{ initial_view | tojson }};
 
-  // Light style to match the UI
   const map = new mapboxgl.Map({
-    container: 'map',
-    style: 'mapbox://styles/mapbox/light-v11',
-    center: [INIT.lon, INIT.lat],
-    zoom: INIT.zoom
+    container:'map', style:'mapbox://styles/mapbox/light-v11',
+    center:[INIT.lon, INIT.lat], zoom:INIT.zoom
   });
   map.addControl(new mapboxgl.NavigationControl(), 'top-right');
   map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
 
-  const geo = new mapboxgl.GeolocateControl({ trackUserLocation: true, showAccuracyCircle: false });
-  map.addControl(geo, 'top-right');
-
-  let pickMode = null; // 'start' | 'end' | null
-  const $ = (id) => document.getElementById(id);
-
-  // Location search functionality
-  let searchTimeout;
-  let lastQuery = '';
-  
-  // Location coordinates management (no markers needed)
-  let locationCoordinates = { start: null, end: null };
-  
-  // Set location coordinates and add markers
-  function setLocationCoordinates(lat, lon, inputId) {
-    console.log(`[Coordinates] Set ${inputId} coordinates: ${lat}, ${lon}`);
-    
-    // If it's the start location, add green arrow marker
-    if (inputId === 'start') {
-      addStartMarker(lat, lon);
+  // Terrain source (used when Show elevation is toggled)
+  function ensureTerrain(){
+    if(!map.getSource('mapbox-dem')){
+      map.addSource('mapbox-dem', {type:'raster-dem', url:'mapbox://mapbox.terrain-rgb', tileSize:512, maxzoom:14});
+    }
+    map.setTerrain({source:'mapbox-dem', exaggeration:1.0});
+    if(!map.getLayer('hillshade')){
+      map.addLayer({id:'hillshade', type:'hillshade', source:'mapbox-dem', layout:{visibility:'visible'}});
     }
   }
-  
-  // Add start location green arrow marker
-  function addStartMarker(lat, lon) {
-    // Remove previous start marker
-    if (map.getLayer('start-marker')) {
-      map.removeLayer('start-marker');
-    }
-    if (map.getSource('start-marker')) {
-      map.removeSource('start-marker');
-    }
-    
-    // Create start marker data
-    const startMarkerData = {
-      type: 'FeatureCollection',
-      features: [{
-        type: 'Feature',
-        geometry: {
-          type: 'Point',
-          coordinates: [lon, lat]
-        },
-        properties: {
-          name: 'Start Location'
-        }
-      }]
-    };
-    
-    // Add start marker source
-    map.addSource('start-marker', {
-      type: 'geojson',
-      data: startMarkerData
+  function disableTerrain(){
+    if(map.getLayer('hillshade')) map.removeLayer('hillshade');
+    map.setTerrain(null);
+  }
+
+  let pickMode = null;
+  const $ = id => document.getElementById(id);
+
+  // Simple local suggestions list for quick demo
+  const melbourneLocations = ['Melbourne','Footscray','St Kilda','Brunswick','Carlton','Fitzroy','Docklands','Port Melbourne','Richmond','South Yarra','Prahran','Windsor','South Melbourne','North Melbourne','Kensington','Collingwood','Preston','Thornbury','Coburg','Moonee Ponds'];
+  function searchLocal(q){return melbourneLocations.filter(n=>n.toLowerCase().includes(q.toLowerCase())).slice(0,8)}
+
+  function bindSearch(boxId, sugId){
+    const box=$(boxId), sug=$(sugId);
+    let t;
+    box.addEventListener('input', e=>{
+      const v=e.target.value.trim();
+      clearTimeout(t);
+      if(v.length===0){sug.classList.add('hidden');return;}
+      if(v.length<=3){
+        const list=searchLocal(v);
+        if(list.length){ renderSug(list.map(name=>({name}))); return; }
+      }
+      t=setTimeout(async()=>{
+        const r=await fetch(`/api/v1/geocode?q=${encodeURIComponent(v)}`); const j=await r.json();
+        if(j.success){ renderSug([{name:j.name, lat:j.lat, lon:j.lon}]); }
+      },250);
     });
-    
-    // Add start marker layer (green arrow)
-    map.addLayer({
-      id: 'start-marker',
-      type: 'symbol',
-      source: 'start-marker',
-      layout: {
-        'icon-image': 'marker-start', // Use custom icon
-        'icon-size': 1.2,
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true
-      },
-      paint: {}
-    });
-    
-    console.log('[Marker] Start marker added at:', lat, lon);
-  }
-  
-  // Remove start marker
-  function removeStartMarker() {
-    if (map.getLayer('start-marker')) {
-      map.removeLayer('start-marker');
-    }
-    if (map.getSource('start-marker')) {
-      map.removeSource('start-marker');
-    }
-    console.log('[Marker] Start marker removed');
-  }
-  
-  // Create custom start marker icon
-  function createStartMarkerIcon() {
-    // Create SVG icon
-    const svg = `
-      <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
-            <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,0.3)"/>
-          </filter>
-        </defs>
-        <circle cx="20" cy="20" r="18" fill="#10B981" stroke="#059669" stroke-width="2" filter="url(#shadow)"/>
-        <path d="M20 8 L20 32 M12 20 L20 12 L28 20" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="20" cy="20" r="4" fill="white"/>
-      </svg>
-    `;
-    
-    // Convert to Data URL
-    const svgBlob = new Blob([svg], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(svgBlob);
-    
-    // Create Image object
-    const img = new Image();
-    img.onload = () => {
-      // Add icon to Mapbox
-      if (map.hasImage('marker-start')) {
-        map.removeImage('marker-start');
-      }
-      map.addImage('marker-start', img);
-      console.log('[Icon] Start marker icon created');
-    };
-    img.src = url;
-  }
-  
-  // Check and auto-plan route
-  async function checkAndAutoPlanRoute() {
-    const startCoords = $('start').dataset.coords;
-    const endCoords = $('end').dataset.coords;
-    
-    // If both start and end are set, plan route automatically
-    if (startCoords && endCoords) {
-      console.log('[Auto-Route] Both locations set, planning route automatically...');
-      
-      // Show planning status
-      $('planBtn').textContent = 'Planning...';
-      $('planBtn').disabled = true;
-      
-      try {
-        const alts = $('alts').value;
-        const url = `/api/v2/plan?start=${encodeURIComponent(startCoords)}&end=${encodeURIComponent(endCoords)}&alternatives=${alts}`;
-        
-        console.log('[Auto-Route] Calling route planning API...');
-        const res = await fetch(url);
-        const json = await res.json();
-        
-        if (!res.ok) throw new Error(json.error || 'Route failed');
-        
-        console.log('[Auto-Route] Route planned successfully');
-        
-        // Automatically display route and update KPI data
-        console.log('[Auto-Route] Calling drawPlan with data:', json);
-        drawPlan(json);
-        
-        // Show success message
-        showNotification('Route planned automatically! ', 'success');
-        
-      } catch (err) {
-        console.error('[Auto-Route] Error:', err);
-        showNotification('Failed to plan route automatically: ' + err.message, 'error');
-      } finally {
-        // Restore button state
-        $('planBtn').textContent = 'Plan route';
-        $('planBtn').disabled = false;
-      }
-    }
-  }
-  
-  // Show notification message
-  function showNotification(message, type = 'info') {
-    // Create notification element
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.innerHTML = `
-      <div class="notification-content">
-        <span class="notification-message">${message}</span>
-        <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
-      </div>
-    `;
-    
-    // Add to page
-    document.body.appendChild(notification);
-    
-    // Auto-disappear after 3 seconds
-    setTimeout(() => {
-      if (notification.parentElement) {
-        notification.remove();
-      }
-    }, 3000);
-    
-    console.log(`[Notification] ${type}: ${message}`);
-  }
-
-  // Common Melbourne area location names
-  const melbourneLocations = [
-    'Melbourne', 'Melbourne Central', 'Melbourne CBD', 'Melbourne University',
-    'Footscray', 'Footscray Market', 'Footscray Station',
-    'St Kilda', 'St Kilda Beach', 'St Kilda Pier',
-    'Brunswick', 'Brunswick Street', 'Brunswick Station',
-    'Carlton', 'Carlton Gardens', 'Carlton Station',
-    'Collingwood', 'Collingwood Station',
-    'Fitzroy', 'Fitzroy Street', 'Fitzroy Station',
-    'Northcote', 'Northcote Station',
-    'Preston', 'Preston Market', 'Preston Station',
-    'Thornbury', 'Thornbury Station',
-    'Coburg', 'Coburg Station',
-    'Pascoe Vale', 'Pascoe Vale Station',
-    'Essendon', 'Essendon Station',
-    'Moonee Ponds', 'Moonee Ponds Station',
-    'Ascot Vale', 'Ascot Vale Station',
-    'Flemington', 'Flemington Racecourse', 'Flemington Station',
-    'Kensington', 'Kensington Station',
-    'North Melbourne', 'North Melbourne Station',
-    'West Melbourne', 'West Melbourne Station',
-    'Docklands', 'Docklands Stadium',
-    'South Melbourne', 'South Melbourne Market',
-    'Port Melbourne', 'Port Melbourne Beach',
-    'Albert Park', 'Albert Park Lake',
-    'Middle Park', 'Middle Park Station',
-    'Windsor', 'Windsor Station',
-    'Prahran', 'Prahran Market', 'Prahran Station',
-    'South Yarra', 'South Yarra Station',
-    'Toorak', 'Toorak Station',
-    'Malvern', 'Malvern Station',
-    'Glen Iris', 'Glen Iris Station',
-    'Camberwell', 'Camberwell Station',
-    'Hawthorn', 'Hawthorn Station',
-    'Richmond', 'Richmond Station',
-    'Abbotsford', 'Abbotsford Station',
-    'Kew', 'Kew Station',
-    'Balwyn', 'Balwyn Station',
-    'Doncaster', 'Doncaster Station',
-    'Box Hill', 'Box Hill Station',
-    'Nunawading', 'Nunawading Station',
-    'Blackburn', 'Blackburn Station',
-    'Mitcham', 'Mitcham Station',
-    'Ringwood', 'Ringwood Station',
-    'Croydon', 'Croydon Station',
-    'Lilydale', 'Lilydale Station',
-    'Sunshine', 'Sunshine Station',
-    'Albion', 'Albion Station',
-    'St Albans', 'St Albans Station',
-    'Keilor', 'Keilor Station',
-    'Airport West', 'Melbourne Airport',
-    'Tullamarine', 'Tullamarine Station',
-    'Broadmeadows', 'Broadmeadows Station',
-    'Craigieburn', 'Craigieburn Station',
-    'Roxburgh Park', 'Roxburgh Park Station',
-    'Mickleham', 'Mickleham Station',
-    'Greenvale', 'Greenvale Station',
-    'Epping', 'Epping Station',
-    'Thomastown', 'Thomastown Station',
-    'Lalor', 'Lalor Station',
-    'Reservoir', 'Reservoir Station',
-    'Bundoora', 'Bundoora Station',
-    'Heidelberg', 'Heidelberg Station',
-    'Ivanhoe', 'Ivanhoe Station',
-    'Fairfield', 'Fairfield Station',
-    'Alphington', 'Alphington Station',
-    'Darebin', 'Darebin Station',
-    'Northland', 'Northland Shopping Centre',
-    'Highpoint', 'Highpoint Shopping Centre',
-    'Chadstone', 'Chadstone Shopping Centre',
-    'Westfield Doncaster', 'Westfield Doncaster Shopping Centre',
-    'Crown Casino', 'Crown Entertainment Complex',
-    'Federation Square', 'Flinders Street Station',
-    'Southern Cross Station', 'Spencer Street Station',
-    'Parliament Station', 'Flagstaff Station',
-    'Melbourne Central Station', 'State Library Station'
-  ];
-
-  function searchLocation(query, inputId) {
-    // If query is empty, hide suggestions
-    if (!query.trim()) {
-      hideSuggestions(inputId);
-      return;
-    }
-    
-    // If query is too short, show local suggestions
-    if (query.length < 2) {
-      hideSuggestions(inputId);
-      return;
-    }
-    
-    // If query length is 2-3 characters, show local filtered results
-    if (query.length <= 3) {
-      const filtered = melbourneLocations.filter(location => 
-        location.toLowerCase().includes(query.toLowerCase())
-      ).slice(0, 10); // Show max 10 suggestions
-      
-      if (filtered.length > 0) {
-        showSuggestions(inputId, filtered.map(name => ({ name, type: 'local' })));
-      } else {
-        hideSuggestions(inputId);
-      }
-      return;
-    }
-    
-    // If query length is over 3 characters, call API search
-    if (query !== lastQuery) {
-      lastQuery = query;
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => {
-        fetch(`/api/v1/geocode?q=${encodeURIComponent(query)}`)
-          .then(response => response.json())
-          .then(data => {
-            if (data.success) {
-              showSuggestions(inputId, [data]);
-            }
-          })
-          .catch(error => console.error('Search error:', error));
-      }, 300);
-    }
-  }
-
-  function showSuggestions(inputId, results) {
-    const suggestionsDiv = document.getElementById(inputId + 'Suggestions');
-    suggestionsDiv.innerHTML = '';
-    
-    results.forEach(result => {
-      const item = document.createElement('div');
-      item.className = 'suggestion-item';
-      
-      if (result.type === 'local') {
-        // Local suggestions
-        item.textContent = result.name;
-        item.onclick = async () => {
-          document.getElementById(inputId).value = result.name;
-          // For local suggestions, need to call geocoding API to get coordinates
-          await geocodeLocation(result.name, inputId);
-          
-          // After getting coordinates, add smart jump and markers
-          const coords = document.getElementById(inputId).dataset.coords;
-          if (coords) {
-            const [lat, lon] = coords.split(',').map(Number);
-            
-            // Smart map jump: only auto-jump on first selection
-            if (!window.hasSelectedLocation) {
-              map.flyTo({
-                center: [lon, lat],
-                zoom: 14,
-                duration: 1000
-              });
-              window.hasSelectedLocation = true;
-              console.log(`[Map] Auto-jumped to ${result.name}`);
-            } else {
-              // Subsequent selections: no jump, just set coordinates
-              console.log(`[Map] Set coordinates for ${result.name} without jumping`);
-            }
-            
-            // Set coordinates (no markers displayed)
-            setLocationCoordinates(lat, lon, inputId);
-            
-            // Check if can auto-plan route
-            checkAndAutoPlanRoute();
+    function renderSug(items){
+      sug.innerHTML='';
+      items.forEach(it=>{
+        const el=document.createElement('div'); el.className='suggestion-item'; el.textContent=it.name;
+        el.onclick=async()=>{
+          box.value=it.name;
+          if(it.lat && it.lon){ box.dataset.coords=`${it.lat},${it.lon}`; }
+          else{
+            const r=await fetch(`/api/v1/geocode?q=${encodeURIComponent(it.name)}`); const j=await r.json();
+            if(j.success){ box.dataset.coords=`${j.lat},${j.lon}`; }
           }
-          
-          suggestionsDiv.style.display = 'none';
+          sug.classList.add('hidden');
+          checkAutoPlan();
         };
-      } else {
-        // API search results
-        item.textContent = result.name;
-        item.onclick = () => {
-          document.getElementById(inputId).value = result.name;
-          if (result.lat && result.lon) {
-            document.getElementById(inputId).dataset.coords = `${result.lat},${result.lon}`;
-            console.log(`[Suggestions] Set coordinates for ${inputId}: ${result.lat},${result.lon}`);
-            
-            // Smart map jump: only auto-jump on first selection
-            if (!window.hasSelectedLocation) {
-              // First selection: auto-jump
-              map.flyTo({
-                center: [result.lon, result.lat],
-                zoom: 14,
-                duration: 1000
-              });
-              window.hasSelectedLocation = true;
-              console.log(`[Map] Auto-jumped to ${result.name}`);
-            } else {
-              // Subsequent selections: no jump, just set coordinates
-              console.log(`[Map] Set coordinates for ${result.name} without jumping`);
-            }
-            
-            // Set coordinates (no markers displayed)
-            setLocationCoordinates(result.lat, result.lon, inputId);
-            
-            // Check if can auto-plan route
-            checkAndAutoPlanRoute();
-          }
-          suggestionsDiv.style.display = 'none';
-        };
-      }
-      
-      suggestionsDiv.appendChild(item);
-    });
-    
-    suggestionsDiv.style.display = 'block';
-  }
-
-  function hideSuggestions(inputId) {
-    const suggestionsDiv = document.getElementById(inputId + 'Suggestions');
-    suggestionsDiv.style.display = 'none';
-  }
-
-  async function geocodeLocation(query, inputId) {
-    try {
-      console.log(`[Geocode] Geocoding ${query} for ${inputId}...`);
-      const response = await fetch(`/api/v1/geocode?q=${encodeURIComponent(query)}`);
-      const data = await response.json();
-      if (data.success) {
-        document.getElementById(inputId).dataset.coords = `${data.lat},${data.lon}`;
-        console.log(`[Geocode] Successfully set coordinates for ${query}: ${data.lat},${data.lon}`);
-      } else {
-        console.warn(`[Geocode] Failed to geocode ${query}:`, data);
-      }
-    } catch (error) {
-      console.error(`[Geocode] Error geocoding ${query}:`, error);
-    }
-  }
-
-  $('pickStart').onclick = () => { pickMode = 'start'; $('pickStart').textContent='Click map...'; $('pickEnd').textContent='Pick'; };
-  $('pickEnd').onclick   = () => { pickMode = 'end';   $('pickEnd').textContent='Click map...';  $('pickStart').textContent='Pick'; };
-
-  
-  $('start').addEventListener('input', (e) => {
-    searchLocation(e.target.value, 'start');
-  });
-
-  $('end').addEventListener('input', (e) => {
-    searchLocation(e.target.value, 'end');
-  });
-
-  $('useCenter').onclick = () => {
-    // Clear route functionality
-    if (confirm('Clear current route and reset map?')) {
-      // Clear input fields
-      $('start').value = '';
-      $('end').value = '';
-      
-      // Clear coordinate cache
-      delete $('start').dataset.coords;
-      delete $('end').dataset.coords;
-      
-      // Remove start marker
-      removeStartMarker();
-      console.log('[Clear] Coordinates and markers cleared');
-      
-      // Clear route display
-      map.getSource('chosen').setData({ type:'FeatureCollection', features:[] });
-      map.getSource('alts').setData({ type:'FeatureCollection', features:[] });
-      
-      // Reset KPI data
-      $('kDistance').textContent = '-';
-      $('kDuration').textContent = '-';
-      
-      // Reset map view
-      map.flyTo({
-        center: [INIT.lon, INIT.lat],
-        zoom: INIT.zoom,
-        duration: 1000
+        sug.appendChild(el);
       });
-      
-      // Reset auto-planning state
-      window.hasSelectedLocation = false;
-      
-      // Show notification
-      showNotification('Route cleared! 🗑️', 'success');
-      
-      console.log('[Route] Route cleared and map reset');
+      sug.classList.remove('hidden');
     }
-  };
+    document.addEventListener('click',e=>{
+      if(!e.target.closest('.suggestions') && !e.target.closest('input')) sug.classList.add('hidden');
+    });
+  }
+  bindSearch('start','startSuggestions');
+  bindSearch('end','endSuggestions');
 
-  map.on('click', (e) => {
-    if (!pickMode) return;
+  $('pickStart').onclick = () => { pickMode='start'; $('pickStart').textContent='Click map...'; $('pickEnd').textContent='Pick'; };
+  $('pickEnd').onclick   = () => { pickMode='end';   $('pickEnd').textContent='Click map...';  $('pickStart').textContent='Pick'; };
+
+  map.on('click', e=>{
+    if(!pickMode) return;
     const v = `${e.lngLat.lat.toFixed(6)},${e.lngLat.lng.toFixed(6)}`;
-    if (pickMode === 'start') $('start').value = v;
-    if (pickMode === 'end')   $('end').value = v;
-    pickMode = null;
-    $('pickStart').textContent='Pick';
-    $('pickEnd').textContent='Pick';
+    $(pickMode).value = v; $(pickMode).dataset.coords=v;
+    pickMode=null; $('pickStart').textContent='Pick'; $('pickEnd').textContent='Pick';
+    checkAutoPlan();
   });
 
-  // ---- Map sources & lavender styling ----
+  // Sources/Layers
   function ensureSources(){
-  // sources (unchanged)
-  if(!map.getSource('chosen'))
-    map.addSource('chosen', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
-  if(!map.getSource('alts'))
-    map.addSource('alts', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
-  if(!map.getSource('infra'))
-    map.addSource('infra', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
-  if(!map.getSource('routes'))
-    map.addSource('routes', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
-  if(!map.getSource('points'))
-    map.addSource('points', { type:'geojson', data:{ type:'FeatureCollection', features:[] }});
+    if(!map.getSource('chosen')) map.addSource('chosen',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getSource('alts')) map.addSource('alts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getSource('infra')) map.addSource('infra',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getSource('routes')) map.addSource('routes',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getSource('amen')) map.addSource('amen',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getSource('hotspots')) map.addSource('hotspots',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
 
-  // --- CHOSEN: blue with white case + soft glow ---
-  if(!map.getLayer('chosen-glow')){
-    map.addLayer({ id:'chosen-glow', type:'line', source:'chosen',
-      paint:{
-        'line-color': '#60A5FA',             // blue glow
-        'line-opacity': 0.22,
-        'line-width': ['interpolate',['linear'],['zoom'], 10, 10, 14, 22],
-        'line-blur': 2.0
-      }
-    });
-  }
-  if(!map.getLayer('chosen-case')){
-    map.addLayer({ id:'chosen-case', type:'line', source:'chosen',
-      paint:{
-        'line-color': '#ffffff',
-        'line-opacity': 0.85,
-        'line-width': ['interpolate',['linear'],['zoom'], 10, 6, 14, 12]
-      }
-    });
-  }
-  if(!map.getLayer('chosen-line')){
-    map.addLayer({ id:'chosen-line', type:'line', source:'chosen',
-      paint:{
-        'line-color': '#2563EB',             // BLUE (thick)
-        'line-width': ['interpolate',['linear'],['zoom'], 10, 4, 14, 8]
-      }
-    });
-  }
+    if(!map.getLayer('chosen-glow')) map.addLayer({id:'chosen-glow',type:'line',source:'chosen',
+      paint:{'line-color':'#60A5FA','line-opacity':0.22,'line-width':['interpolate',['linear'],['zoom'],10,10,14,22],'line-blur':2}});
 
-  // --- ALTERNATIVES: light-blue dashed + subtle white case ---
-  if(!map.getLayer('alts-case')){
-    map.addLayer({ id:'alts-case', type:'line', source:'alts',
+    if(!map.getLayer('chosen-case')) map.addLayer({id:'chosen-case',type:'line',source:'chosen',
+      paint:{'line-color':'#ffffff','line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],10,6,14,12]}});
+
+    if(!map.getLayer('chosen-line')) map.addLayer({id:'chosen-line',type:'line',source:'chosen',
+      paint:{'line-color':'#2563EB','line-width':['interpolate',['linear'],['zoom'],10,4,14,8]}});
+
+    if(!map.getLayer('alts-case')) map.addLayer({id:'alts-case',type:'line',source:'alts',
+      paint:{'line-color':'#ffffff','line-opacity':0.7,'line-width':['interpolate',['linear'],['zoom'],10,4,14,7]}});
+
+    if(!map.getLayer('alts-line')) map.addLayer({id:'alts-line',type:'line',source:'alts',
+      paint:{'line-color':'#93C5FD','line-width':['interpolate',['linear'],['zoom'],10,2.6,14,5.5],'line-dasharray':[2,2],'line-opacity':0.95}});
+
+    if(!map.getLayer('infra-line')) map.addLayer({id:'infra-line',type:'line',source:'infra',
+      paint:{'line-color':['get','color'],'line-opacity':0.8,'line-width':['interpolate',['linear'],['zoom'],10,2.5,14,4]}});
+
+    if(!map.getLayer('routes-line')) map.addLayer({id:'routes-line',type:'line',source:'routes',
+      paint:{'line-color':'#86EFAC','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],10,1.8,14,3.2]}});
+
+    if(!map.getLayer('amen-points')) map.addLayer({id:'amen-points',type:'circle',source:'amen',
+      paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,4,15,7],'circle-color':['get','color'],'circle-stroke-color':'#fff','circle-stroke-width':1}});
+
+    // Heatmap for crash hotspots (hidden by default)
+    if(!map.getLayer('hot-heat')) map.addLayer({
+      id:'hot-heat', type:'heatmap', source:'hotspots', layout:{visibility:'none'},
       paint:{
-        'line-color':'#ffffff',
-        'line-opacity':0.7,
-        'line-width': ['interpolate',['linear'],['zoom'], 10, 4, 14, 7]
-      }
-    });
-  }
-  if(!map.getLayer('alts-line')){
-    map.addLayer({ id:'alts-line', type:'line', source:'alts',
-      paint:{
-        'line-color':'#93C5FD',              // LIGHT BLUE (dashed)
-        'line-width':['interpolate',['linear'],['zoom'], 10, 2.6, 14, 5.5],
-        'line-dasharray':[2,2],
-        'line-opacity':0.95
+        'heatmap-weight': 0.8,
+        'heatmap-intensity': ['interpolate',['linear'],['zoom'],10,0.7,14,2],
+        'heatmap-color': ['interpolate',['linear'],['heatmap-density'],0,'rgba(0,0,0,0)',0.2,'#fde68a',0.4,'#f59e0b',0.7,'#ef4444',1,'#991b1b'],
+        'heatmap-radius': ['interpolate',['linear'],['zoom'],10,18,14,32],
+        'heatmap-opacity': 0.8
       }
     });
   }
 
-  // --- NEARBY INFRASTRUCTURE: dynamic colors based on type ---
-  if(!map.getLayer('infra-line')){
-    map.addLayer({ id:'infra-line', type:'line', source:'infra',
-      paint:{
-        'line-color':['get', 'color'],        // Dynamic color from properties
-        'line-opacity':0.75,
-        'line-width':['interpolate',['linear'],['zoom'], 10, 2.5, 14, 4]
-      }
-    });
+  function filterInfraGeoJSON(geo, allowed){
+    if(!allowed || allowed.size===0) return geo;
+    const feats=(geo.features||[]).filter(f => allowed.has((f.properties||{}).infra_type));
+    return {type:'FeatureCollection',features:feats};
   }
 
-  // --- CYCLE NETWORK IN VIEW: light green ---
-  if(!map.getLayer('routes-line')){
-    map.addLayer({ id:'routes-line', type:'line', source:'routes',
-      paint:{
-        'line-color':'#86EFAC',              // LIGHT GREEN
-        'line-opacity':0.55,
-        'line-width':['interpolate',['linear'],['zoom'], 10, 1.8, 14, 3.2]
-      }
-    });
+  async function refreshInfra(){
+    const detailed = $('showDetailedInfra').checked;
+    const allowed = new Set([...document.querySelectorAll('.ft:checked')].map(c=>c.dataset.type));
+    if(detailed && allowed.size===0){
+      map.getSource('infra').setData({type:'FeatureCollection',features:[]});
+      return;
+    }
+    const c=map.getCenter();
+    const url=`/api/v2/infrastructure/nearby?lat=${c.lat}&lon=${c.lng}&radius_m=600&detailed=${detailed}`;
+    const r=await fetch(url); const j=await r.json();
+    const data = detailed ? filterInfraGeoJSON(j, allowed) : j;
+    map.getSource('infra').setData(data);
   }
 
-  // markers
-  if(!map.getLayer('points-circle')){
-    map.addLayer({ id:'points-circle', type:'circle', source:'points',
-      paint:{
-        'circle-radius': ['interpolate',['linear'],['zoom'], 10, 6, 14, 9],
-        'circle-color': '#2563EB',
-        'circle-stroke-color':'#ffffff',
-        'circle-stroke-width':2
-      }
-    });
+  async function refreshNetwork(){
+    if(!$('showNetwork').checked){ map.getSource('routes').setData({type:'FeatureCollection',features:[]}); return; }
+    const b=map.getBounds();
+    const url=`/api/v2/routes/within_bbox?south=${b.getSouth()}&west=${b.getWest()}&north=${b.getNorth()}&east=${b.getEast()}`;
+    const r=await fetch(url); const j=await r.json();
+    map.getSource('routes').setData(j);
   }
-}
 
+  async function refreshAmenities(){
+    const wanted = [...document.querySelectorAll('.amen:checked')].map(c=>c.dataset.type);
+    if(wanted.length===0){ map.getSource('amen').setData({type:'FeatureCollection',features:[]}); return; }
+    const c=map.getCenter();
+    const url=`/api/v2/amenities/nearby?lat=${c.lat}&lon=${c.lng}&radius_m=600&types=${encodeURIComponent(wanted.join(','))}`;
+    const r=await fetch(url); const j=await r.json();
+    map.getSource('amen').setData(j);
+  }
 
-  const featureFromLineString = (geojson) => ({ type:'Feature', geometry: geojson, properties:{} });
+  async function refreshHotspots(){
+    if(!$('showHotspots').checked){
+      map.setLayoutProperty('hot-heat','visibility','none');
+      map.getSource('hotspots').setData({type:'FeatureCollection',features:[]});
+      return;
+    }
+    const b=map.getBounds();
+    const url=`/api/v1/incidents?south=${b.getSouth()}&west=${b.getWest()}&north=${b.getNorth()}&east=${b.getEast()}&limit=5000`;
+    const r=await fetch(url); const j=await r.json();
+    const feats = j.items.map(it=>({type:'Feature',geometry:{type:'Point',coordinates:[it.lon,it.lat]},properties:{sev:it.severity}}));
+    map.getSource('hotspots').setData({type:'FeatureCollection',features:feats});
+    map.setLayoutProperty('hot-heat','visibility','visible');
+  }
 
-  function drawPlan(json){
+  function featureFromLineString(geojson){ return {type:'Feature',geometry:geojson,properties:{}}; }
+
+  function drawAlternatives(json){
+    const alts = json.alternatives.map(r=>featureFromLineString(r.geometry));
+    map.getSource('alts').setData({type:'FeatureCollection',features:alts});
+  }
+
+  // Elevation sampling for a LineString using terrain
+  async function elevationStats(geom){
+    // Terrain must be enabled for queryTerrainElevation
+    ensureTerrain();
+    await map.once ? new Promise(res=>map.once('idle',res)) : Promise.resolve();
+
+    const coords = geom.coordinates;
+    if(!coords || coords.length<2) return {totalUp:0, maxGrade:0, samples:[]};
+
+    const step = Math.max(1, Math.floor(coords.length/80)); // cap samples for perf
+    let last=null, totalUp=0, maxGrade=0; const samples=[];
+    for(let i=0;i<coords.length;i+=step){
+      const c=coords[i];
+      const elev=map.queryTerrainElevation({lng:c[0], lat:c[1]}) ?? 0;
+      samples.push(elev);
+      if(last){
+        const d=haversine([coords[i-step][0],coords[i-step][1]],[c[0],c[1]]);
+        const de=elev-last;
+        if(de>0) totalUp+=de;
+        const grade = d>0 ? Math.abs(de)/d*100 : 0;
+        if(grade>maxGrade) maxGrade=grade;
+      }
+      last=elev;
+    }
+    return {totalUp, maxGrade, samples};
+  }
+
+  function drawSpark(samples){
+    const c=$('elevSpark'); const w=c.width=c.clientWidth, h=c.height=c.clientHeight;
+    const ctx=c.getContext('2d');
+    ctx.clearRect(0,0,w,h);
+    if(samples.length<2) return;
+    const min=Math.min(...samples), max=Math.max(...samples);
+    ctx.beginPath();
+    samples.forEach((v,i)=>{
+      const x = i/(samples.length-1)*w;
+      const y = h - ((v-min)/(max-min||1))*h;
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle='#6A5BD6'; ctx.lineWidth=2; ctx.stroke();
+  }
+
+  async function annotateElevationForChoice(chosen){
+    const s = await elevationStats(chosen.geometry);
+    $('elevBox').classList.remove('hidden');
+    $('elevTotal').textContent = `${Math.round(s.totalUp)} m`;
+    $('elevMax').textContent = `${s.maxGrade.toFixed(1)}%`;
+    drawSpark(s.samples);
+  }
+
+  async function chooseBestByAscent(json){
+    // Evaluate ascent for each alternative; pick minimal totalUp (ties → keep shorter distance)
+    let bestIdx = -1, bestUp = Infinity, bestDist = Infinity, statsCache=[];
+    for(let i=0;i<json.alternatives.length;i++){
+      const g=json.alternatives[i].geometry;
+      const st=await elevationStats(g); statsCache[i]=st;
+      const dist=json.alternatives[i].distance_km;
+      if(st.totalUp < bestUp || (Math.abs(st.totalUp-bestUp)<5 && dist<bestDist)){
+        bestUp=st.totalUp; bestDist=dist; bestIdx=i;
+      }
+    }
+    const chosen = json.alternatives[bestIdx];
+    json.chosen = chosen;
+    await annotateElevationForChoice(json);
+    return json;
+  }
+
+  function renderChosen(json){
     const chosen = featureFromLineString(json.chosen.geometry);
-    map.getSource('chosen').setData({ type:'FeatureCollection', features:[chosen] });
-
-    const alts = json.alternatives.map(r => featureFromLineString(r.geometry));
-    map.getSource('alts').setData({ type:'FeatureCollection', features: alts });
-
-    const pts = [
-      { type:'Feature', geometry:{ type:'Point', coordinates:[json.start.lon, json.start.lat] } },
-      { type:'Feature', geometry:{ type:'Point', coordinates:[json.end.lon, json.end.lat] } },
-    ];
-    map.getSource('points').setData({ type:'FeatureCollection', features: pts });
-
+    map.getSource('chosen').setData({type:'FeatureCollection',features:[chosen]});
     $('kDistance').textContent = json.chosen.distance_km + ' km';
     $('kDuration').textContent = json.chosen.duration_min + ' min';
-
-    $('altList').innerHTML = json.alternatives.map((r,i)=>
-      `<div class="alt-item">#${i+1} · ${r.distance_km} km · ${r.duration_min} min </div>`
-    ).join('');
-
-    const coords = json.chosen.geometry.coordinates;
-    const bounds = coords.reduce((b,c)=>b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
-    map.fitBounds(bounds, { padding: 60, duration: 600 });
   }
 
   async function planRoute(){
-    const s = $('start').value.trim();
-    const e = $('end').value.trim();
-    const alts = $('alts').value;
-    
-    
-    const startCoords = $('start').dataset.coords || s;
-    const endCoords = $('end').dataset.coords || e;
-    
-    if(!startCoords || !endCoords){
-      alert("Please enter start and end locations.");
-      return;
-    }
-    
-    $('planBtn').disabled = true;
+    const start = $('start').dataset.coords || $('start').value.trim();
+    const end   = $('end').dataset.coords   || $('end').value.trim();
+    if(!start || !end){ alert('Please enter start and end.'); return; }
+    $('planBtn').disabled=true;
+
     try{
-      const url = `/api/v2/plan?start=${encodeURIComponent(startCoords)}&end=${encodeURIComponent(endCoords)}&alternatives=${alts}`;
-      const res = await fetch(url);
-      const json = await res.json();
+      const url = `/api/v2/plan?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&alternatives=${$('alts').value}`;
+      const res = await fetch(url); const json = await res.json();
       if(!res.ok) throw new Error(json.error || 'Route failed');
-      drawPlan(json);
-    }catch(err){
-      console.error(err);
-      alert('Failed to plan route: ' + err.message);
+
+      drawAlternatives(json);
+
+      if($('showElevation').checked){
+        ensureTerrain();
+        if($('avoidSteep').checked && json.alternatives.length>0){
+          await chooseBestByAscent(json);
+        }else{
+          await annotateElevationForChoice(json);
+        }
+      }else{
+        disableTerrain(); $('elevBox').classList.add('hidden');
+      }
+
+      renderChosen(json);
+
+      // Fit view
+      const coords = json.chosen.geometry.coordinates;
+      const bounds = coords.reduce((b,c)=>b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
+      map.fitBounds(bounds, {padding: 60, duration: 600});
+    }catch(e){
+      console.error(e); alert('Failed: '+e.message);
     }finally{
-      $('planBtn').disabled = false;
+      $('planBtn').disabled=false;
     }
   }
   $('planBtn').onclick = planRoute;
 
-  
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.suggestions') && !e.target.closest('input')) {
-      document.getElementById('startSuggestions').style.display = 'none';
-      document.getElementById('endSuggestions').style.display = 'none';
-    }
-  });
-
-  async function refreshInfra(){
-    // Control legend show/hide
-    const legend = $('infraLegend');
-    if($('showDetailedInfra').checked){
-      legend.style.display = 'block';
-      // Show 8 different infrastructure types
-      const c = map.getCenter();
-      const url = `/api/v2/infrastructure/nearby?lat=${c.lat}&lon=${c.lng}&radius_m=600&detailed=true`;
-      const res = await fetch(url);
-      const json = await res.json();
-      if(res.ok) map.getSource('infra').setData(json);
-    } else {
-      legend.style.display = 'none';
-      // Default show green cycle network
-      map.getSource('infra').setData({ type:'FeatureCollection', features:[] });
-    }
+  function checkAutoPlan(){
+    const s=$('start').dataset.coords, e=$('end').dataset.coords;
+    if(s && e) planRoute();
   }
 
-  async function refreshNetwork(){
-    if(!$('showNetwork').checked){
-      map.getSource('routes').setData({ type:'FeatureCollection', features:[] });
-      return;
-    }
-    const b = map.getBounds();
-    const url = `/api/v2/routes/within_bbox?south=${b.getSouth()}&west=${b.getWest()}&north=${b.getNorth()}&east=${b.getEast()}`;
-    const res = await fetch(url);
-    const json = await res.json();
-    if(res.ok) map.getSource('routes').setData(json);
-  }
+  $('useCenter').onclick = ()=>{
+    if(!confirm('Clear current route and reset map?')) return;
+    $('start').value=''; $('end').value='';
+    delete $('start').dataset.coords; delete $('end').dataset.coords;
+    map.getSource('chosen').setData({type:'FeatureCollection',features:[]});
+    map.getSource('alts').setData({type:'FeatureCollection',features:[]});
+    $('kDistance').textContent='-'; $('kDuration').textContent='-';
+    $('elevBox').classList.add('hidden'); disableTerrain();
+    map.flyTo({center:[INIT.lon, INIT.lat], zoom:INIT.zoom});
+  };
 
+  // Wire filters
+  document.querySelectorAll('.ft').forEach(cb => cb.addEventListener('change', refreshInfra));
+  document.querySelectorAll('.amen').forEach(cb => cb.addEventListener('change', refreshAmenities));
   $('showDetailedInfra').onchange = refreshInfra;
   $('showNetwork').onchange = refreshNetwork;
+  $('showHotspots').onchange = refreshHotspots;
+  $('showElevation').onchange = ()=>{ $('showElevation').checked ? ensureTerrain() : disableTerrain(); if(map.getSource('chosen')){ const d=map.getSource('chosen')._data; if(d.features.length){ annotateElevationForChoice({chosen:{geometry:d.features[0].geometry}}) } }};
+  $('avoidSteep').onchange = ()=>{ /* will be applied on next plan */ };
 
-  map.on('load', () => {
+  map.on('load', ()=>{
     ensureSources();
-    // Default not show detailed infrastructure, only show green cycle network
-    refreshInfra();
-    refreshNetwork();
-    // Create start marker icon
-    createStartMarkerIcon();
+    refreshInfra();       // grouped infra (default: on-road lanes selected)
+    refreshNetwork();     // cycle network
+    refreshAmenities();   // amenities (some default checked)
+    // crash hotspots left OFF by default (acceptance)
   });
-  map.on('moveend', () => {
-    // Only refresh infrastructure when needed
-    if($('showDetailedInfra').checked) {
-      refreshInfra();
-    }
+
+  map.on('moveend', ()=>{
+    if($('showDetailedInfra').checked) refreshInfra();
     refreshNetwork();
+    refreshAmenities();
+    if($('showHotspots').checked) refreshHotspots();
   });
 </script>
 </body>
