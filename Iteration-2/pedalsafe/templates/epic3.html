@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Epic 3: Bicycle Parking & Amenities Finder</title>
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        .btn-home {
+            position: absolute;
+            top: 1rem;
+            right: 2rem;
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #7c4dff 0%, #a57cff 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
+        }
+
+        .btn-home:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(124, 77, 255, 0.4);
+            background: linear-gradient(135deg, #6b46c1 0%, #9333ea 100%);
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 100px);
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+        }
+
+        .search-section {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .search-section h3 {
+            margin-bottom: 1rem;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+
+        .filter-section {
+            margin-bottom: 1rem;
+        }
+
+        .filter-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .filter-select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background: white;
+        }
+
+        .filter-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background: white;
+            box-sizing: border-box;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .button-group button {
+            flex: 1;
+        }
+
+        .search-button {
+            width: 100%;
+            padding: 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .search-button:hover {
+            transform: translateY(-1px);
+        }
+
+        .results-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .results-count {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .clear-button {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .amenity-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .amenity-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+
+        .amenity-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .amenity-icon {
+            font-size: 1.5rem;
+            margin-right: 0.75rem;
+        }
+
+        .amenity-type {
+            background: #f8f9fa;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            margin-left: auto;
+        }
+
+        .amenity-description {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 0.25rem;
+        }
+
+        .amenity-location {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .amenity-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .distance {
+            font-weight: 500;
+            color: #667eea;
+        }
+
+        .amenity-condition {
+            font-size: 0.8rem;
+            color: #7b1fa2;
+            margin-top: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            background: #f3e5f5;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .amenity-division {
+            font-size: 0.8rem;
+            color: #2e7d32;
+            margin-top: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            background: #e8f5e8;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1000;
+        }
+
+        .control-button {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: background-color 0.2s;
+        }
+
+        .control-button:hover {
+            background: #f8f9fa;
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 1rem;
+            left: 1rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 220px;
+            z-index: 1000;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+
+        .legend.hidden {
+            display: none;
+        }
+
+        .legend h4 {
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.25rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 300px;
+            }
+            
+            .map-container {
+                height: calc(100vh - 400px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚲 Epic 3: Bicycle Parking & Amenities Finder</h1>
+        <p>Find bicycle parking, water fountains, and other cyclist-friendly amenities in Melbourne</p>
+        <a href="/epics" class="btn-home">🏠 Return to Home Page</a>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="search-section">
+                <h3>🗺️ Route Planning</h3>
+                
+                <div class="filter-section">
+                    <label class="filter-label">Start Location:</label>
+                    <input type="text" id="startLocation" class="filter-input" placeholder="e.g., Flinders Street Station">
+                </div>
+                
+                <div class="filter-section">
+                    <label class="filter-label">End Location:</label>
+                    <input type="text" id="endLocation" class="filter-input" placeholder="e.g., Melbourne Central">
+                </div>
+                
+                <div class="button-group">
+                    <button id="planRouteButton" class="search-button">🗺️ Plan Route</button>
+                    <button id="clearRouteButton" class="clear-button">🗑️ Clear Route</button>
+                </div>
+            </div>
+
+            <div class="search-section">
+                <h3>🔍 Search & Filter</h3>
+                
+                <div class="filter-section">
+                    <label class="filter-label">Search Text:</label>
+                    <input type="text" id="searchText" class="filter-input" placeholder="e.g., Flinders Street, water fountain">
+                </div>
+                
+                <div class="filter-section">
+                    <label class="filter-label">Amenity Type:</label>
+                    <select id="typeFilter" class="filter-select">
+                        <option value="">All Types</option>
+                        <option value="parking">🚲 Bicycle Parking</option>
+                        <option value="water">💧 Water Fountains</option>
+                        <option value="resting">🪑 Resting Areas</option>
+                        <option value="waste">🗑️ Waste Bins</option>
+                        <option value="safety">🛡️ Safety/Barrier</option>
+                        <option value="recreation">🍖 Recreation</option>
+                        <option value="greenery">🌱 Greenery</option>
+                    </select>
+                </div>
+                
+                <div class="filter-section">
+                    <label class="filter-label">Max Distance (m):</label>
+                    <select id="distanceFilter" class="filter-select">
+                        <option value="">No limit</option>
+                        <option value="100">100m</option>
+                        <option value="200">200m</option>
+                        <option value="500">500m</option>
+                        <option value="1000">1km</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button id="searchButton" class="search-button">🔍 Search</button>
+                    <button id="clearButton" class="clear-button">🗑️ Clear</button>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="results-header">
+                    <span class="results-count" id="resultsCount">Click "Search" to find amenities</span>
+                    <button id="clearButton" class="clear-button" style="display: none;">Clear</button>
+                </div>
+                <div id="resultsList">
+                    <div class="loading">Click "Search" to find amenities</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+            
+            <div class="map-controls">
+                <div class="control-button" id="centerMap" title="Center on Melbourne CBD">
+                    🏙️ Center
+                </div>
+                <div class="control-button" id="toggleLegend" title="Toggle Legend">
+                    📋 Legend
+                </div>
+            </div>
+
+            <div class="legend" id="legend">
+                <h4>🏷️ Amenity Types</h4>
+                <div class="legend-item" data-type="parking">
+                    <div class="legend-color" style="background-color: #2ECC71;"></div>
+                    <span>🚲 Bicycle Parking</span>
+                </div>
+                <div class="legend-item" data-type="water">
+                    <div class="legend-color" style="background-color: #3498DB;"></div>
+                    <span>💧 Water Fountains</span>
+                </div>
+                <div class="legend-item" data-type="resting">
+                    <div class="legend-color" style="background-color: #E67E22;"></div>
+                    <span>🪑 Resting Areas</span>
+                </div>
+                <div class="legend-item" data-type="repair">
+                    <div class="legend-color" style="background-color: #9B59B6;"></div>
+                    <span>🔧 Repair Stations</span>
+                </div>
+                <div class="legend-item" data-type="information">
+                    <div class="legend-color" style="background-color: #F39C12;"></div>
+                    <span>ℹ️ Information</span>
+                </div>
+                <div class="legend-item" data-type="waste">
+                    <div class="legend-color" style="background-color: #34495E;"></div>
+                    <span>🗑️ Waste Bins</span>
+                </div>
+                <div class="legend-item" data-type="safety">
+                    <div class="legend-color" style="background-color: #E74C3C;"></div>
+                    <span>🛡️ Safety/Barrier</span>
+                </div>
+                <div class="legend-item" data-type="recreation">
+                    <div class="legend-color" style="background-color: #8E44AD;"></div>
+                    <span>🍖 Recreation</span>
+                </div>
+                <div class="legend-item" data-type="greenery">
+                    <div class="legend-color" style="background-color: #27AE60;"></div>
+                    <span>🌱 Greenery</span>
+                </div>
+                <div class="legend-item" data-type="other">
+                    <div class="legend-color" style="background-color: #95A5A6;"></div>
+                    <span>📦 Other</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mapbox configuration
+        mapboxgl.accessToken = '{{ mapbox_token }}';
+        
+        // Initialize map
+        const map = new mapboxgl.Map({
+            container: 'map',
+            style: 'mapbox://styles/mapbox/streets-v12',
+            center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
+            zoom: {{ initial_view.zoom }}
+        });
+
+        // Add navigation controls
+        map.addControl(new mapboxgl.NavigationControl());
+
+        // Global variables
+        let currentMarkers = [];
+        let currentAmenities = [];
+        let currentRoute = null;
+        let routeSource = null;
+
+        // DOM elements
+        const searchText = document.getElementById('searchText');
+        const typeFilter = document.getElementById('typeFilter');
+        const distanceFilter = document.getElementById('distanceFilter');
+        const searchButton = document.getElementById('searchButton');
+        const clearButton = document.getElementById('clearButton');
+        const resultsCount = document.getElementById('resultsCount');
+        const resultsList = document.getElementById('resultsList');
+        const centerMapButton = document.getElementById('centerMap');
+        const toggleLegendButton = document.getElementById('toggleLegend');
+        const legend = document.getElementById('legend');
+        
+        // Route planning elements
+        const startLocation = document.getElementById('startLocation');
+        const endLocation = document.getElementById('endLocation');
+        const planRouteButton = document.getElementById('planRouteButton');
+        const clearRouteButton = document.getElementById('clearRouteButton');
+
+        // Event listeners
+        searchButton.addEventListener('click', performSearch);
+        clearButton.addEventListener('click', clearResults);
+        centerMapButton.addEventListener('click', centerOnMelbourne);
+        toggleLegendButton.addEventListener('click', toggleLegend);
+        planRouteButton.addEventListener('click', planRoute);
+        clearRouteButton.addEventListener('click', clearRoute);
+
+        // Functions
+        function performSearch() {
+            const searchQuery = searchText.value.trim();
+            const amenityType = typeFilter.value;
+            const maxDistance = distanceFilter.value;
+            
+            // Build API URL based on search type
+            let apiUrl;
+            const params = new URLSearchParams();
+            
+            // Add search parameters
+            if (searchQuery) {
+                params.append('q', searchQuery);
+            }
+            if (amenityType) {
+                params.append('amenity_type', amenityType);
+            }
+            if (maxDistance) {
+                params.append('max_distance', maxDistance);
+            }
+            params.append('limit', '200');
+            
+            // Choose API endpoint
+            if (searchQuery) {
+                // Use search API for text search
+                apiUrl = `/api/v3/amenities/search?${params.toString()}`;
+            } else if (amenityType) {
+                // Use by_type API for type-only search
+                apiUrl = `/api/v3/amenities/by_type?${params.toString()}`;
+            } else {
+                // Use all_types API for general search
+                apiUrl = `/api/v3/amenities/all_types?${params.toString()}`;
+            }
+            
+            // Show loading
+            resultsList.innerHTML = '<div class="loading">🔍 Searching amenities...</div>';
+            
+            // Fetch data
+            fetch(apiUrl)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    currentAmenities = data.amenities || [];
+                    displayResults(currentAmenities);
+                    displayMarkers(currentAmenities);
+                    updateResultsCount(data.count || currentAmenities.length, amenityType);
+                })
+                .catch(error => {
+                    console.error('Search error:', error);
+                    resultsList.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                });
+        }
+
+        function displayResults(amenities) {
+            if (amenities.length === 0) {
+                resultsList.innerHTML = '<div class="loading">No amenities found. Try adjusting your search criteria.</div>';
+                return;
+            }
+
+            const html = amenities.map(amenity => `
+                <div class="amenity-item" onclick="focusOnAmenity(${amenity.id})">
+                    <div class="amenity-header">
+                        <span class="amenity-icon">${amenity.icon}</span>
+                        <span class="amenity-type" style="background-color: ${amenity.color}20; color: ${amenity.color};">
+                            ${amenity.amenity_type}
+                        </span>
+                    </div>
+                    <div class="amenity-description">${amenity.description || 'No description'}</div>
+                    <div class="amenity-location">${amenity.location_desc || 'Location not specified'}</div>
+                    <div class="amenity-details">
+                        <span>${amenity.asset_type_clean}</span>
+                        ${amenity.distance_m ? `<span class="distance">📍 ${amenity.distance_m}m from route</span>` : ''}
+                    </div>
+                    ${amenity.condition_rating ? `<div class="amenity-condition">⭐ Condition: ${amenity.condition_rating}/5</div>` : ''}
+                    ${amenity.division ? `<div class="amenity-division">🏛️ ${amenity.division}</div>` : ''}
+                </div>
+            `).join('');
+
+            resultsList.innerHTML = html;
+        }
+
+        function displayMarkers(amenities) {
+            // Clear existing markers
+            currentMarkers.forEach(marker => marker.remove());
+            currentMarkers = [];
+
+            // Filter out types that shouldn't be displayed on map
+            const hiddenTypes = ['other', 'repair', 'information'];
+            const visibleAmenities = amenities.filter(amenity => 
+                !hiddenTypes.includes(amenity.amenity_type)
+            );
+
+            // Add new markers
+            visibleAmenities.forEach(amenity => {
+                const el = document.createElement('div');
+                el.className = 'marker';
+                el.style.cssText = `
+                    background-color: ${amenity.color};
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 50%;
+                    border: 2px solid white;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                `;
+                el.textContent = amenity.icon;
+
+                const marker = new mapboxgl.Marker(el)
+                    .setLngLat([amenity.lon, amenity.lat])
+                    .setPopup(new mapboxgl.Popup({ offset: 25 })
+                        .setHTML(`
+                            <div style="padding: 15px; min-width: 250px;">
+                                <h4 style="margin: 0 0 8px 0; color: #333; font-size: 16px;">${amenity.icon} ${amenity.description || 'Amenity'}</h4>
+                                <div style="margin: 8px 0; padding: 8px; background: #f8f9fa; border-radius: 4px;">
+                                    <p style="margin: 0 0 4px 0; color: #666; font-size: 14px; font-weight: 500;">${amenity.asset_type_clean}</p>
+                                    <p style="margin: 0; color: #888; font-size: 12px;">${amenity.location_desc || 'Location not specified'}</p>
+                                </div>
+                                ${amenity.distance_m ? `<div style="margin: 8px 0; padding: 6px; background: #e3f2fd; border-radius: 4px;">
+                                    <p style="margin: 0; color: #1976d2; font-size: 12px; font-weight: 500;">📍 ${amenity.distance_m}m from route</p>
+                                </div>` : ''}
+                                ${amenity.condition_rating ? `<div style="margin: 8px 0; padding: 6px; background: #f3e5f5; border-radius: 4px;">
+                                    <p style="margin: 0; color: #7b1fa2; font-size: 12px;">⭐ Condition: ${amenity.condition_rating}/5</p>
+                                </div>` : ''}
+                                ${amenity.division ? `<div style="margin: 8px 0; padding: 6px; background: #e8f5e8; border-radius: 4px;">
+                                    <p style="margin: 0; color: #2e7d32; font-size: 12px;">🏛️ ${amenity.division}</p>
+                                </div>` : ''}
+                            </div>
+                        `))
+                    .addTo(map);
+
+                currentMarkers.push(marker);
+            });
+            
+            // Update legend to show only relevant amenity types
+            updateLegend(visibleAmenities);
+        }
+
+        function focusOnAmenity(amenityId) {
+            const amenity = currentAmenities.find(a => a.id === amenityId);
+            if (amenity) {
+                map.flyTo({
+                    center: [amenity.lon, amenity.lat],
+                    zoom: 16,
+                    duration: 1000
+                });
+            }
+        }
+
+        function updateResultsCount(count, amenityType) {
+            let text = `Found ${count} amenit${count === 1 ? 'y' : 'ies'}`;
+            if (amenityType) {
+                const typeNames = {
+                    'parking': 'Bicycle Parking',
+                    'water': 'Water Fountains',
+                    'resting': 'Resting Areas',
+                    'waste': 'Waste Bins',
+                    'safety': 'Safety/Barrier',
+                    'recreation': 'Recreation',
+                    'greenery': 'Greenery'
+                };
+                text += ` (${typeNames[amenityType] || amenityType})`;
+            }
+            
+            resultsCount.textContent = text;
+            clearButton.style.display = count > 0 ? 'block' : 'none';
+        }
+
+        function clearResults() {
+            // Clear all search fields
+            searchText.value = '';
+            typeFilter.value = '';
+            distanceFilter.value = '';
+            
+            resultsList.innerHTML = '<div class="loading">Click "Search" to find amenities</div>';
+            resultsCount.textContent = 'Click "Search" to find amenities';
+            clearButton.style.display = 'none';
+            
+            // Clear markers
+            currentMarkers.forEach(marker => marker.remove());
+            currentMarkers = [];
+            currentAmenities = [];
+            
+            // Hide legend
+            legend.classList.add('hidden');
+            const button = document.getElementById('toggleLegend');
+            button.textContent = '📋 Show Legend';
+        }
+
+        function centerOnMelbourne() {
+            map.flyTo({
+                center: [144.9631, -37.8136],
+                zoom: 12,
+                duration: 1000
+            });
+        }
+
+        function toggleLegend() {
+            legend.classList.toggle('hidden');
+            const button = document.getElementById('toggleLegend');
+            button.textContent = legend.classList.contains('hidden') ? '📋 Show Legend' : '📋 Hide Legend';
+        }
+
+        function updateLegend(amenities) {
+            // Get unique amenity types from current results
+            const types = [...new Set(amenities.map(a => a.amenity_type))];
+            
+            // Hide all legend items first
+            const legendItems = legend.querySelectorAll('.legend-item');
+            legendItems.forEach(item => item.style.display = 'none');
+            
+            // Show only relevant legend items
+            types.forEach(type => {
+                const item = legend.querySelector(`[data-type="${type}"]`);
+                if (item) {
+                    item.style.display = 'flex';
+                }
+            });
+            
+            // Show legend if there are results
+            if (types.length > 0) {
+                legend.classList.remove('hidden');
+                const button = document.getElementById('toggleLegend');
+                button.textContent = '📋 Hide Legend';
+            }
+        }
+
+        async function planRoute() {
+            const start = startLocation.value.trim();
+            const end = endLocation.value.trim();
+            
+            if (!start || !end) {
+                alert('Please enter both start and end locations');
+                return;
+            }
+            
+            try {
+                // Show loading
+                planRouteButton.textContent = '🗺️ Planning...';
+                planRouteButton.disabled = true;
+                
+                // Call Epic2 route planning API
+                const response = await fetch(`/api/v2/plan?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&alternatives=1`);
+                
+                if (!response.ok) {
+                    throw new Error(`Route planning failed: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                if (data.length === 0) {
+                    throw new Error('No routes found');
+                }
+                
+                // Get the best route (first one)
+                const route = data[0];
+                currentRoute = route;
+                
+                // Display route on map
+                displayRoute(route);
+                
+                // Search for amenities along the route
+                await searchAmenitiesAlongRoute(route);
+                
+            } catch (error) {
+                alert(`Route planning error: ${error.message}`);
+            } finally {
+                planRouteButton.textContent = '🗺️ Plan Route';
+                planRouteButton.disabled = false;
+            }
+        }
+
+        function displayRoute(route) {
+            // Remove existing route if any
+            if (routeSource) {
+                map.removeSource('route');
+                map.removeLayer('route');
+            }
+            
+            // Add route to map
+            map.addSource('route', {
+                'type': 'geojson',
+                'data': {
+                    'type': 'Feature',
+                    'properties': {},
+                    'geometry': route.geometry
+                }
+            });
+            
+            map.addLayer({
+                'id': 'route',
+                'type': 'line',
+                'source': 'route',
+                'layout': {
+                    'line-join': 'round',
+                    'line-cap': 'round'
+                },
+                'paint': {
+                    'line-color': '#667eea',
+                    'line-width': 4
+                }
+            });
+            
+            routeSource = 'route';
+            
+            // Fit map to route bounds
+            const coordinates = route.geometry.coordinates;
+            const bounds = coordinates.reduce((bounds, coord) => {
+                return bounds.extend(coord);
+            }, new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]));
+            
+            map.fitBounds(bounds, {
+                padding: 50
+            });
+        }
+
+        async function searchAmenitiesAlongRoute(route) {
+            try {
+                // Use the new along_route API with distance calculations
+                const amenityType = typeFilter.value;
+                const routeGeometry = JSON.stringify(route.geometry);
+                
+                let apiUrl = `/api/v3/amenities/along_route?route_geometry=${encodeURIComponent(routeGeometry)}&limit=200`;
+                
+                if (amenityType && amenityType !== '') {
+                    apiUrl += `&amenity_type=${amenityType}`;
+                }
+                
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                currentAmenities = data.amenities || [];
+                
+                // Display amenities with distance information
+                displayMarkers(currentAmenities);
+                displayResults(currentAmenities);
+                
+                // Show route info
+                if (data.route_info) {
+                    console.log(`Route distance: ${data.route_info.distance_km} km`);
+                    console.log(`Found ${currentAmenities.length} amenities along route`);
+                }
+                
+            } catch (error) {
+                console.error('Error searching amenities along route:', error);
+                alert(`Error finding amenities: ${error.message}`);
+            }
+        }
+
+        function clearRoute() {
+            // Clear route inputs
+            startLocation.value = '';
+            endLocation.value = '';
+            
+            // Remove route from map
+            if (routeSource) {
+                map.removeSource('route');
+                map.removeLayer('route');
+                routeSource = null;
+            }
+            
+            currentRoute = null;
+            
+            // Clear amenities
+            clearResults();
+        }
+
+        // Initialize
+        map.on('load', function() {
+            console.log('Map loaded successfully');
+        });
+    </script>
+</body>
+</html>
+
