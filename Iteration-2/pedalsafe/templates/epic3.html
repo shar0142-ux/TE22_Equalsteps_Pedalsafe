@@ -18,45 +18,6 @@
             background-color: #f5f5f5;
         }
 
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 1rem 2rem;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            position: relative;
-        }
-
-        .header h1 {
-            font-size: 1.8rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .header p {
-            opacity: 0.9;
-            font-size: 1rem;
-        }
-
-        .btn-home {
-            position: absolute;
-            top: 1rem;
-            right: 2rem;
-            display: inline-block;
-            padding: 10px 20px;
-            background: linear-gradient(135deg, #7c4dff 0%, #a57cff 100%);
-            color: white;
-            text-decoration: none;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 14px;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
-        }
-
-        .btn-home:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(124, 77, 255, 0.4);
-            background: linear-gradient(135deg, #6b46c1 0%, #9333ea 100%);
-        }
 
         .container {
             display: flex;
@@ -75,12 +36,33 @@
             box-shadow: 2px 0 10px rgba(0,0,0,0.05);
             height: 100vh;
             overflow: hidden;
+            position: relative;
         }
 
         .search-section {
             padding: 1rem;
             border-bottom: 1px solid #e0e0e0;
             flex-shrink: 0;
+        }
+
+        .btn-home {
+            display: inline-block;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #7c4dff 0%, #a57cff 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(124, 77, 255, 0.3);
+            margin-bottom: 1rem;
+        }
+
+        .btn-home:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(124, 77, 255, 0.4);
+            background: linear-gradient(135deg, #6b46c1 0%, #9333ea 100%);
         }
 
         .search-section h3 {
@@ -149,13 +131,13 @@
 
         .results-section {
             flex: 1;
-            overflow-y: auto;
+            overflow-y: overlay;
             overflow-x: hidden;
             padding: 1rem;
             min-height: 0;
             height: 0;
-            scrollbar-width: thin;
-            scrollbar-color: #667eea #f1f1f1;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
         
         .results-section::-webkit-scrollbar {
@@ -163,17 +145,50 @@
         }
         
         .results-section::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
+            background: transparent;
         }
         
         .results-section::-webkit-scrollbar-thumb {
-            background: #667eea;
+            background: rgba(102, 126, 234, 0.4);
             border-radius: 4px;
+            border: 2px solid transparent;
+            background-clip: content-box;
         }
         
         .results-section::-webkit-scrollbar-thumb:hover {
-            background: #5a6fd8;
+            background: rgba(102, 126, 234, 0.7);
+            background-clip: content-box;
+        }
+        
+        .results-section::-webkit-scrollbar-thumb:active {
+            background: rgba(102, 126, 234, 0.9);
+            background-clip: content-box;
+        }
+        
+        /* Fallback for browsers that don't support overlay */
+        @supports not (overflow-y: overlay) {
+            .results-section {
+                overflow-y: auto;
+                padding-right: 0.75rem;
+            }
+        }
+        
+        /* Scroll indicator */
+        .results-section::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 8px;
+            height: 30px;
+            background: linear-gradient(transparent, rgba(102, 126, 234, 0.1));
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .results-section.scrollable::after {
+            opacity: 1;
         }
 
         .results-header {
@@ -206,9 +221,12 @@
             border-radius: 8px;
             padding: 1rem;
             margin-bottom: 0.75rem;
+            margin-right: 0.5rem;
             cursor: pointer;
             transition: all 0.2s;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         .amenity-item:hover {
@@ -256,6 +274,107 @@
             font-size: 0.8rem;
             color: #888;
         }
+        
+        /* Optimized popup styles */
+        .custom-popup .mapboxgl-popup-content {
+            padding: 0;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            border: 1px solid #e0e0e0;
+        }
+        
+        .popup-content {
+            padding: 20px;
+            min-width: 280px;
+            max-width: 320px;
+        }
+        
+        .popup-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .popup-icon {
+            font-size: 24px;
+            margin-right: 12px;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 40px;
+        }
+        
+        .popup-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            line-height: 1.3;
+            flex: 1;
+        }
+        
+        .popup-body {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .popup-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .popup-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .popup-text {
+            font-size: 14px;
+            color: #333;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        
+        .condition-section {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #7c4dff;
+        }
+        
+        .popup-rating {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .rating-stars {
+            color: #ffc107;
+            font-size: 16px;
+        }
+        
+        .rating-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #7c4dff;
+        }
+        
+            /* Popup arrow styles */
+        .custom-popup .mapboxgl-popup-tip {
+            border-top-color: #fff;
+            border-bottom-color: #fff;
+        }
 
         .distance {
             font-weight: 500;
@@ -292,6 +411,8 @@
         #map {
             width: 100%;
             height: 100%;
+            min-height: 400px;
+            background-color: #f0f0f0;
         }
 
         .map-controls {
@@ -368,7 +489,7 @@
             border: 1px solid #f5c6cb;
         }
 
-        /* 响应式设计 - 自适应所有屏幕尺寸 */
+        /* Responsive design - adapt to all screen sizes */
         @media (max-width: 1024px) {
             .sidebar {
                 width: 300px;
@@ -377,6 +498,7 @@
         }
         
         @media (max-width: 768px) {
+            
             .container {
                 flex-direction: column;
                 height: 100vh;
@@ -384,23 +506,141 @@
             
             .sidebar {
                 width: 100%;
-                height: 40vh;
+                height: 70vh;
                 min-width: auto;
                 max-width: none;
+                overflow-y: auto;
+                transition: height 0.3s ease;
+                position: relative;
+                z-index: 10;
+                padding-bottom: 20px;
+            }
+            
+            .sidebar.collapsed {
+                height: 0;
+                overflow: hidden;
             }
             
             .map-container {
-                height: 60vh;
+                height: 30vh;
+                transition: height 0.3s ease;
+                position: relative;
+                z-index: 1;
             }
+            
+            .map-container.expanded {
+                height: 100vh;
+                z-index: 5;
+            }
+            
+            /* Amenities card optimization */
+            .amenity-item {
+                margin-bottom: 12px;
+                padding: 12px;
+                border-radius: 8px;
+                font-size: 14px;
+                line-height: 1.4;
+            }
+            
+            .amenity-item h4 {
+                font-size: 16px;
+                margin-bottom: 8px;
+            }
+            
+            .amenity-item p {
+                font-size: 13px;
+                margin-bottom: 6px;
+            }
+            
+            .amenity-tag {
+                font-size: 11px;
+                padding: 4px 8px;
+            }
+            
+                /* Add toggle button */
+            .mobile-toggle {
+                position: fixed;
+                top: 15px;
+                right: 15px;
+                background: rgba(124, 77, 255, 0.95);
+                color: white;
+                border: none;
+                border-radius: 25px;
+                padding: 12px 16px;
+                font-size: 16px;
+                font-weight: 600;
+                cursor: pointer;
+                z-index: 1000;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            
+            .mobile-toggle:hover {
+                background: rgba(124, 77, 255, 1);
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            }
+            
+            /* Mobile popup optimization */
+            .popup-content {
+                min-width: 260px;
+                max-width: 280px;
+                padding: 16px;
+            }
+            
+            .popup-header {
+                margin-bottom: 12px;
+                padding-bottom: 8px;
+            }
+            
+            .popup-icon {
+                font-size: 20px;
+                min-width: 36px;
+                height: 36px;
+                padding: 6px;
+            }
+            
+            .popup-title {
+                font-size: 16px;
+            }
+            
+            .popup-body {
+                gap: 10px;
+            }
+            
+            .popup-text {
+                font-size: 13px;
+            }
+            
         }
         
         @media (max-width: 480px) {
             .sidebar {
-                height: 45vh;
+                height: 75vh;
             }
             
             .map-container {
-                height: 55vh;
+                height: 25vh;
+            }
+            
+            /* Further optimization of amenities cards for small screens */
+            .amenity-item {
+                margin-bottom: 10px;
+                padding: 10px;
+                font-size: 13px;
+            }
+            
+            .amenity-item h4 {
+                font-size: 15px;
+                margin-bottom: 6px;
+            }
+            
+            .amenity-item p {
+                font-size: 12px;
+                margin-bottom: 4px;
             }
             
             .search-section {
@@ -411,9 +651,73 @@
                 font-size: 1rem;
                 margin-bottom: 0.75rem;
             }
+            
+            .filter-section {
+                margin-bottom: 0.75rem;
+            }
+            
+            .button-group {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            
+            .button-group button {
+                width: 100%;
+            }
         }
         
-        /* 超小屏幕优化 */
+        /* ultra small screen phones optimization */
+        @media (max-width: 375px) {
+            .sidebar {
+                height: 80vh;
+            }
+            
+            .map-container {
+                height: 20vh;
+            }
+            
+            /* Ultra small screen amenities card optimisation */
+            .amenity-item {
+                margin-bottom: 8px;
+                padding: 8px;
+                font-size: 12px;
+            }
+            
+            .amenity-item h4 {
+                font-size: 14px;
+                margin-bottom: 4px;
+            }
+            
+            .amenity-item p {
+                font-size: 11px;
+                margin-bottom: 3px;
+            }
+            
+            .search-section {
+                padding: 0.5rem;
+            }
+            
+            .search-section h3 {
+                font-size: 0.9rem;
+                margin-bottom: 0.5rem;
+            }
+            
+            .filter-label {
+                font-size: 0.9rem;
+            }
+            
+            .filter-input, .filter-select {
+                padding: 0.4rem;
+                font-size: 0.8rem;
+            }
+            
+            .search-button {
+                padding: 0.6rem;
+                font-size: 0.9rem;
+            }
+        }
+        
+        /* small screen optimization */
         @media (max-height: 600px) {
             .search-section {
                 padding: 0.5rem;
@@ -431,34 +735,13 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>🚲 Epic 3: Bicycle Parking & Amenities Finder</h1>
-        <p>Find bicycle parking, water fountains, and other cyclist-friendly amenities in Melbourne</p>
-        <a href="/epics" class="btn-home">🏠 Return to Home Page</a>
-    </div>
 
     <div class="container">
-        <div class="sidebar">
-            <div class="search-section">
-                <h3>🗺️ Route Planning</h3>
-                
-                <div class="filter-section">
-                    <label class="filter-label">Start Location:</label>
-                    <input type="text" id="startLocation" class="filter-input" placeholder="e.g., Flinders Street Station">
-                </div>
-                
-                <div class="filter-section">
-                    <label class="filter-label">End Location:</label>
-                    <input type="text" id="endLocation" class="filter-input" placeholder="e.g., Melbourne Central">
-                </div>
-                
-                <div class="button-group">
-                    <button id="planRouteButton" class="search-button">🗺️ Plan Route</button>
-                    <button id="clearRouteButton" class="clear-button">🗑️ Clear Route</button>
-                </div>
-            </div>
+        <div class="sidebar" id="sidebar">
+            <button class="mobile-toggle" id="mobileToggle" style="display: none;">📋</button>
 
             <div class="search-section">
+                <a href="/iteration2/epics" class="btn-home">🏠 Return to Home Page</a>
                 <h3>🔍 Search & Filter</h3>
                 
                 <div class="filter-section">
@@ -480,16 +763,6 @@
                     </select>
                 </div>
                 
-                <div class="filter-section">
-                    <label class="filter-label">Max Distance (m):</label>
-                    <select id="distanceFilter" class="filter-select">
-                        <option value="">No limit</option>
-                        <option value="100">100m</option>
-                        <option value="200">200m</option>
-                        <option value="500">500m</option>
-                        <option value="1000">1km</option>
-                    </select>
-                </div>
 
                 <div class="button-group">
                     <button id="searchButton" class="search-button">🔍 Search</button>
@@ -569,6 +842,14 @@
     <script>
         // Mapbox configuration
         mapboxgl.accessToken = '{{ mapbox_token }}';
+        console.log('Mapbox token set:', mapboxgl.accessToken ? 'Yes' : 'No');
+        
+        // Check if map container exists
+        const mapContainer = document.getElementById('map');
+        console.log('Map container found:', mapContainer ? 'Yes' : 'No');
+        if (mapContainer) {
+            console.log('Map container dimensions:', mapContainer.offsetWidth, 'x', mapContainer.offsetHeight);
+        }
         
         // Initialize map
         const map = new mapboxgl.Map({
@@ -577,6 +858,8 @@
             center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
             zoom: {{ initial_view.zoom }}
         });
+        
+        console.log('Map instance created:', map ? 'Yes' : 'No');
 
         // Add navigation controls
         map.addControl(new mapboxgl.NavigationControl());
@@ -584,13 +867,10 @@
         // Global variables
         let currentMarkers = [];
         let currentAmenities = [];
-        let currentRoute = null;
-        let routeSource = null;
 
         // DOM elements
         const searchText = document.getElementById('searchText');
         const typeFilter = document.getElementById('typeFilter');
-        const distanceFilter = document.getElementById('distanceFilter');
         const searchButton = document.getElementById('searchButton');
         const clearButton = document.getElementById('clearButton');
         const resultsCount = document.getElementById('resultsCount');
@@ -599,25 +879,51 @@
         const toggleLegendButton = document.getElementById('toggleLegend');
         const legend = document.getElementById('legend');
         
-        // Route planning elements
-        const startLocation = document.getElementById('startLocation');
-        const endLocation = document.getElementById('endLocation');
-        const planRouteButton = document.getElementById('planRouteButton');
-        const clearRouteButton = document.getElementById('clearRouteButton');
+        
+        // Mobile elements
+        const mobileToggleBtn = document.getElementById('mobileToggle');
+        const sidebarElement = document.querySelector('.sidebar');
+        const mapContainerElement = document.querySelector('.map-container');
 
         // Event listeners
         searchButton.addEventListener('click', performSearch);
         clearButton.addEventListener('click', clearResults);
         centerMapButton.addEventListener('click', centerOnMelbourne);
         toggleLegendButton.addEventListener('click', toggleLegend);
-        planRouteButton.addEventListener('click', planRoute);
-        clearRouteButton.addEventListener('click', clearRoute);
+        
+        // Mobile toggle functionality
+        if (mobileToggleBtn) {
+            mobileToggleBtn.addEventListener('click', function() {
+                sidebarElement.classList.toggle('collapsed');
+                mapContainerElement.classList.toggle('expanded');
+                
+                // Update button text and resize map
+                if (sidebarElement.classList.contains('collapsed')) {
+                    mobileToggleBtn.textContent = '🔍';
+                    mobileToggleBtn.title = 'Show Search Panel';
+                    // Resize map after transition
+                    setTimeout(() => {
+                        if (map && map.resize) {
+                            map.resize();
+                        }
+                    }, 300);
+                } else {
+                    mobileToggleBtn.textContent = '📋';
+                    mobileToggleBtn.title = 'Hide Search Panel';
+                    // Resize map after transition
+                    setTimeout(() => {
+                        if (map && map.resize) {
+                            map.resize();
+                        }
+                    }, 300);
+                }
+            });
+        }
 
         // Functions
         function performSearch() {
             const searchQuery = searchText.value.trim();
             const amenityType = typeFilter.value;
-            const maxDistance = distanceFilter.value;
             
             // Build API URL based on search type
             let apiUrl;
@@ -629,9 +935,6 @@
             }
             if (amenityType) {
                 params.append('amenity_type', amenityType);
-            }
-            if (maxDistance) {
-                params.append('max_distance', maxDistance);
             }
             params.append('limit', '200');
             
@@ -651,14 +954,23 @@
             resultsList.innerHTML = '<div class="loading">🔍 Searching amenities...</div>';
             
             // Fetch data
+            console.log('Fetching from:', apiUrl);
             fetch(apiUrl)
-                .then(response => response.json())
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('API response:', data);
                     if (data.error) {
                         throw new Error(data.error);
                     }
                     
                     currentAmenities = data.amenities || [];
+                    console.log('Found amenities:', currentAmenities.length);
                     displayResults(currentAmenities);
                     displayMarkers(currentAmenities);
                     updateResultsCount(data.count || currentAmenities.length, amenityType);
@@ -687,7 +999,6 @@
                     <div class="amenity-location">${amenity.location_desc || 'Location not specified'}</div>
                     <div class="amenity-details">
                         <span>${amenity.asset_type_clean}</span>
-                        ${amenity.distance_m ? `<span class="distance">📍 ${amenity.distance_m}m from route</span>` : ''}
                     </div>
                     ${amenity.condition_rating ? `<div class="amenity-condition">⭐ Condition: ${amenity.condition_rating}/5</div>` : ''}
                     ${amenity.division ? `<div class="amenity-division">🏛️ ${amenity.division}</div>` : ''}
@@ -695,6 +1006,23 @@
             `).join('');
 
             resultsList.innerHTML = html;
+            
+            // check if scrollable
+            setTimeout(() => {
+                checkScrollable();
+            }, 100);
+        }
+        
+        function checkScrollable() {
+            const resultsSection = document.querySelector('.results-section');
+            if (resultsSection) {
+                const isScrollable = resultsSection.scrollHeight > resultsSection.clientHeight;
+                if (isScrollable) {
+                    resultsSection.classList.add('scrollable');
+                } else {
+                    resultsSection.classList.remove('scrollable');
+                }
+            }
         }
 
         function displayMarkers(amenities) {
@@ -729,23 +1057,40 @@
 
                 const marker = new mapboxgl.Marker(el)
                     .setLngLat([amenity.lon, amenity.lat])
-                    .setPopup(new mapboxgl.Popup({ offset: 25 })
+                    .setPopup(new mapboxgl.Popup({ 
+                        offset: 25,
+                        maxWidth: '300px',
+                        className: 'custom-popup'
+                    })
                         .setHTML(`
-                            <div style="padding: 15px; min-width: 250px;">
-                                <h4 style="margin: 0 0 8px 0; color: #333; font-size: 16px;">${amenity.icon} ${amenity.description || 'Amenity'}</h4>
-                                <div style="margin: 8px 0; padding: 8px; background: #f8f9fa; border-radius: 4px;">
-                                    <p style="margin: 0 0 4px 0; color: #666; font-size: 14px; font-weight: 500;">${amenity.asset_type_clean}</p>
-                                    <p style="margin: 0; color: #888; font-size: 12px;">${amenity.location_desc || 'Location not specified'}</p>
+                            <div class="popup-content">
+                                <div class="popup-header">
+                                    <span class="popup-icon">${amenity.icon}</span>
+                                    <h4 class="popup-title">${amenity.description || 'Amenity'}</h4>
                                 </div>
-                                ${amenity.distance_m ? `<div style="margin: 8px 0; padding: 6px; background: #e3f2fd; border-radius: 4px;">
-                                    <p style="margin: 0; color: #1976d2; font-size: 12px; font-weight: 500;">📍 ${amenity.distance_m}m from route</p>
-                                </div>` : ''}
-                                ${amenity.condition_rating ? `<div style="margin: 8px 0; padding: 6px; background: #f3e5f5; border-radius: 4px;">
-                                    <p style="margin: 0; color: #7b1fa2; font-size: 12px;">⭐ Condition: ${amenity.condition_rating}/5</p>
-                                </div>` : ''}
-                                ${amenity.division ? `<div style="margin: 8px 0; padding: 6px; background: #e8f5e8; border-radius: 4px;">
-                                    <p style="margin: 0; color: #2e7d32; font-size: 12px;">🏛️ ${amenity.division}</p>
-                                </div>` : ''}
+                                <div class="popup-body">
+                                    <div class="popup-section">
+                                        <div class="popup-label">📍 Location</div>
+                                        <div class="popup-text">${amenity.location_desc || 'Location not specified'}</div>
+                                    </div>
+                                    <div class="popup-section">
+                                        <div class="popup-label">🏷️ Type</div>
+                                        <div class="popup-text">${amenity.asset_type_clean}</div>
+                                    </div>
+                                    ${amenity.condition_rating ? `
+                                    <div class="popup-section condition-section">
+                                        <div class="popup-label">⭐ Condition</div>
+                                        <div class="popup-rating">
+                                            <span class="rating-stars">${'★'.repeat(Math.floor(amenity.condition_rating))}${'☆'.repeat(5-Math.floor(amenity.condition_rating))}</span>
+                                            <span class="rating-text">${amenity.condition_rating}/5</span>
+                                        </div>
+                                    </div>` : ''}
+                                    ${amenity.division ? `
+                                    <div class="popup-section">
+                                        <div class="popup-label">🏛️ Division</div>
+                                        <div class="popup-text">${amenity.division}</div>
+                                    </div>` : ''}
+                                </div>
                             </div>
                         `))
                     .addTo(map);
@@ -791,7 +1136,6 @@
             // Clear all search fields
             searchText.value = '';
             typeFilter.value = '';
-            distanceFilter.value = '';
             
             resultsList.innerHTML = '<div class="loading">Click "Search" to find amenities</div>';
             resultsCount.textContent = 'Click "Search" to find amenities';
@@ -846,153 +1190,8 @@
             }
         }
 
-        async function planRoute() {
-            const start = startLocation.value.trim();
-            const end = endLocation.value.trim();
-            
-            if (!start || !end) {
-                alert('Please enter both start and end locations');
-                return;
-            }
-            
-            try {
-                // Show loading
-                planRouteButton.textContent = '🗺️ Planning...';
-                planRouteButton.disabled = true;
-                
-                // Call Epic2 route planning API
-                const response = await fetch(`/api/v2/plan?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&alternatives=1`);
-                
-                if (!response.ok) {
-                    throw new Error(`Route planning failed: ${response.statusText}`);
-                }
-                
-                const data = await response.json();
-                
-                if (data.error) {
-                    throw new Error(data.error);
-                }
-                
-                if (data.length === 0) {
-                    throw new Error('No routes found');
-                }
-                
-                // Get the best route (first one)
-                const route = data[0];
-                currentRoute = route;
-                
-                // Display route on map
-                displayRoute(route);
-                
-                // Search for amenities along the route
-                await searchAmenitiesAlongRoute(route);
-                
-            } catch (error) {
-                alert(`Route planning error: ${error.message}`);
-            } finally {
-                planRouteButton.textContent = '🗺️ Plan Route';
-                planRouteButton.disabled = false;
-            }
-        }
-
-        function displayRoute(route) {
-            // Remove existing route if any
-            if (routeSource) {
-                map.removeSource('route');
-                map.removeLayer('route');
-            }
-            
-            // Add route to map
-            map.addSource('route', {
-                'type': 'geojson',
-                'data': {
-                    'type': 'Feature',
-                    'properties': {},
-                    'geometry': route.geometry
-                }
-            });
-            
-            map.addLayer({
-                'id': 'route',
-                'type': 'line',
-                'source': 'route',
-                'layout': {
-                    'line-join': 'round',
-                    'line-cap': 'round'
-                },
-                'paint': {
-                    'line-color': '#667eea',
-                    'line-width': 4
-                }
-            });
-            
-            routeSource = 'route';
-            
-            // Fit map to route bounds
-            const coordinates = route.geometry.coordinates;
-            const bounds = coordinates.reduce((bounds, coord) => {
-                return bounds.extend(coord);
-            }, new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]));
-            
-            map.fitBounds(bounds, {
-                padding: 50
-            });
-        }
-
-        async function searchAmenitiesAlongRoute(route) {
-            try {
-                // Use the new along_route API with distance calculations
-                const amenityType = typeFilter.value;
-                const routeGeometry = JSON.stringify(route.geometry);
-                
-                let apiUrl = `/api/v3/amenities/along_route?route_geometry=${encodeURIComponent(routeGeometry)}&limit=200`;
-                
-                if (amenityType && amenityType !== '') {
-                    apiUrl += `&amenity_type=${amenityType}`;
-                }
-                
-                const response = await fetch(apiUrl);
-                const data = await response.json();
-                
-                if (data.error) {
-                    throw new Error(data.error);
-                }
-                
-                currentAmenities = data.amenities || [];
-                
-                // Display amenities with distance information
-                displayMarkers(currentAmenities);
-                displayResults(currentAmenities);
-                
-                // Show route info
-                if (data.route_info) {
-                    console.log(`Route distance: ${data.route_info.distance_km} km`);
-                    console.log(`Found ${currentAmenities.length} amenities along route`);
-                }
-                
-            } catch (error) {
-                console.error('Error searching amenities along route:', error);
-                alert(`Error finding amenities: ${error.message}`);
-            }
-        }
-
-        function clearRoute() {
-            // Clear route inputs
-            startLocation.value = '';
-            endLocation.value = '';
-            
-            // Remove route from map
-            if (routeSource) {
-                map.removeSource('route');
-                map.removeLayer('route');
-                routeSource = null;
-            }
-            
-            currentRoute = null;
-            
-            // Clear amenities
-            clearResults();
-        }
+        
+        // Mobile sidebar toggle function removed - using newer implementation below
 
         // adjust layout to fit different screen sizes
         function adjustLayout() {
@@ -1009,9 +1208,25 @@
             
             // if small screen, adjust sidebar height
             if (window.innerWidth <= 768) {
-                const sidebarHeight = Math.min(viewportHeight * 0.4, 300);
-                sidebar.style.height = sidebarHeight + 'px';
+                // mobile: dynamically adjust based on screen size
+                if (window.innerWidth <= 375) {
+                    // ultra small screen phones
+                    if (!sidebar.classList.contains('collapsed')) {
+                        sidebar.style.height = '60vh';
+                    }
+                } else if (window.innerWidth <= 480) {
+                    // small screen phones
+                    if (!sidebar.classList.contains('collapsed')) {
+                        sidebar.style.height = '55vh';
+                    }
+                } else {
+                    // tablets
+                    if (!sidebar.classList.contains('collapsed')) {
+                        sidebar.style.height = '50vh';
+                    }
+                }
             } else {
+                // desktop
                 sidebar.style.height = viewportHeight + 'px';
             }
             
@@ -1026,12 +1241,58 @@
         window.addEventListener('resize', adjustLayout);
         
         // page loaded successfully
-        document.addEventListener('DOMContentLoaded', adjustLayout);
+        document.addEventListener('DOMContentLoaded', function() {
+            adjustLayout();
+            
+            // add scroll event listener
+            const resultsSection = document.querySelector('.results-section');
+            if (resultsSection) {
+                resultsSection.addEventListener('scroll', function() {
+                    const isAtBottom = this.scrollTop + this.clientHeight >= this.scrollHeight - 5;
+                    if (isAtBottom) {
+                        this.classList.remove('scrollable');
+                    } else {
+                        this.classList.add('scrollable');
+                    }
+                });
+            }
+        });
         
+        // Show/hide mobile toggle based on screen size
+        function updateMobileToggle() {
+            if (mobileToggleBtn) {
+                if (window.innerWidth <= 768) {
+                    mobileToggleBtn.style.display = 'block';
+                } else {
+                    mobileToggleBtn.style.display = 'none';
+                    sidebarElement.classList.remove('collapsed');
+                    mapContainerElement.classList.remove('expanded');
+                }
+            }
+        }
+        
+        // Listen for window resize
+        window.addEventListener('resize', function() {
+            updateMobileToggle();
+            adjustLayout();
+        });
+        
+        // Initialize mobile button visibility
+        updateMobileToggle();
+
         // Initialize
         map.on('load', function() {
             console.log('Map loaded successfully');
             adjustLayout(); // map loaded successfully
+            
+            // Auto-load initial data
+            console.log('Auto-loading initial amenities...');
+            performSearch();
+        });
+        
+        // Add error handling
+        map.on('error', function(e) {
+            console.error('Map error:', e);
         });
     </script>
 </body>
