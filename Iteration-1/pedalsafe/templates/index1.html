@@ -3,43 +3,120 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- =====BOX ICONS===== -->
+
+    <!-- ===== ICONS & CSS ===== -->
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.0.5/css/boxicons.min.css" rel="stylesheet" />
 
-    <!-- ===== CSS ===== -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/slider.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/teamslider.css') }}">
-
-    <!-- Owl Carousel CSS files -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/owl.carousel.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/owl.theme.default.min.css') }}">
-
-    <!-- Link Swiper's CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/swiper-bundle.min.css') }}" />
 
+    <!-- Dyslexia-friendly font (falls back gracefully if blocked) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/antijingoist/open-dyslexic/stylesheet.css">
+
     <title>PedalSafe</title>
+
+    <style>
+      /* ---------------- Accessibility helpers (social inclusion) ---------------- */
+      :root { --base-font: 16px; }
+      html { font-size: var(--base-font); }
+      /* Focus rings, better keyboard visibility */
+      :focus-visible { outline: 3px solid #7c4dff; outline-offset: 2px; border-radius: 4px; }
+
+      /* Toolbar */
+      .a11y-toolbar {
+        position: fixed; inset-inline-end: 16px; inset-block-start: 16px;
+        z-index: 10000; display: flex; gap: 6px; flex-wrap: wrap;
+        background: rgba(255,255,255,.9); border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.12); backdrop-filter: blur(6px);
+      }
+      .a11y-toolbar button {
+        font: 600 13px/1 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        padding: 6px 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer;
+      }
+      .a11y-toolbar button[aria-pressed="true"] {
+        border-color: #7c4dff; box-shadow: 0 0 0 3px rgba(124,77,255,.2);
+      }
+
+      /* Skip link (visible when focused) */
+      .skip-link {
+        position: absolute; inset-inline-start: 8px; inset-block-start: -100px;
+        background: #111827; color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 10001;
+      }
+      .skip-link:focus { inset-block-start: 8px; }
+
+      /* Text-only mode: hide decorative imagery & sliders, keep text */
+      .text-only .home__img,
+      .text-only .img-box img,
+      .text-only .swiper,
+      .text-only .owl-carousel,
+      .text-only img[aria-hidden="true"] {
+        display: none !important;
+      }
+
+      /* High-contrast palette */
+      .high-contrast body, .high-contrast .l-header, .high-contrast .footer { background: #000 !important; color: #fff !important; }
+      .high-contrast a { color: #00e5ff !important; text-decoration: underline; }
+      .high-contrast .nav__link { color: #fff !important; }
+      .high-contrast .footbtn { background: #222 !important; color: #fff !important; }
+
+      /* Dyslexia font */
+      .dyslexia body { font-family: "OpenDyslexic", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial !important; letter-spacing: .01em; }
+
+      /* Reduce motion */
+      .reduce-motion * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+      /* Ensure icons have visible labels for text-only users (visually hidden helper) */
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+        clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+      }
+
+      /* Keep footer logo from vanishing in high-contrast */
+      .high-contrast .logo { filter: invert(1) hue-rotate(180deg); }
+
+      /* Small helper: make hero call-to-action also text-clear in all modes */
+      .home__button { font-weight: 700; }
+    </style>
   </head>
+
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" sizes="any">
 
   <body>
+    <!-- Skip to content for keyboard/screen reader users -->
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <!-- Accessibility / Social Inclusion toolbar -->
+    <div class="a11y-toolbar" role="group" aria-label="Accessibility controls">
+      <button id="btnTextOnly" aria-pressed="false" aria-label="Toggle text-only mode">Text-only</button>
+      <button id="btnContrast" aria-pressed="false" aria-label="Toggle high contrast">High contrast</button>
+      <button id="btnDyslexia" aria-pressed="false" aria-label="Toggle dyslexia-friendly font">Dyslexia font</button>
+      <button id="btnMotion" aria-pressed="false" aria-label="Reduce motion and animations">Reduce motion</button>
+      <button id="btnFontMinus" aria-label="Decrease text size">A-</button>
+      <button id="btnFontPlus" aria-label="Increase text size">A+</button>
+      <span id="a11yStatus" class="sr-only" aria-live="polite"></span>
+    </div>
+
     <!--===== HEADER =====-->
-    <header class="l-header">
-      <nav class="nav bd-grid">
+    <header class="l-header" role="banner">
+      <nav class="nav bd-grid" role="navigation" aria-label="Primary">
         <div class="nav__logo" class="nav__list">
-          <a href="#">
-            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="PedalSafe_logo" style="height:110px;">
+          <a href="#" aria-label="PedalSafe home">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="PedalSafe logo" style="height:110px;">
           </a>
         </div>
 
-        <div class="nav__toggle" id="nav-toggle">
-          <i class='bx bx-menu'></i>
-        </div>
+        <button class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+          <i class='bx bx-menu' aria-hidden="true"></i><span class="sr-only">Menu</span>
+        </button>
 
         <div class="nav__menu" id="nav-menu">
-          <div class="nav__close" id="nav-close">
-            <i class='bx bx-x'></i>
-          </div>
+          <button class="nav__close" id="nav-close" aria-label="Close menu">
+            <i class='bx bx-x' aria-hidden="true"></i><span class="sr-only">Close</span>
+          </button>
 
           <ul class="nav__list">
             <li class="nav__item"><a href="#" class="nav__link active" data-scroll-nav="0">Home</a></li>
@@ -50,34 +127,36 @@
       </nav>
     </header>
 
-    <main class="l-main">
+    <main id="main" class="l-main" role="main">
       <!--===== HOME =====-->
       <section class="home" id="home" data-scroll-index="0">
         <div class="home__container bd-grid">
-          <div class="home__img">
-            <img src="{{ url_for('static', filename='img/img6.png') }}" alt="" data-speed="2" class="move">
+          <div class="home__img" aria-hidden="true">
+            <img src="{{ url_for('static', filename='img/img6.png') }}" alt="" data-speed="2" class="move" />
           </div>
 
           <div class="home__data">
             <h1 class="home__title">Your path,<br> made safer.</h1>
-            <p class="home__description">An easy way to spot hazards and pick calmer streets.<br> Real crash data, simple filters, and privacy by default.</p>
-            <!-- if you have a Flask route for this page, prefer url_for('epic_selector') -->
-            <a href="/iteration1/epics" class="home__button">Get Started
-              <span style="float:right;font-size:1.2rem;margin-left:10px;"><i class='bx bx-right-arrow-alt'></i></span>
+            <p class="home__description">
+              An easy way to spot hazards and pick calmer streets.
+              Real crash data, simple filters, and privacy by default.
+            </p>
+            <!-- Direct route planner link for fewer clicks -->
+            <a href="/routes" class="home__button" aria-label="Open route planner">Get Started
+              <span style="float:right;font-size:1.2rem;margin-left:10px;"><i class='bx bx-right-arrow-alt' aria-hidden="true"></i></span>
             </a>
           </div>
         </div>
       </section>
 
       <!--===== Feature =====-->
-      <section class="feature" data-scroll-index="1">
-        <h2>Awesome <span style="color:#700BEF;"> Features</span></h2>
+      <section class="feature" data-scroll-index="1" aria-labelledby="features-heading">
+        <h2 id="features-heading">Awesome <span style="color:#700BEF;">Features</span></h2>
 
-        <div class="feature-container owl-carousel owl-theme">
-
+        <div class="feature-container owl-carousel owl-theme" aria-live="polite">
           <article>
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat1.png') }}" alt="feature1">
+            <div class="img-box" aria-hidden="true">
+              <img src="{{ url_for('static', filename='img/feat1.png') }}" alt="">
             </div>
             <div class="feature-text">
               <h3>Crash History & Danger Zone Awareness</h3>
@@ -86,8 +165,8 @@
           </article>
 
           <article>
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat2.png') }}" alt="feature2">
+            <div class="img-box" aria-hidden="true">
+              <img src="{{ url_for('static', filename='img/feat2.png') }}" alt="">
             </div>
             <div class="feature-text">
               <h3>Safe Route & Infrastructure Planner</h3>
@@ -96,8 +175,8 @@
           </article>
 
           <article>
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat3.png') }}" alt="feature3">
+            <div class="img-box" aria-hidden="true">
+              <img src="{{ url_for('static', filename='img/feat3.png') }}" alt="">
             </div>
             <div class="feature-text">
               <h3>Bicycle Parking & Amenities Finder</h3>
@@ -106,37 +185,35 @@
           </article>
 
           <article>
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat4.png') }}" alt="feature4">
+            <div class="img-box" aria-hidden="true">
+              <img src="{{ url_for('static', filename='img/feat4.png') }}" alt="">
             </div>
             <div class="feature-text">
               <h3>Road Rules Education & Compliance Test</h3>
               <p>Learn Melbourne's cycling rules and test your knowledge. Build confidence on the road, ride responsibly, and contribute to safer interactions with other road users.</p>
             </div>
           </article>
-
         </div>
       </section>
 
       <!--===== Our Team =====-->
-      <section class="team" data-scroll-index="2">
-        <h2>Meet <br> Our <span style="color:#700BEF;"> Team</span></h2>
-        <div class="swiper mySwiper">
+      <section class="team" data-scroll-index="2" aria-labelledby="team-heading">
+        <h2 id="team-heading">Meet <br> Our <span style="color:#700BEF;">Team</span></h2>
+        <div class="swiper mySwiper" aria-roledescription="carousel" aria-label="Team members">
           <div class="swiper-wrapper">
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer1.png') }}" alt="card image">
+            <div class="card swiper-slide" role="group" aria-label="Ao Shen – Business Analyst and Project Manager">
+              <div class="card__image" aria-hidden="true">
+                <img src="{{ url_for('static', filename='img/peer1.png') }}" alt="">
               </div>
               <div class="card__content">
                 <span class="card__title">Ao Shen</span>
-                <span class="card__name">Business Analyst & Project Manager</span>
+                <span class="card__name">Business Analyst &amp; Project Manager</span>
               </div>
             </div>
 
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="card image">
+            <div class="card swiper-slide" role="group" aria-label="Chunyu Shi – Data Specialist">
+              <div class="card__image" aria-hidden="true">
+                <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="">
               </div>
               <div class="card__content">
                 <span class="card__title">Chunyu Shi</span>
@@ -144,55 +221,54 @@
               </div>
             </div>
 
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer3.jpg') }}" alt="card image">
+            <div class="card swiper-slide" role="group" aria-label="Surya Harikrishnan – Tech Lead and Cyber Security Specialist">
+              <div class="card__image" aria-hidden="true">
+                <img src="{{ url_for('static', filename='img/peer3.jpg') }}" alt="">
               </div>
               <div class="card__content">
                 <span class="card__title">Surya Harikrishnan</span>
-                <span class="card__name">Tech Lead & Cyber Security Specialist</span>
+                <span class="card__name">Tech Lead &amp; Cyber Security Specialist</span>
               </div>
             </div>
 
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer4.png') }}" alt="card image">
+            <div class="card swiper-slide" role="group" aria-label="William Babu Bonasi – Data Specialist">
+              <div class="card__image" aria-hidden="true">
+                <img src="{{ url_for('static', filename='img/peer4.png') }}" alt="">
               </div>
               <div class="card__content">
                 <span class="card__title">William Babu Bonasi</span>
                 <span class="card__name">Data Specialist</span>
               </div>
             </div>
-
           </div>
         </div>
       </section>
     </main>
 
     <!--=====Footer=====-->
-    <section class="footer">
+    <section class="footer" role="contentinfo" aria-label="Footer">
       <div class="container">
         <div class="wrapper">
           <div class="footer-widget">
-            <a href="#">
-              <img src="{{ url_for('static', filename='img/logo b&w.png') }}" class="logo" style="width:auto;" />
+            <a href="#" aria-label="PedalSafe">
+              <img src="{{ url_for('static', filename='img/logo b&w.png') }}" class="logo" style="width:auto;" alt="PedalSafe logo (monochrome)" />
             </a>
 
             <div>
-              <p><a href="/iteration1/epics" class="footbtn">Launch Web App
-                <span style="font-size:1.2rem;margin-left:10px;"><i class='bx bx-right-arrow-alt'></i></span></a></p>
+              <p><a href="/routes" class="footbtn" aria-label="Launch the route planner">Launch Web App
+                <span style="font-size:1.2rem;margin-left:10px;"><i class='bx bx-right-arrow-alt' aria-hidden="true"></i></span></a></p>
             </div>
 
-            <ul class="socials">
-              <li><a href="#"><i class='bx bxl-facebook'></i></a></li>
-              <li><a href="#"><i class='bx bxl-twitter'></i></a></li>
-              <li><a href="#"><i class='bx bxl-instagram'></i></a></li>
-              <li><a href="#"><i class='bx bxl-linkedin'></i></a></li>
+            <ul class="socials" aria-label="Social links">
+              <li><a href="#" aria-label="Facebook"><i class='bx bxl-facebook' aria-hidden="true"></i></a></li>
+              <li><a href="#" aria-label="Twitter"><i class='bx bxl-twitter' aria-hidden="true"></i></a></li>
+              <li><a href="#" aria-label="Instagram"><i class='bx bxl-instagram' aria-hidden="true"></i></a></li>
+              <li><a href="#" aria-label="LinkedIn"><i class='bx bxl-linkedin' aria-hidden="true"></i></a></li>
             </ul>
           </div>
 
           <div class="footer-widget">
-            <h6>Quick Link</h6>
+            <h6>Quick Links</h6>
             <ul class="links">
               <li><a data-scroll-goto="0" href="#">Home</a></li>
               <li><a data-scroll-goto="1" href="#">Features</a></li>
@@ -204,41 +280,95 @@
             <h6>Help &amp; Support</h6>
             <ul class="links">
               <li><a href="#">FAQ</a></li>
-              <li><a href="#">terms &amp; conditions</a></li>
+              <li><a href="#">Terms &amp; conditions</a></li>
+              <li><a href="#accessibility">Accessibility</a></li>
             </ul>
           </div>
         </div>
-        <div class="copyright-wrapper">
+
+        <!-- Simple accessibility / inclusion statement -->
+        <div id="accessibility" class="copyright-wrapper" style="margin-top:12px;">
+          <p>
+            <strong>Accessibility &amp; Inclusion:</strong> PedalSafe supports text-only, high-contrast, reduced-motion,
+            larger text, and a dyslexia-friendly font. Use the toolbar in the top-right to tailor the site to your needs.
+          </p>
           <p>© 2025 PedalSafe</p>
         </div>
       </div>
     </section>
 
-    <!--===== smtpjs =====-->
+    <!--===== Scripts =====-->
     <script src="https://smtpjs.com/v3/smtp.js"></script>
-
-    <!--===== GSAP =====-->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.5.1/gsap.min.js"></script>
-
-    <!--===== MAIN JS =====-->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-
-    <!-- jQuery -->
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-
-    <!-- Scrollit -->
     <script src="{{ url_for('static', filename='js/scrollIt.min.js') }}"></script>
-
-    <!-- Local JS file -->
     <script src="{{ url_for('static', filename='js/owl.js') }}"></script>
-
-    <!-- Owl Carousel JS file -->
     <script src="{{ url_for('static', filename='js/owl.carousel.min.js') }}"></script>
-
-    <!-- Swiper JS -->
     <script src="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.js"></script>
-
-    <!-- Initialize Swiper -->
     <script src="{{ url_for('static', filename='js/swiper.js') }}"></script>
+
+    <!-- Accessibility toolbar logic (persists settings) -->
+    <script>
+      const root = document.documentElement;
+      const status = document.getElementById('a11yStatus');
+
+      // Restore persisted
+      const prefs = JSON.parse(localStorage.getItem('a11yPrefs') || '{}');
+      for (const k of Object.keys(prefs)) {
+        if (prefs[k] === true) document.documentElement.classList.add(k);
+        if (k === 'fontPx' && prefs[k]) root.style.setProperty('--base-font', prefs[k] + 'px');
+      }
+
+      // Button helpers
+      function toggleClass(cls, btn, onMsg, offMsg) {
+        const isOn = document.documentElement.classList.toggle(cls);
+        btn.setAttribute('aria-pressed', String(isOn));
+        prefs[cls] = isOn;
+        localStorage.setItem('a11yPrefs', JSON.stringify(prefs));
+        status.textContent = isOn ? onMsg : offMsg;
+      }
+
+      // Wire up buttons
+      const btnTextOnly = document.getElementById('btnTextOnly');
+      const btnContrast = document.getElementById('btnContrast');
+      const btnDyslexia = document.getElementById('btnDyslexia');
+      const btnMotion   = document.getElementById('btnMotion');
+      const btnMinus    = document.getElementById('btnFontMinus');
+      const btnPlus     = document.getElementById('btnFontPlus');
+
+      // Reflect persisted state in buttons
+      btnTextOnly.setAttribute('aria-pressed', String(prefs['text-only'] || false));
+      btnContrast.setAttribute('aria-pressed', String(prefs['high-contrast'] || false));
+      btnDyslexia.setAttribute('aria-pressed', String(prefs['dyslexia'] || false));
+      btnMotion.setAttribute('aria-pressed', String(prefs['reduce-motion'] || false));
+
+      btnTextOnly.addEventListener('click', () => toggleClass('text-only', btnTextOnly, 'Text-only mode on', 'Text-only mode off'));
+      btnContrast.addEventListener('click', () => toggleClass('high-contrast', btnContrast, 'High contrast on', 'High contrast off'));
+      btnDyslexia.addEventListener('click', () => toggleClass('dyslexia', btnDyslexia, 'Dyslexia font on', 'Dyslexia font off'));
+      btnMotion.addEventListener('click',   () => toggleClass('reduce-motion', btnMotion, 'Reduced motion on', 'Reduced motion off'));
+
+      function adjustFont(delta) {
+        const cur = parseFloat(getComputedStyle(root).getPropertyValue('--base-font')) || 16;
+        const next = Math.min(22, Math.max(14, cur + delta));
+        root.style.setProperty('--base-font', next + 'px');
+        prefs.fontPx = next;
+        localStorage.setItem('a11yPrefs', JSON.stringify(prefs));
+        status.textContent = `Font size ${delta > 0 ? 'increased' : 'decreased'} to ${next}px`;
+      }
+      btnPlus.addEventListener('click', () => adjustFont(1));
+      btnMinus.addEventListener('click', () => adjustFont(-1));
+
+      // Basic menu toggle ARIA (keeps it keyboard friendly)
+      const menuBtn = document.getElementById('nav-toggle');
+      const menuClose = document.getElementById('nav-close');
+      const menu = document.getElementById('nav-menu');
+      const setMenu = (open) => {
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menu.style.display = open ? 'block' : '';
+      };
+      menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+      menuClose?.addEventListener('click', () => setMenu(false));
+    </script>
   </body>
 </html>
