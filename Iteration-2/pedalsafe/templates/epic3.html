@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Epic 3: Bicycle Parking & Amenities Finder</title>
+    <title>PedalGuide | Bicycle Parking & Amenities Finder</title>
     <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
     <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
     <style>
@@ -732,16 +732,83 @@
                 margin-bottom: 0.75rem;
             }
         }
+        /* ===== Top Navbar (scoped) ===== */
+.hero {
+  background:#7c4dff;
+  color:#fff;
+  padding:14px 16px;
+  border-radius:18px;
+  margin:12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  box-shadow: 0 10px 18px -10px rgba(124,77,255,.35);
+}
+.hero h1{
+  margin:0; font-weight:900; letter-spacing:.2px;
+  font-size: clamp(18px, 4.5vw, 28px);
+}
+.ps-inline-nav{ display:flex; align-items:center; gap:12px; }
+.ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
+.ps-navlist a{
+  color:#fff; text-decoration:none; font-weight:800;
+  padding:8px 10px; border-radius:10px; display:inline-block;
+}
+.ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
+.ps-nav-toggle{
+  display:none; background:rgba(255,255,255,.2); color:#fff;
+  border:1px solid rgba(255,255,255,.35); border-radius:10px;
+  padding:6px 10px; font-weight:900; cursor:pointer;
+}
+
+/* Layout spacing so content below isn’t hidden */
+.header-spacer{ height: 0; }
+
+/* Mobile nav */
+@media (max-width: 860px){
+  .ps-nav-toggle{ display:inline-block; }
+  .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
+  .ps-navlist.open{ display:flex; }
+  .hero{ flex-wrap:wrap; }
+}
+
+/* Keep existing layout heights happy when header is present */
+.container{ height: calc(100vh - 0px); }
+/* Active/highlighted link */
+.ps-navlist a[aria-current="page"],
+.ps-navlist a.is-active{
+  background:#fff;
+  color:#6b46c1;
+  border: 1px solid transparent;     /* suppress the hover border */
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.12);
+}
     </style>
 </head>
 <body>
+<header class="hero" role="banner" aria-label="PedalGuide header">
+  <h1>PedalGuide | Bicycle Parking & Amenities</h1>
+
+  <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
+    <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
+    <ul id="ps-nav" class="ps-navlist">
+      <li><a href="/">Home</a></li>
+      <li><a href="/hazards">Crash Awareness</a></li>
+      <li><a href="/routes">Plan Routes</a></li>
+      <li><a href="/amenity" aria-current="page">Parking & Amenities</a></li>
+      <li><a href="/quiz" >Quiz</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="header-spacer"></div>
 
     <div class="container">
         <div class="sidebar" id="sidebar">
             <button class="mobile-toggle" id="mobileToggle" style="display: none;">📋</button>
 
             <div class="search-section">
-                <a href="/iteration2/epics" class="btn-home">🏠 Return to Home Page</a>
+                
                 <h3>🔍 Search & Filter</h3>
                 
                 <div class="filter-section">
@@ -851,6 +918,43 @@
             console.log('Map container dimensions:', mapContainer.offsetWidth, 'x', mapContainer.offsetHeight);
         }
         
+  // Mobile nav toggle + auto-highlight current page
+  (function () {
+    const t = document.querySelector('.ps-nav-toggle');
+    const m = document.getElementById('ps-nav');
+
+    if (t && m) {
+      t.addEventListener('click', () => {
+        const open = m.classList.toggle('open');
+        t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+
+      // --- highlight current page ---
+      const path = (location.pathname.replace(/\/$/, '') || '/');  // normalize
+      const links = m.querySelectorAll('a[href]');
+      let matched = false;
+
+      links.forEach(a => {
+        const href = (a.getAttribute('href') || '').replace(/\/$/, '') || '/';
+        // exact match OR section match (/routes/foo highlights /routes)
+        if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))) {
+          a.classList.add('is-active');
+          a.setAttribute('aria-current', 'page'); // a11y
+          matched = true;
+        }
+      });
+
+      // fallback: highlight Home on the root
+      if (!matched && path === '/') {
+        const home = m.querySelector('a[href="/"]');
+        if (home) {
+          home.classList.add('is-active');
+          home.setAttribute('aria-current', 'page');
+        }
+      }
+    }
+  })();
+            
         // Initialize map
         const map = new mapboxgl.Map({
             container: 'map',
