@@ -308,9 +308,20 @@ h1 { display: block !important; }
     <div class="card toolbar" role="region" aria-label="Filters">
       <div class="cluster">
         <span class="label">Hour</span>
-        <input id="hourFrom" type="number" min="0" max="23" value="0" class="inp" aria-label="Hour from">
+
+        <!-- field: hourFrom -->
+        <div style="display:flex; flex-direction:column;">
+          <input id="hourFrom" type="number" min="0" max="23" value="0" class="inp" aria-label="Hour from">
+          <div id="errFrom" class="error" role="alert" aria-live="polite"></div>
+        </div>
+
         <span class="muted">-</span>
-        <input id="hourTo"   type="number" min="0" max="23" value="23" class="inp" aria-label="Hour to">
+
+        <!-- field: hourTo -->
+        <div style="display:flex; flex-direction:column;">
+          <input id="hourTo"   type="number" min="0" max="23" value="23" class="inp" aria-label="Hour to">
+          <div id="errTo" class="error" role="alert" aria-live="polite"></div>
+        </div>
       </div>
 
       <div class="spacer"></div>
@@ -417,7 +428,9 @@ h1 { display: block !important; }
     // Helpers
     const $ = (id) => document.getElementById(id);
     const countLabel = $('countLabel');
-    const errBox = $('err');
+    const errBox = $('err'); // keep for API errors
+    const errFrom = $('errFrom');
+    const errTo = $('errTo');
 
     function currentBBox(){
       const b = map.getBounds();
@@ -435,6 +448,7 @@ h1 { display: block !important; }
     }
 
     async function refreshData(){
+      // this 'errBox' is the global API error container (unchanged)
       errBox.style.display = 'none';
       countLabel.textContent = 'Loading...';
       $('applyBtn').disabled = true;
@@ -521,17 +535,33 @@ h1 { display: block !important; }
       refreshData();
     });
 
-    // Apply button + simple hour validation
+    // Apply button + simple hour validation (now shows errors under inputs)
     $('applyBtn').addEventListener('click', () => {
+      // clear inline errors
+      errFrom.style.display = 'none';
+      errTo.style.display = 'none';
+      errFrom.textContent = '';
+      errTo.textContent = '';
+
       const h1 = parseInt($('hourFrom').value, 10);
       const h2 = parseInt($('hourTo').value, 10);
-      if(Number.isNaN(h1) || Number.isNaN(h2) || h1 < 0 || h1 > 23 || h2 < 0 || h2 > 23){
-        errBox.textContent = 'Hour must be between 0 and 23.';
-        errBox.style.display = 'block';
-        return;
+
+      let ok = true;
+      if (Number.isNaN(h1) || h1 < 0 || h1 > 23) {
+        errFrom.textContent = 'Hour must be between 0 and 23.';
+        errFrom.style.display = 'block';
+        ok = false;
       }
+      if (Number.isNaN(h2) || h2 < 0 || h2 > 23) {
+        errTo.textContent = 'Hour must be between 0 and 23.';
+        errTo.style.display = 'block';
+        ok = false;
+      }
+      if (!ok) return;
+
       refreshData();
     });
+
   // Mobile nav toggle + auto-highlight current page
   (function () {
     const t = document.querySelector('.ps-nav-toggle');
