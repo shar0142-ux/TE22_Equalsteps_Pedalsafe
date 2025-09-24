@@ -1,246 +1,292 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- =====BOX ICONS===== -->
-    <link href="https://cdn.jsdelivr.net/npm/boxicons@2.0.5/css/boxicons.min.css" rel="stylesheet" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PedalGuide</title>
 
-    <!-- ===== CSS ===== -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/slider.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/teamslider.css') }}">
+  <!-- Icons & Fonts -->
+  <link href="https://cdn.jsdelivr.net/npm/boxicons@2.0.5/css/boxicons.min.css" rel="stylesheet" />
 
-    <!-- Owl Carousel CSS files -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/owl.carousel.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/owl.theme.default.min.css') }}">
-
-    <!-- Link Swiper's CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/swiper-bundle.min.css') }}" />
-
-    <title>PedalGuide</title>
-  </head>
+  <!-- Core CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/slider.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/teamslider.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/owl.carousel.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/owl.theme.default.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/swiper-bundle.min.css') }}" />
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" sizes="any">
 
-  <body>
-    <!--===== HEADER =====-->
-    <header class="l-header">
-      <nav class="nav bd-grid">
-        <div class="nav__logo" class="nav__list">
-          <a href="#">
-            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="PedalGuide_logo" style="height:110px;">
+  <!-- Small accessibility helpers without altering your main CSS -->
+  <style>
+    /* Visible focus for keyboard users */
+    :focus { outline: 3px solid #ffd54f; outline-offset: 2px; }
+    /* Skip link */
+    .skip-link {
+      position: absolute; left: -9999px; top: 0; background: #000; color:#fff;
+      padding:.5rem .75rem; border-radius:.375rem; z-index:1000;
+    }
+    .skip-link:focus { left: .5rem; top:.5rem; }
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+    /* High-contrast utility class you can toggle later */
+    .hc a, .hc p, .hc li, .hc h1, .hc h2, .hc h3, .hc h4 { color:#111 !important; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+    .nav__logo img { max-height:110px; }
+    .home__button { display:inline-flex; align-items:center; gap:.5rem; }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- ===== HEADER ===== -->
+  <header class="l-header" role="banner">
+    <nav class="nav bd-grid" aria-label="Primary">
+      <div class="nav__logo">
+        <a href="#home" aria-label="PedalGuide home">
+          <img src="{{ url_for('static', filename='img/logo.png') }}" alt="PedalGuide logo">
+        </a>
+      </div>
+
+      <button class="nav__toggle" id="nav-toggle" aria-controls="nav-menu" aria-expanded="false" aria-label="Open menu">
+        <i class='bx bx-menu' aria-hidden="true"></i>
+      </button>
+
+      <div class="nav__menu" id="nav-menu" role="navigation">
+        <button class="nav__close" id="nav-close" aria-label="Close menu"><i class='bx bx-x' aria-hidden="true"></i></button>
+        <ul class="nav__list">
+          <li class="nav__item"><a href="#home" class="nav__link active" data-scroll-nav="0">Home</a></li>
+          <li class="nav__item"><a href="#features" class="nav__link" data-scroll-nav="1">Features</a></li>
+          <li class="nav__item"><a href="#team" class="nav__link" data-scroll-nav="2">Our Team</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="l-main">
+    <!-- ===== HOME ===== -->
+    <section class="home" id="home" data-scroll-index="0" aria-labelledby="homeTitle">
+      <div class="home__container bd-grid">
+        <div class="home__img" aria-hidden="true">
+          <img src="{{ url_for('static', filename='img/img6.png') }}" alt="" data-speed="2" class="move">
+        </div>
+
+        <div class="home__data">
+          <h1 id="homeTitle" class="home__title">Your path,<br> made safer.</h1>
+          <p class="home__description">
+            An easy way to spot hazards and pick calmer streets.<br>
+            Built for <strong>all riders</strong> — families, beginners and seniors.
+            <br>Privacy by default, always.<br>Clik to Start your Journey.
+          </p>
+
+          <a href="/iteration1/epics" class="home__button" aria-label="Launch web app and get started">
+            Get Started <span aria-hidden="true"><i class='bx bx-right-arrow-alt'></i></span>
           </a>
-        </div>
 
-        <div class="nav__toggle" id="nav-toggle">
-          <i class='bx bx-menu'></i>
-        </div>
-
-        <div class="nav__menu" id="nav-menu">
-          <div class="nav__close" id="nav-close">
-            <i class='bx bx-x'></i>
-          </div>
-
-          <ul class="nav__list">
-            <li class="nav__item"><a href="#" class="nav__link active" data-scroll-nav="0">Home</a></li>
-            <li class="nav__item"><a href="#" class="nav__link" data-scroll-nav="1">Features</a></li>
-            <li class="nav__item"><a href="#" class="nav__link" data-scroll-nav="2">Our Team</a></li>
-          </ul>
-        </div>
-      </nav>
-    </header>
-
-    <main class="l-main">
-      <!--===== HOME =====-->
-      <section class="home" id="home" data-scroll-index="0">
-        <div class="home__container bd-grid">
-          <div class="home__img">
-            <img src="{{ url_for('static', filename='img/img6.png') }}" alt="" data-speed="2" class="move">
-          </div>
-
-          <div class="home__data">
-            <h1 class="home__title">Your path,<br> made safer.</h1>
-            <p class="home__description">An easy way to spot hazards and pick calmer streets.<br> Real crash data, simple filters, and privacy by default.</p>
-            <!-- if you have a Flask route for this page, prefer url_for('epic_selector') -->
-            <a href="/iteration2/epics" class="home__button">Get Started
-              <span style="float:right;font-size:1.2rem;margin-left:10px;"><i class='bx bx-right-arrow-alt'></i></span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!--===== Feature =====-->
-      <section class="feature" data-scroll-index="1">
-        <h2>Awesome <span style="color:#700BEF;"> Features</span></h2>
-
-        <div class="feature-container owl-carousel owl-theme">
-
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/hazards'">
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat1.png') }}" alt="feature1">
-            </div>
-            <div class="feature-text">
-              <h3>Crash History & Danger Zone Awareness</h3>
-              <p>Explore Melbourne's cycling crash data to see when and where accidents are most common. This helps riders identify danger zones and make safer choices about their routes.</p>
-            </div>
-          </article>
-
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/routes'">
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat2.png') }}" alt="feature2">
-            </div>
-            <div class="feature-text">
-              <h3>Safe Route & Infrastructure Planner</h3>
-              <p>Plan your rides using official bike lanes and designated cycling routes. By maximising safe infrastructure, you can reduce exposure to heavy traffic and risky intersections.</p>
-            </div>
-          </article>
-
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/amenities'">
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat3.png') }}" alt="feature3">
-            </div>
-            <div class="feature-text">
-              <h3>Bicycle Parking & Amenities Finder</h3>
-              <p>Find bike rails, drinking fountains, and resting spots across the city. This tool makes it easier to secure your bike and access essential facilities while commuting.</p>
-            </div>
-          </article>
-
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/quiz'">
-            <div class="img-box">
-              <img src="{{ url_for('static', filename='img/feat4.png') }}" alt="feature4">
-            </div>
-            <div class="feature-text">
-              <h3>Road Rules Education & Compliance Test</h3>
-              <p>Learn Melbourne's cycling rules and test your knowledge. Build confidence on the road, ride responsibly, and contribute to safer interactions with other road users.</p>
-            </div>
-          </article>
-
-        </div>
-      </section>
-
-      <!--===== Our Team =====-->
-      <section class="team" data-scroll-index="2">
-        <h2>Meet <br> Our <span style="color:#700BEF;"> Team</span></h2>
-        <div class="swiper mySwiper">
-          <div class="swiper-wrapper">
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer1.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Ao Shen</span>
-                <span class="card__name">Business Analyst & Project Manager</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer3.jpg') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Surya Harikrishnan</span>
-                <span class="card__name">Tech Lead & Cyber Security Specialist</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Chunyu Shi</span>
-                <span class="card__name">Data Specialist</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer4.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">William Babu Bonasi</span>
-                <span class="card__name">Data Specialist</span>
-              </div>
-            </div>
-
-          </div>
-          <!-- Add Pagination -->
-          <div class="swiper-pagination"></div>
-        </div>
-      </section>
-    </main>
-
-    <!--=====Footer=====-->
-    <section class="footer">
-      <div class="container">
-        <div class="wrapper">
-          <div class="footer-widget">
-            <a href="#">
-              <img src="{{ url_for('static', filename='img/logo b&w.png') }}" class="logo" style="width:auto;" />
-            </a>
-
-            <div>
-              <p><a href="/iteration2/epics" class="footbtn">Launch Web App
-                <span style="font-size:1.2rem;margin-left:10px;"><i class='bx bx-right-arrow-alt'></i></span></a></p>
-            </div>
-
-            <ul class="socials">
-              <li><a href="#"><i class='bx bxl-facebook'></i></a></li>
-              <li><a href="#"><i class='bx bxl-twitter'></i></a></li>
-              <li><a href="#"><i class='bx bxl-instagram'></i></a></li>
-              <li><a href="#"><i class='bx bxl-linkedin'></i></a></li>
-            </ul>
-          </div>
-
-          <div class="footer-widget">
-            <h6>Quick Link</h6>
-            <ul class="links">
-              <li><a data-scroll-goto="0" href="#">Home</a></li>
-              <li><a data-scroll-goto="1" href="#">Features</a></li>
-              <li><a data-scroll-goto="2" href="#">Our Team</a></li>
-            </ul>
-          </div>
-
-          <div class="footer-widget">
-            <h6>Help &amp; Support</h6>
-            <ul class="links">
-              <li><a href="#">FAQ</a></li>
-              <li><a href="#">terms &amp; conditions</a></li>
-            </ul>
-          </div>
-        </div>
-        <div class="copyright-wrapper">
-          <p>© 2025 PedalGuide</p>
+          <!-- Optional inclusive controls you can wire later -->
+          <div class="sr-only" aria-live="polite">Page loaded</div>
         </div>
       </div>
     </section>
 
-    <!--===== smtpjs =====-->
-    <script src="https://smtpjs.com/v3/smtp.js"></script>
+    <!-- ===== FEATURES ===== -->
+    <section class="feature" id="features" data-scroll-index="1" aria-labelledby="featuresTitle">
+      <h2 id="featuresTitle">Awesome <span style="color:#700BEF;">Features</span></h2>
 
-    <!--===== GSAP =====-->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.5.1/gsap.min.js"></script>
+      <div class="feature-container owl-carousel owl-theme" aria-label="Feature highlights">
+        <article class="feature-card" role="button" tabindex="0"
+          onclick="window.location.href='/iteration2/epics/hazards'"
+          onkeypress="if(event.key==='Enter'){window.location.href='/iteration2/epics/hazards'}"
+          aria-label="Open Crash History and Danger Zone Awareness">
+          <div class="img-box">
+            <img src="{{ url_for('static', filename='img/feat1.png') }}" alt="Crash map and alerts">
+          </div>
+          <div class="feature-text">
+            <h3>Crash History &amp; Danger Zone Awareness</h3>
+            <p>Explore cycling crash trends to identify risk areas by time and place, helping everyone choose safer routes.</p>
+          </div>
+        </article>
 
-    <!--===== MAIN JS =====-->
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+        <article class="feature-card" role="button" tabindex="0"
+          onclick="window.location.href='/iteration2/epics/routes'"
+          onkeypress="if(event.key==='Enter'){window.location.href='/iteration2/epics/routes'}"
+          aria-label="Open Safe Route and Infrastructure Planner">
+          <div class="img-box">
+            <img src="{{ url_for('static', filename='img/feat2.png') }}" alt="Bike lane route planner">
+          </div>
+          <div class="feature-text">
+            <h3>Safe Route &amp; Infrastructure Planner</h3>
+            <p>Plan with bike lanes and green streets to minimize traffic exposure and maximize calm, inclusive pathways.</p>
+          </div>
+        </article>
 
-    <!-- jQuery -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+        <article class="feature-card" role="button" tabindex="0"
+          onclick="window.location.href='/iteration2/epics/amenities'"
+          onkeypress="if(event.key==='Enter'){window.location.href='/iteration2/epics/amenities'}"
+          aria-label="Open Bicycle Parking and Amenities Finder">
+          <div class="img-box">
+            <img src="{{ url_for('static', filename='img/feat3.png') }}" alt="Amenities icons: water, parking, rest">
+          </div>
+          <div class="feature-text">
+            <h3>Bicycle Parking &amp; Amenities Finder</h3>
+            <p>Locate accessible parking, drinking water, showers, and rest spots that support riders of all abilities.</p>
+          </div>
+        </article>
 
-    <!-- Scrollit -->
-    <script src="{{ url_for('static', filename='js/scrollIt.min.js') }}"></script>
+        <article class="feature-card" role="button" tabindex="0"
+          onclick="window.location.href='/iteration2/epics/quiz'"
+          onkeypress="if(event.key==='Enter'){window.location.href='/iteration2/epics/quiz'}"
+          aria-label="Open Road Rules Education and Compliance Test">
+          <div class="img-box">
+            <img src="{{ url_for('static', filename='img/feat4.png') }}" alt="Education and quiz elements">
+          </div>
+          <div class="feature-text">
+            <h3>Road Rules Education &amp; Compliance Test</h3>
+            <p>Learn Melbourne’s cycling rules in clear, multilingual-friendly content and test your knowledge.</p>
+          </div>
+        </article>
+      </div>
+    </section>
 
-    <!-- Local JS file -->
-    <script src="{{ url_for('static', filename='js/owl.js') }}"></script>
+    <!-- ===== TEAM ===== -->
+    <section class="team" id="team" data-scroll-index="2" aria-labelledby="teamTitle">
+      <h2 id="teamTitle">Meet <br> Our <span style="color:#700BEF;">Diverse Team</span></h2>
+      <p style="text-align:center;max-width:720px;margin:0 auto 1rem;">
+        We’re students and professionals from different cultures, disciplines, and lived experiences — united for safer,
+        more inclusive cycling in Melbourne.
+      </p>
 
-    <!-- Owl Carousel JS file -->
-    <script src="{{ url_for('static', filename='js/owl.carousel.min.js') }}"></script>
+      <div class="swiper mySwiper" aria-label="Team carousel">
+        <div class="swiper-wrapper">
+          <div class="card swiper-slide">
+            <div class="card__image">
+              <img src="{{ url_for('static', filename='img/peer1.png') }}" alt="Ao Shen">
+            </div>
+            <div class="card__content">
+              <span class="card__title">Ao Shen</span>
+              <span class="card__name">Business Analyst &amp; Project Manager</span>
+            </div>
+          </div>
 
-    <!-- Swiper JS -->
-    <script src="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.js"></script>
+          <div class="card swiper-slide">
+            <div class="card__image">
+              <img src="{{ url_for('static', filename='img/peer3.jpg') }}" alt="Surya Harikrishnan">
+            </div>
+            <div class="card__content">
+              <span class="card__title">Surya Harikrishnan</span>
+              <span class="card__name">Tech Lead &amp; Cyber Security Specialist</span>
+            </div>
+          </div>
 
-    <!-- Initialize Swiper -->
-    <script src="{{ url_for('static', filename='js/swiper.js') }}"></script>
-  </body>
+          <div class="card swiper-slide">
+            <div class="card__image">
+              <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="Chunyu Shi">
+            </div>
+            <div class="card__content">
+              <span class="card__title">Chunyu Shi</span>
+              <span class="card__name">Data Specialist</span>
+            </div>
+          </div>
+
+          <div class="card swiper-slide">
+            <div class="card__image">
+              <img src="{{ url_for('static', filename='img/peer4.png') }}" alt="William Babu Bonasi">
+            </div>
+            <div class="card__content">
+              <span class="card__title">William Babu Bonasi</span>
+              <span class="card__name">Data Specialist</span>
+            </div>
+          </div>
+        </div>
+        <div class="swiper-pagination" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <section class="footer" role="contentinfo">
+    <div class="container">
+      <div class="wrapper">
+        <div class="footer-widget">
+          <a href="#home">
+            <img src="{{ url_for('static', filename='img/logo b&w.png') }}" class="logo" alt="PedalGuide logo black and white" />
+          </a>
+
+          <p>
+            <a href="/iteration1/epics" class="footbtn" aria-label="Launch the PedalGuide web app">
+              Launch Web App <span aria-hidden="true"><i class='bx bx-right-arrow-alt'></i></span>
+            </a>
+          </p>
+
+          <ul class="socials" aria-label="Social links">
+            <li><a href="#" aria-label="Facebook"><i class='bx bxl-facebook'></i></a></li>
+            <li><a href="#" aria-label="Twitter / X"><i class='bx bxl-twitter'></i></a></li>
+            <li><a href="#" aria-label="Instagram"><i class='bx bxl-instagram'></i></a></li>
+            <li><a href="#" aria-label="LinkedIn"><i class='bx bxl-linkedin'></i></a></li>
+            <li><a href="#" aria-label="YouTube"><i class='bx bxl-youtube'></i></a></li>
+            <li><a href="#" aria-label="GitHub"><i class='bx bxl-github'></i></a></li>
+          </ul>
+        </div>
+
+        <div class="footer-widget">
+          <h6>Quick Links</h6>
+          <ul class="links">
+            <li><a data-scroll-goto="0" href="#home">Home</a></li>
+            <li><a data-scroll-goto="1" href="#features">Features</a></li>
+            <li><a data-scroll-goto="2" href="#team">Our Team</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-widget">
+          <h6>Accessibility &amp; Inclusion</h6>
+          <ul class="links">
+            <li><a href="#">Accessibility Statement</a></li>
+            <li><a href="#">Report a Barrier</a></li>
+            <li><a href="#">Community Guidelines</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="copyright-wrapper">
+        <p>© 2025 PedalGuide — Built with real data for safer, more inclusive cycling.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCRIPTS ===== -->
+  <script src="https://smtpjs.com/v3/smtp.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.5.1/gsap.min.js"></script>
+
+  <!-- Your JS (order matters: jQuery → plugins → your files) -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script src="{{ url_for('static', filename='js/scrollIt.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/owl.carousel.min.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.js"></script>
+
+  <!-- Local initializers -->
+  <script src="{{ url_for('static', filename='js/owl.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/swiper.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+  <!-- Small helper to toggle aria-expanded on the menu button -->
+  <script>
+    (function () {
+      const btn = document.getElementById('nav-toggle');
+      const menu = document.getElementById('nav-menu');
+      const closeBtn = document.getElementById('nav-close');
+      if (!btn || !menu) return;
+
+      const open = () => { menu.classList.add('open'); btn.setAttribute('aria-expanded','true'); };
+      const close = () => { menu.classList.remove('open'); btn.setAttribute('aria-expanded','false'); };
+
+      btn.addEventListener('click', open);
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      menu.addEventListener('click', e => { if (e.target.matches('.nav__link')) close(); });
+    })();
+  </script>
+</body>
 </html>
+
