@@ -144,6 +144,10 @@ def index2():
 # def index3():
 #     return render_template("index3.html")
 
+@app.get("/epic6")
+def epic6():
+     return render_template("epic6.html")
+
 @app.get("/iteration1/epics")
 def select1():
     return render_template("epic_selector1.html")
@@ -1320,6 +1324,168 @@ def api_quiz():
     return jsonify({"count": len(items), "items": items})
 
 
+# ========================================
+# Epic 6.0: Cycling Safety Score API
+# ========================================
+
+@app.get("/api/v6/safety-scores")
+def api_safety_scores():
+    """
+    Get safety scores for all routes
+    Query parameters:
+      limit (int, optional) - Limit number of records returned, default 100
+      min_score (float, optional) - Minimum safety score
+      max_score (float, optional) - Maximum safety score
+      safety_level (string, optional) - Safety level filter
+    """
+    try:
+        q = request.args
+        limit = min(int(q.get("limit", 100)), 1000)
+        min_score = float(q.get("min_score", 0))
+        max_score = float(q.get("max_score", 10))
+        safety_level = q.get("safety_level", "")
+        
+        where_conditions = ["final_safety_score BETWEEN :min_score AND :max_score"]
+        params = {
+            "min_score": min_score,
+            "max_score": max_score,
+            "limit": limit
+        }
+        
+        if safety_level:
+            where_conditions.append("""
+                CASE 
+                    WHEN final_safety_score >= 8 THEN 'High Safety'
+                    WHEN final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END = :safety_level
+            """)
+            params["safety_level"] = safety_level
+        
+        sql = text(f"""
+            SELECT 
+                route_id,
+                route_name,
+                length_km,
+                route_type,
+                base_score,
+                normalized_score,
+                type_multiplier,
+                length_multiplier,
+                final_safety_score,
+                CASE 
+                    WHEN final_safety_score >= 8 THEN 'High Safety'
+                    WHEN final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END as safety_level,
+                CASE 
+                    WHEN final_safety_score >= 8 THEN '#2ECC71'
+                    WHEN final_safety_score >= 6 THEN '#F39C12'
+                    WHEN final_safety_score >= 4 THEN '#E74C3C'
+                    ELSE '#8B0000'
+                END as safety_color
+            FROM simple_route_safety_v2
+            WHERE {' AND '.join(where_conditions)}
+            ORDER BY final_safety_score DESC
+            LIMIT :limit
+        """)
+        
+        with engine.begin() as conn:
+            rows = conn.execute(sql, params).mappings().all()
+        
+        return jsonify({
+            "success": True,
+            "data": [dict(row) for row in rows],
+            "count": len(rows)
+        })
+        
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v6/safety-breakdown/<int:route_id>")
+def api_safety_breakdown(route_id):
+    """
+    Get safety score breakdown for a specific route
+    """
+    try:
+        sql = text("""
+            SELECT 
+                route_id,
+                route_name,
+                length_km,
+                route_type,
+                base_score,
+                normalized_score,
+                type_multiplier,
+                length_multiplier,
+                final_safety_score,
+                -- Factor contributions
+                (base_score / final_safety_score) * 100 as base_contribution,
+                ((type_multiplier - 1) * 100) as type_contribution,
+                ((length_multiplier - 1) * 100) as length_contribution,
+                -- Safety level
+                CASE 
+                    WHEN final_safety_score >= 8 THEN 'High Safety'
+                    WHEN final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END as safety_level,
+                -- Color coding
+                CASE 
+                    WHEN final_safety_score >= 8 THEN '#2ECC71'
+                    WHEN final_safety_score >= 6 THEN '#F39C12'
+                    WHEN final_safety_score >= 4 THEN '#E74C3C'
+                    ELSE '#8B0000'
+                END as safety_color
+            FROM simple_route_safety_v2
+            WHERE route_id = :route_id
+        """)
+        
+        with engine.begin() as conn:
+            row = conn.execute(sql, {"route_id": route_id}).mappings().first()
+            
+        if not row:
+            return jsonify({"error": "Route not found"}), 404
+            
+        return jsonify({
+            "success": True,
+            "data": dict(row)
+        })
+        
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v6/safety-statistics")
+def api_safety_statistics():
+    """
+    Get safety score statistics
+    """
+    try:
+        sql = text("""
+            SELECT 
+                COUNT(*) as total_routes,
+                AVG(final_safety_score) as avg_safety_score,
+                MIN(final_safety_score) as min_safety_score,
+                MAX(final_safety_score) as max_safety_score,
+                COUNT(*) FILTER (WHERE final_safety_score >= 8) as high_safety_count,
+                COUNT(*) FILTER (WHERE final_safety_score >= 6 AND final_safety_score < 8) as medium_safety_count,
+                COUNT(*) FILTER (WHERE final_safety_score >= 4 AND final_safety_score < 6) as low_safety_count,
+                COUNT(*) FILTER (WHERE final_safety_score < 4) as very_low_safety_count
+            FROM simple_route_safety_v2
+        """)
+        
+        with engine.begin() as conn:
+            row = conn.execute(sql).mappings().first()
+            
+        return jsonify({
+            "success": True,
+            "data": dict(row)
+        })
+        
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
 
 
 # ---------------------------------------------------------------------
