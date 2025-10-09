@@ -270,14 +270,24 @@
                 <h3>🔧 Layer Controls</h3>
                 <div class="layer-controls">
                     <div class="layer-item">
-                        <input type="checkbox" id="streetLightsLayer" checked>
-                        <label for="streetLightsLayer">Street Lights (Individual)</label>
-                        <div class="layer-legend" style="background: #FFD700;"></div>
+                        <input type="checkbox" id="largeClustersLayer">
+                        <label for="largeClustersLayer">Large Clusters (500m)</label>
+                        <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
                     </div>
                     <div class="layer-item">
-                        <input type="checkbox" id="clusteredLightsLayer">
-                        <label for="clusteredLightsLayer">Street Lights (Clustered by Type)</label>
+                        <input type="checkbox" id="mediumClustersLayer">
+                        <label for="mediumClustersLayer">Medium Clusters (200m)</label>
                         <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="smallClustersLayer">
+                        <label for="smallClustersLayer">Small Clusters (100m)</label>
+                        <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="streetLightsLayer">
+                        <label for="streetLightsLayer">Individual Street Lights</label>
+                        <div class="layer-legend" style="background: #FFD700;"></div>
                     </div>
                     <div class="layer-item">
                         <input type="checkbox" id="heatmapLayer">
@@ -386,13 +396,31 @@
             }
         });
         
-        // Add clustered lights checkbox event listener
-        const clusteredLightsCheckbox = document.getElementById('clusteredLightsLayer');
-        clusteredLightsCheckbox.addEventListener('change', function() {
+        // Add multiple cluster checkbox event listeners
+        const largeClustersCheckbox = document.getElementById('largeClustersLayer');
+        largeClustersCheckbox.addEventListener('change', function() {
             if (this.checked) {
-                loadClusteredLights();
+                loadLargeClusters();
             } else {
-                removeClusteredLightsLayer();
+                removeLargeClustersLayer();
+            }
+        });
+        
+        const mediumClustersCheckbox = document.getElementById('mediumClustersLayer');
+        mediumClustersCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                loadMediumClusters();
+            } else {
+                removeMediumClustersLayer();
+            }
+        });
+        
+        const smallClustersCheckbox = document.getElementById('smallClustersLayer');
+        smallClustersCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                loadSmallClusters();
+            } else {
+                removeSmallClustersLayer();
             }
         });
         
@@ -411,8 +439,14 @@
             if (streetLightsCheckbox.checked) {
                 loadStreetLights();
             }
-            if (clusteredLightsCheckbox.checked) {
-                loadClusteredLights();
+            if (largeClustersCheckbox.checked) {
+                loadLargeClusters();
+            }
+            if (mediumClustersCheckbox.checked) {
+                loadMediumClusters();
+            }
+            if (smallClustersCheckbox.checked) {
+                loadSmallClusters();
             }
             if (heatmapCheckbox.checked) {
                 loadHeatmapData();
@@ -442,14 +476,23 @@
                 });
             }
             
-            // Add clustered lights source
-            if (!map.getSource('clustered-lights')) {
-                map.addSource('clustered-lights', {
+            // Add multiple cluster sources for different sizes
+            if (!map.getSource('large-clusters')) {
+                map.addSource('large-clusters', {
                     type: 'geojson',
-                    data: {
-                        type: 'FeatureCollection',
-                        features: []
-                    }
+                    data: { type: 'FeatureCollection', features: [] }
+                });
+            }
+            if (!map.getSource('medium-clusters')) {
+                map.addSource('medium-clusters', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features: [] }
+                });
+            }
+            if (!map.getSource('small-clusters')) {
+                map.addSource('small-clusters', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features: [] }
                 });
             }
         }
@@ -567,7 +610,7 @@
             }
         }
         
-        function loadClusteredLights() {
+        function loadClusteredLights(radius, sourceName, layerName) {
             showLoading();
             
             const bounds = map.getBounds();
@@ -576,7 +619,7 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                cluster_radius: 200  // 200m cluster radius for cleaner display
+                cluster_radius: radius
             });
             
             fetch(`/api/v5/street-lights-clustered?${params}`)
@@ -610,8 +653,8 @@
                         features: features
                     };
                     
-                    map.getSource('clustered-lights').setData(geojson);
-                    addClusteredLightsLayer();
+                    map.getSource(sourceName).setData(geojson);
+                    addClusteredLightsLayer(sourceName, layerName, radius);
                     hideLoading();
                 })
                 .catch(error => {
@@ -620,26 +663,42 @@
                 });
         }
         
-        function addClusteredLightsLayer() {
-            if (map.getLayer('clustered-lights-layer')) {
+        function loadLargeClusters() {
+            loadClusteredLights(500, 'large-clusters', 'large-clusters-layer');
+        }
+        
+        function loadMediumClusters() {
+            loadClusteredLights(200, 'medium-clusters', 'medium-clusters-layer');
+        }
+        
+        function loadSmallClusters() {
+            loadClusteredLights(100, 'small-clusters', 'small-clusters-layer');
+        }
+        
+        function addClusteredLightsLayer(sourceName, layerName, radius) {
+            if (map.getLayer(layerName)) {
                 return;
             }
             
+            // Calculate size based on cluster radius
+            const baseSize = radius === 500 ? 20 : radius === 200 ? 15 : 10;
+            const maxSize = radius === 500 ? 50 : radius === 200 ? 35 : 25;
+            
             // Add clustered lights layer
             map.addLayer({
-                id: 'clustered-lights-layer',
+                id: layerName,
                 type: 'circle',
-                source: 'clustered-lights',
+                source: sourceName,
                 paint: {
                     'circle-radius': [
                         'interpolate',
                         ['linear'],
                         ['get', 'light_count'],
-                        10, 12,
-                        50, 18,
-                        100, 25,
-                        500, 35,
-                        1000, 45
+                        10, baseSize,
+                        50, baseSize + 5,
+                        100, baseSize + 10,
+                        500, baseSize + 15,
+                        1000, maxSize
                     ],
                     'circle-color': ['get', 'color'],
                     'circle-stroke-width': 2,
@@ -650,9 +709,9 @@
             
             // Add text labels for cluster counts
             map.addLayer({
-                id: 'clustered-lights-labels',
+                id: layerName + '-labels',
                 type: 'symbol',
-                source: 'clustered-lights',
+                source: sourceName,
                 layout: {
                     'text-field': ['get', 'light_count'],
                     'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
@@ -660,11 +719,11 @@
                         'interpolate',
                         ['linear'],
                         ['get', 'light_count'],
-                        10, 11,
-                        50, 13,
-                        100, 15,
-                        500, 17,
-                        1000, 19
+                        10, 10,
+                        50, 12,
+                        100, 14,
+                        500, 16,
+                        1000, 18
                     ],
                     'text-offset': [0, 0],
                     'text-anchor': 'center'
@@ -677,7 +736,7 @@
             });
             
             // Add click event for cluster info
-            map.on('click', 'clustered-lights-layer', function(e) {
+            map.on('click', layerName, function(e) {
                 const feature = e.features[0];
                 const props = feature.properties;
                 
@@ -685,7 +744,7 @@
                     .setLngLat(e.lngLat)
                     .setHTML(`
                         <div style="padding: 10px;">
-                            <h4>${props.icon} ${props.dominant_type} Light Cluster</h4>
+                            <h4>${props.icon} ${props.dominant_type} Light Cluster (${radius}m)</h4>
                             <p><strong>Light Count:</strong> ${props.light_count}</p>
                             <p><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
                             <p><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
@@ -696,22 +755,34 @@
             });
             
             // Change cursor on hover
-            map.on('mouseenter', 'clustered-lights-layer', function() {
+            map.on('mouseenter', layerName, function() {
                 map.getCanvas().style.cursor = 'pointer';
             });
             
-            map.on('mouseleave', 'clustered-lights-layer', function() {
+            map.on('mouseleave', layerName, function() {
                 map.getCanvas().style.cursor = '';
             });
         }
         
-        function removeClusteredLightsLayer() {
-            if (map.getLayer('clustered-lights-labels')) {
-                map.removeLayer('clustered-lights-labels');
+        function removeClusteredLightsLayer(layerName) {
+            if (map.getLayer(layerName + '-labels')) {
+                map.removeLayer(layerName + '-labels');
             }
-            if (map.getLayer('clustered-lights-layer')) {
-                map.removeLayer('clustered-lights-layer');
+            if (map.getLayer(layerName)) {
+                map.removeLayer(layerName);
             }
+        }
+        
+        function removeLargeClustersLayer() {
+            removeClusteredLightsLayer('large-clusters-layer');
+        }
+        
+        function removeMediumClustersLayer() {
+            removeClusteredLightsLayer('medium-clusters-layer');
+        }
+        
+        function removeSmallClustersLayer() {
+            removeClusteredLightsLayer('small-clusters-layer');
         }
         
         function loadHeatmapData() {
