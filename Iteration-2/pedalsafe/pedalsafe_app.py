@@ -1499,7 +1499,7 @@ def api_lighting_density():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    grid_size = float(q.get("grid_size", 200))  # 200m grid - 更精细的网格
+    grid_size = float(q.get("grid_size", 300))  # 300m grid - 平衡精细度和性能
 
     sql = text(f"""
         WITH grid AS (
