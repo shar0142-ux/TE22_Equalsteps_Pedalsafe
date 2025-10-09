@@ -170,6 +170,16 @@ def index2():
 # def index3():
 #     return render_template("index3.html")
 
+@app.get("/epic5")
+def epic5():
+    """Render Epic 5 page (Night & Visibility Safety)."""
+    initial_view = dict(DEFAULT_CENTER)
+    return render_template(
+        "epic5.html",
+        mapbox_token=MAPBOX_TOKEN or "",
+        initial_view=initial_view,
+    )
+
 @app.get("/epic6")
 def epic6():
      return render_template("epic6.html")
@@ -1456,6 +1466,175 @@ def api_street_lights():
         
     except Exception as e:
         app.logger.exception("Epic5 street lights query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v5/lighting-density")
+def api_lighting_density():
+    """
+    生成照明密度热力图数据
+    Query params:
+      south, west, north, east (required) - bounding box
+      grid_size (optional, default 100) - 网格大小（米）
+    """
+    q = request.args
+    try:
+        south = float(q.get("south"))
+        west = float(q.get("west"))
+        north = float(q.get("north"))
+        east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    grid_size = float(q.get("grid_size", 100))  # 100米网格
+
+    sql = text(f"""
+        WITH grid AS (
+            SELECT 
+                ST_MakeEnvelope(
+                    :west + (i * :grid_size / 111320.0),  -- 转换为度
+                    :south + (j * :grid_size / 111320.0),
+                    :west + ((i + 1) * :grid_size / 111320.0),
+                    :south + ((j + 1) * :grid_size / 111320.0),
+                    4326
+                ) as geom,
+                i, j
+            FROM generate_series(0, CEIL((:east - :west) * 111320.0 / :grid_size)::int) as i,
+                 generate_series(0, CEIL((:north - :south) * 111320.0 / :grid_size)::int) as j
+        ),
+        lighting_counts AS (
+            SELECT 
+                g.i, g.j, g.geom,
+                COUNT(sl.id) as light_count,
+                AVG(COALESCE(sl.condition_rating, 3)) as avg_condition,
+                AVG(COALESCE(sl.wattage, 100)) as avg_wattage
+            FROM grid g
+            LEFT JOIN {STREET_LIGHTS_TABLE} sl ON ST_Within(sl.geom, g.geom)
+            GROUP BY g.i, g.j, g.geom
+        )
+        SELECT 
+            i, j,
+            ST_AsGeoJSON(geom) as geometry,
+            light_count,
+            avg_condition,
+            avg_wattage,
+            -- 计算密度分数 (0-100)
+            LEAST(100, (light_count * 10 + COALESCE(avg_condition, 0) * 5 + COALESCE(avg_wattage, 0) / 10)) as density_score
+        FROM lighting_counts
+        WHERE light_count > 0 OR (i % 5 = 0 AND j % 5 = 0)  -- 减少数据量
+        ORDER BY i, j
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {
+                "south": south, "west": west, "north": north, "east": east, "grid_size": grid_size
+            }).mappings().all()
+
+        features = []
+        for r in rows:
+            features.append({
+                "type": "Feature",
+                "geometry": json.loads(r["geometry"]),
+                "properties": {
+                    "grid_i": r["i"],
+                    "grid_j": r["j"],
+                    "light_count": r["light_count"],
+                    "avg_condition": float(r["avg_condition"]) if r["avg_condition"] else 0,
+                    "avg_wattage": float(r["avg_wattage"]) if r["avg_wattage"] else 0,
+                    "density_score": float(r["density_score"])
+                }
+            })
+
+        return jsonify({
+            "type": "FeatureCollection",
+            "features": features,
+            "grid_size_m": grid_size
+        })
+        
+    except Exception as e:
+        app.logger.exception("Epic5 lighting density query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v5/route-lighting-score")
+def api_route_lighting_score():
+    """
+    计算路线的照明评分
+    Query params:
+      route_geometry (required) - GeoJSON LineString
+    """
+    route_geometry = request.args.get("route_geometry", "").strip()
+    if not route_geometry:
+        return jsonify({"error": "route_geometry parameter is required"}), 400
+
+    try:
+        route_data = json.loads(route_geometry)
+        if route_data.get("type") != "LineString":
+            return jsonify({"error": "route_geometry must be a GeoJSON LineString"}), 400
+    except json.JSONDecodeError:
+        return jsonify({"error": "Invalid JSON in route_geometry"}), 400
+
+    sql = text(f"""
+        WITH route_geom AS (
+            SELECT ST_SetSRID(ST_GeomFromGeoJSON(:route), 4326) as geom
+        ),
+        nearby_lights AS (
+            SELECT 
+                sl.id,
+                sl.light_type,
+                sl.wattage,
+                sl.condition_rating,
+                ST_Distance(sl.geom::geography, r.geom::geography) as distance_m
+            FROM {STREET_LIGHTS_TABLE} sl, route_geom r
+            WHERE ST_DWithin(sl.geom::geography, r.geom::geography, 100)  -- 100米范围内
+        ),
+        lighting_analysis AS (
+            SELECT 
+                COUNT(*) as total_lights,
+                AVG(COALESCE(condition_rating, 3)) as avg_condition,
+                AVG(COALESCE(wattage, 100)) as avg_wattage,
+                AVG(distance_m) as avg_distance,
+                COUNT(*) FILTER (WHERE distance_m <= 50) as close_lights,
+                COUNT(*) FILTER (WHERE distance_m <= 25) as very_close_lights
+            FROM nearby_lights
+        )
+        SELECT 
+            total_lights,
+            avg_condition,
+            avg_wattage,
+            avg_distance,
+            close_lights,
+            very_close_lights,
+            -- 计算照明评分 (0-100)
+            LEAST(100, 
+                (total_lights * 5) + 
+                (COALESCE(avg_condition, 0) * 10) + 
+                (COALESCE(avg_wattage, 0) / 20) + 
+                (close_lights * 3) + 
+                (very_close_lights * 5) - 
+                (COALESCE(avg_distance, 100) / 2)
+            ) as lighting_score
+        FROM lighting_analysis
+    """)
+
+    try:
+        with engine.begin() as conn:
+            row = conn.execute(sql, {"route": route_geometry}).mappings().first()
+
+        if not row:
+            return jsonify({"error": "Could not analyze route lighting"}), 500
+
+        return jsonify({
+            "lighting_score": float(row["lighting_score"]),
+            "total_lights": row["total_lights"],
+            "avg_condition": float(row["avg_condition"]) if row["avg_condition"] else 0,
+            "avg_wattage": float(row["avg_wattage"]) if row["avg_wattage"] else 0,
+            "avg_distance": float(row["avg_distance"]) if row["avg_distance"] else 0,
+            "close_lights": row["close_lights"],
+            "very_close_lights": row["very_close_lights"]
+        })
+        
+    except Exception as e:
+        app.logger.exception("Epic5 route lighting score query failed")
         return jsonify({"error": f"Database error: {str(e)}"}), 500
 
 # ========================================
