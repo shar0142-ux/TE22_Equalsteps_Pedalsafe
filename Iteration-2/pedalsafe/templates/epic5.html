@@ -487,12 +487,19 @@
                 paint: {
                     'circle-radius': {
                         'base': 1.75,
-                        'stops': [[12, 2], [22, 180]]
+                        'stops': [[12, 3], [22, 8]]
                     },
-                    'circle-color': ['get', 'color'],
+                    'circle-color': [
+                        'case',
+                        ['==', ['get', 'light_type'], 'LED'], '#FFD700',
+                        ['==', ['get', 'light_type'], 'Sodium'], '#FFA500', 
+                        ['==', ['get', 'light_type'], 'Halogen'], '#FFFF00',
+                        ['==', ['get', 'light_type'], 'Fluorescent'], '#87CEEB',
+                        '#FFD700'  // 默认黄色
+                    ],
                     'circle-stroke-width': 1,
                     'circle-stroke-color': '#ffffff',
-                    'circle-opacity': 0.8
+                    'circle-opacity': 0.9
                 }
             });
             
@@ -581,7 +588,7 @@
                         75, '#ffd700',     // 金色 - 良好照明
                         100, '#ffffff'     // 白色 - 优秀照明
                     ],
-                    'fill-opacity': 0.7
+                    'fill-opacity': 0.8
                 }
             });
             
