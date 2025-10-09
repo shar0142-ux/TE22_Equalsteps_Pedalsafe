@@ -1605,14 +1605,15 @@ def api_street_lights_clustered():
         elif light_type_filter.lower() == "fluorescent":
             type_filter_sql = "AND label > 0 AND label <= 15"
 
+    # Use grid-based clustering instead of ST_ClusterDBSCAN for compatibility
+    grid_size = cluster_radius / 111320.0  # Convert meters to degrees (approximate)
+    
     sql = text(f"""
-        WITH clustered_lights AS (
+        WITH grid_clusters AS (
             SELECT
-                ST_ClusterDBSCAN(
-                    ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography,
-                    :cluster_radius,
-                    3  -- minimum points per cluster
-                ) OVER() as cluster_id,
+                -- Create grid-based clusters
+                FLOOR(latitude / :grid_size) as lat_grid,
+                FLOOR(longitude / :grid_size) as lon_grid,
                 ext_id,
                 latitude,
                 longitude,
@@ -1641,7 +1642,8 @@ def api_street_lights_clustered():
         ),
         cluster_stats AS (
             SELECT
-                cluster_id,
+                lat_grid,
+                lon_grid,
                 COUNT(*) as light_count,
                 AVG(latitude) as avg_lat,
                 AVG(longitude) as avg_lon,
@@ -1651,12 +1653,12 @@ def api_street_lights_clustered():
                 MODE() WITHIN GROUP (ORDER BY light_type) as dominant_type,
                 -- Calculate cluster score
                 (COUNT(*) * 2 + AVG(label) * 0.1) as cluster_score
-            FROM clustered_lights
-            WHERE cluster_id IS NOT NULL
-            GROUP BY cluster_id
+            FROM grid_clusters
+            GROUP BY lat_grid, lon_grid
+            HAVING COUNT(*) >= 3  -- minimum points per cluster
         )
         SELECT
-            cluster_id,
+            (lat_grid * 1000 + lon_grid) as cluster_id,  -- Create unique cluster ID
             light_count,
             avg_lat,
             avg_lon,
@@ -1688,7 +1690,7 @@ def api_street_lights_clustered():
         with engine.begin() as conn:
             rows = conn.execute(sql, {
                 "south": south, "west": west, "north": north, "east": east, 
-                "cluster_radius": cluster_radius
+                "grid_size": grid_size
             }).mappings().all()
 
         clusters = []
