@@ -1331,7 +1331,7 @@ def api_quiz():
 @app.get("/api/v6/safety-scores")
 def api_safety_scores():
     """
-    Get safety scores for all routes with real geometry
+    Get safety scores for all routes
     Query parameters:
       limit (int, optional) - Limit number of records returned, default 100
       min_score (float, optional) - Minimum safety score
@@ -1363,7 +1363,6 @@ def api_safety_scores():
             """)
             params["safety_level"] = safety_level
         
-        # First get safety scores
         sql = text(f"""
             SELECT 
                 route_id,
@@ -1427,7 +1426,7 @@ def api_safety_scores():
                     route_data["geometry"] = '{"type":"Point","coordinates":[144.9631,-37.8136]}'
                 
                 result_data.append(route_data)
-        
+            
         return jsonify({
             "success": True,
             "data": result_data,
@@ -1485,6 +1484,73 @@ def api_safety_breakdown(route_id):
         return jsonify({
             "success": True,
             "data": dict(row)
+        })
+        
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v6/route-geometries")
+def api_route_geometries():
+    """
+    Get full route geometries for specific route IDs
+    """
+    try:
+        route_ids = request.args.get('route_ids', '')
+        if not route_ids:
+            return jsonify({"error": "route_ids parameter is required"}), 400
+            
+        # Parse route IDs (comma-separated)
+        route_id_list = [int(rid.strip()) for rid in route_ids.split(',') if rid.strip().isdigit()]
+        if not route_id_list:
+            return jsonify({"error": "No valid route IDs provided"}), 400
+            
+        # Create placeholders for the IN clause
+        placeholders = ','.join([':param' + str(i) for i in range(len(route_id_list))])
+        
+        sql = text(f"""
+            SELECT 
+                r.route_id,
+                r.route_name,
+                r.route_type,
+                r.length_km,
+                ST_AsGeoJSON(r.geom) as geometry,
+                s.final_safety_score,
+                CASE 
+                    WHEN s.final_safety_score >= 8 THEN 'High Safety'
+                    WHEN s.final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN s.final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END as safety_level,
+                CASE 
+                    WHEN s.final_safety_score >= 8 THEN '#28a745'
+                    WHEN s.final_safety_score >= 6 THEN '#ffc107'
+                    WHEN s.final_safety_score >= 4 THEN '#fd7e14'
+                    ELSE '#dc3545'
+                END as safety_color
+            FROM bicycle_routes r
+            LEFT JOIN simple_route_safety_v2 s ON r.route_id = s.route_id
+            WHERE r.route_id IN ({placeholders})
+        """)
+        
+        # Create parameter dictionary
+        params = {'param' + str(i): route_id_list[i] for i in range(len(route_id_list))}
+        
+        with engine.begin() as conn:
+            rows = conn.execute(sql, params).mappings().all()
+            
+        # Convert to list of dictionaries and handle Decimal types
+        routes = []
+        for row in rows:
+            route_dict = dict(row)
+            # Convert Decimal to float for JSON serialization
+            for key, value in route_dict.items():
+                if hasattr(value, '__class__') and 'Decimal' in str(value.__class__):
+                    route_dict[key] = float(value)
+            routes.append(route_dict)
+            
+        return jsonify({
+            "success": True,
+            "data": routes
         })
         
     except Exception as e:
