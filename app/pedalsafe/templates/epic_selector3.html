@@ -184,6 +184,18 @@
   --a2: #10b981;
 }
 
+/* NEW: matching colors for Epic 5 & Epic 6 */
+.card.cyan{
+  --cap: radial-gradient(120% 140% at 50% 0%, #06b6d4 0%, #3b82f6 70%);
+  --a1:#06b6d4; 
+  --a2:#3b82f6;
+}
+.card.rose{
+  --cap: radial-gradient(120% 140% at 50% 0%, #f43f5e 0%, #fb7185 70%);
+  --a1:#f43f5e; 
+  --a2:#fb7185;
+}
+
 /* Subtle shimmer ring on hover */
 .card::after{
   content:""; position:absolute; inset:0; border-radius: var(--radius);
@@ -239,14 +251,14 @@
 <body>
 
   <!-- Return to Home Page Button -->
-  <a href="/iteration2" class="home-btn" aria-label="Return to Home Page">
+  <a href="/iteration3" class="home-btn" aria-label="Return to Home Page">
     Return to Home Page
   </a>
 
   <section class="features" aria-labelledby="ps-features">
     <header class="header">
       <h1 id="ps-features">Your path, made safer.</h1>
-      <p class="lead">Two simple tools to help you spot hazards and choose calmer streets - powered by real crash data.</p>
+      <p class="lead">Six simple tools to help you spot hazards, choose calmer streets, explore amenities, improve road awareness, analyze street lighting and compare overall safety scores - powered by real crash data.</p>
     </header>
 
     <div class="cards">
@@ -255,7 +267,7 @@
     <div class="num">1</div>
     <h3>Crash Hotspots</h3>
     <p>See recent incident clusters and risky intersections. Filter by time of day before you ride.</p>
-    <a class="btn" href="/iteration2/hazards" aria-label="Open Crash Hotspots">Explore Hazards</a>
+    <a class="btn" href="/iteration3/hazards" aria-label="Open Crash Hotspots">Explore Hazards</a>
   </article>
 
   <!-- Card 2 -->
@@ -263,7 +275,7 @@
     <div class="num">2</div>
     <h3>Safer Routes</h3>
     <p>Get calmer route suggestions prioritising bike lanes and shared paths.View cycling infrastructure nearby.</p>
-    <a class="btn" href="/iteration2/routes" aria-label="Open Safer Routes">Find a Safer Route</a>
+    <a class="btn" href="/iteration3/routes" aria-label="Open Safer Routes">Find a Safer Route</a>
   </article>
 
   <!-- Card 3 -->
@@ -271,7 +283,7 @@
     <div class="num">3</div>
     <h3>Amenity Explorer</h3>
     <p>View amenity nearby. Discover bicycle rails, fountains, and resting areas.</p>
-    <a class="btn" href="/iteration2/amenity" aria-label="Open Infrastructure Explorer">View Amenity</a>
+    <a class="btn" href="/iteration3/amenity" aria-label="Open Infrastructure Explorer">View Amenity</a>
   </article>
 
   <!-- Card 4 -->
@@ -279,8 +291,25 @@
     <div class="num">4</div>
     <h3>Cycling Rules Quiz</h3>
     <p>Test your knowledge of Victorian cycling rules. Track progress and improve your road safety awareness.</p>
-    <a class="btn" href="/iteration2/quiz" aria-label="Open Cycling Quiz">Start Quiz</a>
+    <a class="btn" href="/iteration3/quiz" aria-label="Open Cycling Quiz">Start Quiz</a>
   </article>
+
+    <!-- Card 5 -->
+  <article class="card cyan" tabindex="0" aria-label="Epic 5 feature card">
+    <div class="num">5</div>
+    <h3>Street Light Analyzer</h3>
+    <p>Visualise night lighting as a heatmap along the routes to spot dark gaps. Compare routes with a Lighting Score to pick safer night options.</p>
+    <a class="btn" href="/iteration3/epic5" aria-label="Open Analyzer">Open Analyzer</a>
+  </article>
+
+  <!-- Card 6 -->
+  <article class="card rose" tabindex="0" aria-label="Epic 6 feature card">
+    <div class="num">6</div>
+    <h3>Safety Score Monitor</h3>
+    <p>See a 1–10 cycling safety score by suburb, combining crashes, facilities and lighting. Tap for factor breakdowns.</p>
+    <a class="btn" href="/iteration3/epic6" aria-label="Open Scores">View Scores</a>
+  </article>
+
 </div>
 
   </section>
