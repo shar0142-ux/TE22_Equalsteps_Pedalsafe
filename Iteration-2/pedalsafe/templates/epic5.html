@@ -271,7 +271,7 @@
                 <div class="layer-controls">
                     <div class="layer-item">
                         <input type="checkbox" id="streetLightsLayer" checked>
-                        <label for="streetLightsLayer">Street Lights</label>
+                        <label for="streetLightsLayer">Street Lights (Sample)</label>
                         <div class="layer-legend" style="background: #FFD700;"></div>
                     </div>
                     <div class="layer-item">
@@ -279,6 +279,13 @@
                         <label for="heatmapLayer">Lighting Density Heatmap</label>
                         <div class="layer-legend" style="background: linear-gradient(to right, #1a1a1a, #ffff00);"></div>
                     </div>
+                </div>
+                
+                <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
+                    <strong>数据说明：</strong><br>
+                    • 街灯数据已采样显示（每10个取1个）<br>
+                    • 热力图网格：500m × 500m<br>
+                    • 只显示亮度 > 5 的街灯
                 </div>
                 
                 <div class="heatmap-legend" id="heatmapLegend" style="display: none;">

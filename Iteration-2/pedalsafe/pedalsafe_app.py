@@ -1414,7 +1414,7 @@ def api_street_lights():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    limit = min(int(q.get("limit", 1000)), 5000)
+    limit = min(int(q.get("limit", 500)), 2000)  # 减少默认限制
 
     sql = text(f"""
         SELECT 
@@ -1431,7 +1431,9 @@ def api_street_lights():
           AND longitude BETWEEN :west AND :east
           AND latitude IS NOT NULL 
           AND longitude IS NOT NULL
-        ORDER BY ext_id ASC
+          AND label > 5  -- 只显示亮度较高的街灯
+          AND ext_id % 10 = 0  -- 每10个取1个，减少数据量
+        ORDER BY label DESC, ext_id ASC
         LIMIT :limit
     """)
 
@@ -1497,7 +1499,7 @@ def api_lighting_density():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    grid_size = float(q.get("grid_size", 100))  # 100m grid
+    grid_size = float(q.get("grid_size", 500))  # 500m grid - 更大的网格
 
     sql = text(f"""
         WITH grid AS (
@@ -1535,7 +1537,7 @@ def api_lighting_density():
                 ELSE LEAST(100, (light_count * 15 + COALESCE(avg_label, 0) * 3))
             END as density_score
         FROM lighting_counts
-        WHERE light_count > 0 OR (i % 5 = 0 AND j % 5 = 0)  -- reduce data volume
+        WHERE light_count > 0 OR (i % 10 = 0 AND j % 10 = 0)  -- 进一步减少数据量
         ORDER BY i, j
     """)
 
