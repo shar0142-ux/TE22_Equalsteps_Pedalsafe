@@ -184,6 +184,13 @@
   --a2: #10b981;
 }
 
+/* NEW: Dark Blue (night visibility) for night theme */
+.card.dark-blue {
+  --cap: radial-gradient(120% 140% at 50% 0%, #2c3e50 0%, #34495e 70%);
+  --a1: #2c3e50; 
+  --a2: #34495e;
+}
+
 /* Subtle shimmer ring on hover */
 .card::after{
   content:""; position:absolute; inset:0; border-radius: var(--radius);
@@ -280,6 +287,14 @@
     <h3>Cycling Rules Quiz</h3>
     <p>Test your knowledge of Victorian cycling rules. Track progress and improve your road safety awareness.</p>
     <a class="btn" href="/iteration2/quiz" aria-label="Open Cycling Quiz">Start Quiz</a>
+  </article>
+
+  <!-- Card 5 -->
+  <article class="card dark-blue" tabindex="0" aria-label="Night Visibility feature card">
+    <div class="num">5</div>
+    <h3>Night & Visibility Safety</h3>
+    <p>Visualize street lighting coverage with heatmaps and analyze route lighting scores for safer night cycling.</p>
+    <a class="btn" href="/epic5" aria-label="Open Night Visibility Safety">Explore Night Safety</a>
   </article>
 </div>
 
