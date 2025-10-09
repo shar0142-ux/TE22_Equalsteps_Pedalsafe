@@ -1529,8 +1529,11 @@ def api_lighting_density():
             light_count,
             avg_label,
             avg_wattage,
-            -- 计算密度分数 (0-100)
-            LEAST(100, (light_count * 10 + COALESCE(avg_label, 0) * 2 + COALESCE(avg_wattage, 0) / 20)) as density_score
+            -- 计算密度分数 (0-100) - 改进算法
+            CASE 
+                WHEN light_count = 0 THEN 0
+                ELSE LEAST(100, (light_count * 15 + COALESCE(avg_label, 0) * 3))
+            END as density_score
         FROM lighting_counts
         WHERE light_count > 0 OR (i % 5 = 0 AND j % 5 = 0)  -- reduce data volume
         ORDER BY i, j
