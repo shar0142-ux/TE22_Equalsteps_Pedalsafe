@@ -125,14 +125,14 @@ engine = create_engine(
 # ---------------------------------------------------------------------
 # Flask app
 # ---------------------------------------------------------------------
-app = Flask(__name__, template_folder="templates", static_folder="templates/assets", static_url_path="/assets")
+app = Flask(__name__, template_folder="templates", static_folder="assets", static_url_path="/assets")
 # Allow cross-origin only for API during local dev; in prod, prefer same-origin.
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 
 @app.get("/")
 def index():
-     return render_template("index2.html")
+     return render_template("index3.html")
 
 @app.get("/iteration1")
 def index1():
@@ -140,9 +140,10 @@ def index1():
 @app.get("/iteration2")
 def index2():
      return render_template("index2.html")
-# @app.get("/iteration3")
-# def index3():
-#     return render_template("index3.html")
+
+@app.get("/iteration3")
+def index3():
+    return render_template("index3.html")
 
 @app.get("/iteration1/epics")
 def select1():
@@ -150,9 +151,10 @@ def select1():
 @app.get("/iteration2/epics")
 def select2():
     return render_template("epic_selector2.html")
-# @app.get("iteration3/epics")
-# def select3():
-#     return render_template("epic_selector3.html")
+
+@app.get("/iteration3/epics")
+def select3():
+    return render_template("epic_selector3.html")
 
 
 @app.get("/healthz")
@@ -211,14 +213,6 @@ def epic3_page():
         initial_view=initial_view,
     )
 
-@app.get("/debug")
-@app.get("/iteration1/debug")
-@app.get("/iteration2/debug")
-@app.get("/iteration3/debug")
-def debug_page():
-    """Render Epic 3 debug page."""
-    return render_template("debug_epic3.html")
-
 
 @app.get("/quiz")
 @app.get("/iteration2/quiz")
@@ -228,6 +222,20 @@ def debug_page():
 def epic4_page():
     """Render Epic 4 UI (Cycling Rules Quiz)."""
     return render_template("epic4.html")
+
+@app.get("/lighting")
+@app.get("/iteration3/lighting")
+@app.get("/iteration3/epics/lighting")
+def epic5_page():
+    """Render Epic 5 UI (Street Lighting Analyzer)."""
+    return render_template("epic5.html")
+
+@app.get("/score")
+@app.get("/iteration3/score")
+@app.get("/iteration3/epics/score")
+def epic6_page():
+    """Render Epic 6 UI (Cycling Safety Score)."""
+    return render_template("epic6.html")
 
 @app.errorhandler(404)
 def _404(e):
