@@ -282,10 +282,11 @@
                 </div>
                 
                 <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
-                    <strong>数据说明：</strong><br>
-                    • 街灯数据已采样显示（每10个取1个）<br>
-                    • 热力图网格：300m × 300m<br>
-                    • 显示所有有亮度的街灯
+                    <strong>Data Information:</strong><br>
+                    • Street lights are sampled (1 in every 10 displayed)<br>
+                    • Heatmap shows lighting density distribution<br>
+                    • All street lights with brightness > 0 are included<br>
+                    • Route analysis calculates lighting safety scores
                 </div>
                 
                 <div class="heatmap-legend" id="heatmapLegend" style="display: none;">
@@ -412,9 +413,9 @@
                 });
             }
             
-            // Add heatmap source
-            if (!map.getSource('lighting-heatmap')) {
-                map.addSource('lighting-heatmap', {
+            // Add heatmap source (using street lights data)
+            if (!map.getSource('street-lights-heatmap')) {
+                map.addSource('street-lights-heatmap', {
                     type: 'geojson',
                     data: {
                         type: 'FeatureCollection',
@@ -546,10 +547,10 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                grid_size: 100
+                limit: 2000  // Get more points for better heatmap
             });
             
-            fetch(`/api/v5/lighting-density?${params}`)
+            fetch(`/api/v5/street-lights?${params}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.error) {
@@ -557,7 +558,24 @@
                         return;
                     }
                     
-                    map.getSource('lighting-heatmap').setData(data);
+                    // Convert street lights to heatmap features
+                    const features = data.items.map(light => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [light.lon, light.lat]
+                        },
+                        properties: {
+                            weight: light.label || 1  // Use label as weight for heatmap intensity
+                        }
+                    }));
+                    
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+                    
+                    map.getSource('street-lights-heatmap').setData(geojson);
                     addHeatmapLayer();
                     hideLoading();
                 })
@@ -572,28 +590,60 @@
                 return;
             }
             
+            // Add the heatmap layer
             map.addLayer({
                 id: 'lighting-heatmap-layer',
-                type: 'circle',
-                source: 'lighting-heatmap',
+                type: 'heatmap',
+                source: 'street-lights-heatmap',
+                maxzoom: 15,
                 paint: {
-                    'circle-radius': {
-                        'base': 1.5,
-                        'stops': [[12, 80], [22, 300]]
-                    },
-                    'circle-color': [
+                    // Increase the heatmap weight based on frequency and property magnitude
+                    'heatmap-weight': [
                         'interpolate',
                         ['linear'],
-                        ['get', 'density_score'],
-                        0, '#2c3e50',      // 深蓝灰色 - 无照明
-                        10, '#8e44ad',     // 紫色 - 低照明
-                        25, '#e74c3c',     // 红色 - 中等低照明
-                        50, '#f39c12',     // 橙色 - 中等照明
-                        75, '#f1c40f',     // 黄色 - 良好照明
-                        100, '#2ecc71'     // 绿色 - 优秀照明
+                        ['get', 'weight'],
+                        0, 0,
+                        6, 1
                     ],
-                    'circle-opacity': 0.7,
-                    'circle-stroke-width': 0
+                    // Increase the heatmap color weight weight by zoom level
+                    // heatmap-intensity is a multiplier on top of heatmap-weight
+                    'heatmap-intensity': [
+                        'interpolate',
+                        ['linear'],
+                        ['zoom'],
+                        0, 1,
+                        15, 3
+                    ],
+                    // Color ramp for heatmap.  Domain is 0 (low) to 1 (high).
+                    // Begin color ramp at 0-stop with a 0-transparancy color
+                    // to create a blur-like effect.
+                    'heatmap-color': [
+                        'interpolate',
+                        ['linear'],
+                        ['heatmap-density'],
+                        0, 'rgba(44, 62, 80, 0)',
+                        0.1, 'rgba(142, 68, 173, 0.4)',
+                        0.3, 'rgba(231, 76, 60, 0.6)',
+                        0.5, 'rgba(243, 156, 18, 0.8)',
+                        0.7, 'rgba(241, 196, 15, 0.9)',
+                        1, 'rgba(46, 204, 113, 1)'
+                    ],
+                    // Adjust the heatmap radius by zoom level
+                    'heatmap-radius': [
+                        'interpolate',
+                        ['linear'],
+                        ['zoom'],
+                        0, 2,
+                        15, 20
+                    ],
+                    // Transition from heatmap to circle layer by zoom level
+                    'heatmap-opacity': [
+                        'interpolate',
+                        ['linear'],
+                        ['zoom'],
+                        7, 1,
+                        15, 0
+                    ]
                 }
             });
         }
