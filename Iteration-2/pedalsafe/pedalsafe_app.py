@@ -1418,22 +1418,20 @@ def api_street_lights():
 
     sql = text(f"""
         SELECT 
-            id,
-            light_id,
+            ext_id as id,
+            ext_id as light_id,
             latitude as lat,
             longitude as lon,
-            light_type,
-            wattage,
-            height_m,
-            condition_rating,
-            installation_date,
-            last_maintenance
+            label,
+            xdate,
+            latitude,
+            longitude
         FROM {STREET_LIGHTS_TABLE}
         WHERE latitude BETWEEN :south AND :north 
           AND longitude BETWEEN :west AND :east
           AND latitude IS NOT NULL 
           AND longitude IS NOT NULL
-        ORDER BY id ASC
+        ORDER BY ext_id ASC
         LIMIT :limit
     """)
 
@@ -1445,21 +1443,35 @@ def api_street_lights():
 
         items = []
         for r in rows:
-            light_type = _get_light_type(r["light_type"])
+            # 根据label值推断灯的类型和亮度
+            label_value = float(r["label"]) if r["label"] else 0
+            if label_value > 50:
+                light_type = "LED"
+            elif label_value > 30:
+                light_type = "Sodium"
+            elif label_value > 15:
+                light_type = "Halogen"
+            else:
+                light_type = "Fluorescent"
+            
+            # 根据label值推断条件评分
+            condition_rating = min(5, max(1, int(label_value / 20) + 1))
+            
             items.append({
                 "id": r["id"],
-                "light_id": r["light_id"],
+                "light_id": str(r["light_id"]),
                 "lat": float(r["lat"]),
                 "lon": float(r["lon"]),
                 "light_type": light_type,
-                "light_type_raw": r["light_type"],
-                "wattage": r["wattage"],
-                "height_m": float(r["height_m"]) if r["height_m"] else None,
-                "condition_rating": r["condition_rating"],
-                "installation_date": r["installation_date"].isoformat() if r["installation_date"] else None,
-                "last_maintenance": r["last_maintenance"].isoformat() if r["last_maintenance"] else None,
+                "light_type_raw": f"Label: {label_value}",
+                "wattage": int(label_value * 2),  # 根据label推断瓦数
+                "height_m": 8.0,  # 默认高度
+                "condition_rating": condition_rating,
+                "installation_date": f"{r['xdate']}" if r["xdate"] else None,
+                "last_maintenance": None,
                 "color": _get_light_color(light_type),
-                "icon": _get_light_icon(light_type)
+                "icon": _get_light_icon(light_type),
+                "label": label_value
             })
 
         return jsonify({"count": len(items), "items": items})
@@ -1504,21 +1516,21 @@ def api_lighting_density():
         lighting_counts AS (
             SELECT 
                 g.i, g.j, g.geom,
-                COUNT(sl.id) as light_count,
-                AVG(COALESCE(sl.condition_rating, 3)) as avg_condition,
-                AVG(COALESCE(sl.wattage, 100)) as avg_wattage
+                COUNT(sl.ext_id) as light_count,
+                AVG(COALESCE(sl.label, 0)) as avg_label,
+                AVG(COALESCE(sl.label * 2, 100)) as avg_wattage
             FROM grid g
-            LEFT JOIN {STREET_LIGHTS_TABLE} sl ON ST_Within(sl.geom, g.geom)
+            LEFT JOIN {STREET_LIGHTS_TABLE} sl ON ST_Within(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326), g.geom)
             GROUP BY g.i, g.j, g.geom
         )
         SELECT 
             i, j,
             ST_AsGeoJSON(geom) as geometry,
             light_count,
-            avg_condition,
+            avg_label,
             avg_wattage,
             -- 计算密度分数 (0-100)
-            LEAST(100, (light_count * 10 + COALESCE(avg_condition, 0) * 5 + COALESCE(avg_wattage, 0) / 10)) as density_score
+            LEAST(100, (light_count * 10 + COALESCE(avg_label, 0) * 2 + COALESCE(avg_wattage, 0) / 20)) as density_score
         FROM lighting_counts
         WHERE light_count > 0 OR (i % 5 = 0 AND j % 5 = 0)  -- reduce data volume
         ORDER BY i, j
@@ -1539,7 +1551,7 @@ def api_lighting_density():
                     "grid_i": r["i"],
                     "grid_j": r["j"],
                     "light_count": r["light_count"],
-                    "avg_condition": float(r["avg_condition"]) if r["avg_condition"] else 0,
+                    "avg_label": float(r["avg_label"]) if r["avg_label"] else 0,
                     "avg_wattage": float(r["avg_wattage"]) if r["avg_wattage"] else 0,
                     "density_score": float(r["density_score"])
                 }
@@ -1579,13 +1591,19 @@ def api_route_lighting_score():
         ),
         nearby_lights AS (
             SELECT 
-                sl.id,
-                sl.light_type,
-                sl.wattage,
-                sl.condition_rating,
-                ST_Distance(sl.geom::geography, r.geom::geography) as distance_m
+                sl.ext_id,
+                sl.label,
+                sl.label * 2 as wattage,
+                CASE 
+                    WHEN sl.label > 50 THEN 5
+                    WHEN sl.label > 30 THEN 4
+                    WHEN sl.label > 15 THEN 3
+                    WHEN sl.label > 5 THEN 2
+                    ELSE 1
+                END as condition_rating,
+                ST_Distance(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography) as distance_m
             FROM {STREET_LIGHTS_TABLE} sl, route_geom r
-            WHERE ST_DWithin(sl.geom::geography, r.geom::geography, 100)  -- 100米范围内
+            WHERE ST_DWithin(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography, 100)  -- 100米范围内
         ),
         lighting_analysis AS (
             SELECT 
