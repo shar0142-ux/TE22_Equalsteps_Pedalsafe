@@ -1414,7 +1414,7 @@ def api_street_lights():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    limit = min(int(q.get("limit", 500)), 2000)  # 减少默认限制
+    limit = min(int(q.get("limit", 1000)), 3000)  # 增加默认限制
 
     sql = text(f"""
         SELECT 
@@ -1432,7 +1432,7 @@ def api_street_lights():
           AND latitude IS NOT NULL 
           AND longitude IS NOT NULL
           AND label > 0  -- 显示所有有亮度的街灯
-          AND ext_id % 10 = 0  -- 每10个取1个，减少数据量
+          AND ext_id % 5 = 0  -- 每5个取1个，增加数据量
         ORDER BY label DESC, ext_id ASC
         LIMIT :limit
     """)

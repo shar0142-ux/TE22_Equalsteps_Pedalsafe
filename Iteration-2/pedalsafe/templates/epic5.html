@@ -283,7 +283,7 @@
                 
                 <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
                     <strong>Data Information:</strong><br>
-                    • Street lights are sampled (1 in every 10 displayed)<br>
+                    • Street lights are sampled (1 in every 5 displayed)<br>
                     • Heatmap shows lighting density distribution<br>
                     • All street lights with brightness > 0 are included<br>
                     • Route analysis calculates lighting safety scores
@@ -346,12 +346,12 @@
         // Initialize map
         mapboxgl.accessToken = '{{ mapbox_token }}';
         
-        const map = new mapboxgl.Map({
-            container: 'map',
-            style: 'mapbox://styles/mapbox/streets-v12',
-            center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
-            zoom: {{ initial_view.zoom }}
-        });
+        const             map = new mapboxgl.Map({
+                container: 'map',
+                style: 'mapbox://styles/mapbox/light-v11',  // 使用浅色/灰白样式
+                center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
+                zoom: {{ initial_view.zoom }}
+            });
         
         // Global variables
         let streetLightsSource = null;
@@ -434,7 +434,7 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                limit: 1000
+                limit: 2000
             });
             
             fetch(`/api/v5/street-lights?${params}`)
@@ -547,7 +547,7 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                limit: 2000  // Get more points for better heatmap
+                limit: 3000  // Get more points for better heatmap
             });
             
             fetch(`/api/v5/street-lights?${params}`)
@@ -622,10 +622,10 @@
                         ['linear'],
                         ['heatmap-density'],
                         0, 'rgba(44, 62, 80, 0)',
-                        0.1, 'rgba(142, 68, 173, 0.4)',
-                        0.3, 'rgba(231, 76, 60, 0.6)',
-                        0.5, 'rgba(243, 156, 18, 0.8)',
-                        0.7, 'rgba(241, 196, 15, 0.9)',
+                        0.1, 'rgba(142, 68, 173, 0.7)',
+                        0.3, 'rgba(231, 76, 60, 0.8)',
+                        0.5, 'rgba(243, 156, 18, 0.9)',
+                        0.7, 'rgba(241, 196, 15, 1)',
                         1, 'rgba(46, 204, 113, 1)'
                     ],
                     // Adjust the heatmap radius by zoom level
