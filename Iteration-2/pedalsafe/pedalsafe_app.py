@@ -40,6 +40,10 @@ print(f"[PedalSafe] Using table: {TABLE}")
 STREET_FURNITURE_TABLE = os.getenv("STREET_FURNITURE_TABLE", "street_furniture")
 print(f"[Epic3] Using table: {STREET_FURNITURE_TABLE}")
 
+# Epic 5 config
+STREET_LIGHTS_TABLE = os.getenv("STREET_LIGHTS_TABLE", "street_lights")
+print(f"[Epic5] Using table: {STREET_LIGHTS_TABLE}")
+
 # Severity colors used by the frontend legend
 SEV_COLORS = {
     "Fatal accident": "#e74c3c",
@@ -76,6 +80,28 @@ AMENITY_ICONS = {
     "recreation": "🍖",
     "greenery": "🌱",
     "other": "📦",
+    "unknown": "❓"
+}
+
+# Epic 5: Street light type colors for map display
+LIGHT_COLORS = {
+    "LED": "#FFD700",        # Gold for LED lights (bright)
+    "Sodium": "#FFA500",     # Orange for sodium lights
+    "Halogen": "#FFFF00",    # Yellow for halogen lights
+    "Fluorescent": "#87CEEB", # Sky blue for fluorescent
+    "Mercury": "#DDA0DD",    # Plum for mercury lights
+    "other": "#C0C0C0",      # Silver for other types
+    "unknown": "#808080"     # Gray for unknown types
+}
+
+# Epic 5: Street light type icons (for frontend)
+LIGHT_ICONS = {
+    "LED": "💡",
+    "Sodium": "🟠",
+    "Halogen": "🟡",
+    "Fluorescent": "🔵",
+    "Mercury": "🟣",
+    "other": "⚪",
     "unknown": "❓"
 }
 
@@ -808,6 +834,39 @@ def _get_amenity_icon(amenity_type: str) -> str:
     """Get icon for amenity type"""
     return AMENITY_ICONS.get(amenity_type, AMENITY_ICONS["unknown"])
 
+# -------------------- Epic 5 helpers --------------------
+
+def _get_light_type(light_type_raw: str) -> str:
+    """
+    Determine light type based on raw light_type data
+    """
+    if not light_type_raw:
+        return "unknown"
+    
+    light_lower = light_type_raw.lower().strip()
+    
+    # Match common light types
+    if any(keyword in light_lower for keyword in ['led', 'light emitting diode']):
+        return "LED"
+    elif any(keyword in light_lower for keyword in ['sodium', 'hps', 'high pressure sodium']):
+        return "Sodium"
+    elif any(keyword in light_lower for keyword in ['halogen', 'tungsten']):
+        return "Halogen"
+    elif any(keyword in light_lower for keyword in ['fluorescent', 'cfl', 'compact fluorescent']):
+        return "Fluorescent"
+    elif any(keyword in light_lower for keyword in ['mercury', 'hpmv', 'high pressure mercury']):
+        return "Mercury"
+    else:
+        return "other"
+
+def _get_light_color(light_type: str) -> str:
+    """Get color for light type"""
+    return LIGHT_COLORS.get(light_type, LIGHT_COLORS["unknown"])
+
+def _get_light_icon(light_type: str) -> str:
+    """Get icon for light type"""
+    return LIGHT_ICONS.get(light_type, LIGHT_ICONS["unknown"])
+
 def _calculate_distance_to_route(amenity_lat: float, amenity_lon: float, route_coords: List[List[float]]) -> float:
     """
     Calculate the minimum distance from an amenity to a route
@@ -1323,6 +1382,81 @@ def api_quiz():
 
     return jsonify({"count": len(items), "items": items})
 
+
+# ========================================
+# Epic 5.0: Night & Visibility Safety API
+# ========================================
+
+@app.get("/api/v5/street-lights")
+def api_street_lights():
+    """
+    获取街灯数据
+    Query params:
+      south, west, north, east (required) - bounding box
+      limit (optional, default 1000, max 5000)
+    """
+    q = request.args
+    try:
+        south = float(q.get("south"))
+        west = float(q.get("west"))
+        north = float(q.get("north"))
+        east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    limit = min(int(q.get("limit", 1000)), 5000)
+
+    sql = text(f"""
+        SELECT 
+            id,
+            light_id,
+            latitude as lat,
+            longitude as lon,
+            light_type,
+            wattage,
+            height_m,
+            condition_rating,
+            installation_date,
+            last_maintenance
+        FROM {STREET_LIGHTS_TABLE}
+        WHERE latitude BETWEEN :south AND :north 
+          AND longitude BETWEEN :west AND :east
+          AND latitude IS NOT NULL 
+          AND longitude IS NOT NULL
+        ORDER BY id ASC
+        LIMIT :limit
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {
+                "south": south, "west": west, "north": north, "east": east, "limit": limit
+            }).mappings().all()
+
+        items = []
+        for r in rows:
+            light_type = _get_light_type(r["light_type"])
+            items.append({
+                "id": r["id"],
+                "light_id": r["light_id"],
+                "lat": float(r["lat"]),
+                "lon": float(r["lon"]),
+                "light_type": light_type,
+                "light_type_raw": r["light_type"],
+                "wattage": r["wattage"],
+                "height_m": float(r["height_m"]) if r["height_m"] else None,
+                "condition_rating": r["condition_rating"],
+                "installation_date": r["installation_date"].isoformat() if r["installation_date"] else None,
+                "last_maintenance": r["last_maintenance"].isoformat() if r["last_maintenance"] else None,
+                "color": _get_light_color(light_type),
+                "icon": _get_light_icon(light_type)
+            })
+
+        return jsonify({"count": len(items), "items": items})
+        
+    except Exception as e:
+        app.logger.exception("Epic5 street lights query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
 
 # ========================================
 # Epic 6.0: Cycling Safety Score API
