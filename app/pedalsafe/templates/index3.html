@@ -44,7 +44,7 @@
           <ul class="nav__list">
             <li class="nav__item"><a href="#" class="nav__link active" data-scroll-nav="0">Home</a></li>
             <li class="nav__item"><a href="#" class="nav__link" data-scroll-nav="1">Features</a></li>
-            <li class="nav__item"><a href="#" class="nav__link" data-scroll-nav="2">Our Team</a></li>
+            <li class="nav__item"><a href="#" class="nav__link">Quick Courses</a></li>
           </ul>
         </div>
       </nav>
@@ -73,9 +73,14 @@
       <section class="feature" data-scroll-index="1">
         <h2>Awesome <span style="color:#700BEF;"> Features</span></h2>
 
-        <div class="feature-container owl-carousel owl-theme">
+        <div class="feature-slider">
+        <button class="feat-nav prev" id="featPrev" aria-label="Previous">
+          <i class='bx bx-chevron-left'></i>
+        </button>
 
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/hazards'">
+        <div class="feature-container owl-carousel owl-theme" id="featureCarousel">
+
+          <article class="feature-card" onclick="window.location.href='/iteration3/epics/hazards'">
             <div class="img-box">
               <img src="{{ url_for('static', filename='img/feat1.png') }}" alt="feature1">
             </div>
@@ -85,7 +90,7 @@
             </div>
           </article>
 
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/routes'">
+          <article class="feature-card" onclick="window.location.href='/iteration3/epics/routes'">
             <div class="img-box">
               <img src="{{ url_for('static', filename='img/feat2.png') }}" alt="feature2">
             </div>
@@ -95,7 +100,7 @@
             </div>
           </article>
 
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/amenities'">
+          <article class="feature-card" onclick="window.location.href='/iteration3/epics/amenities'">
             <div class="img-box">
               <img src="{{ url_for('static', filename='img/feat3.png') }}" alt="feature3">
             </div>
@@ -105,7 +110,7 @@
             </div>
           </article>
 
-          <article class="feature-card" onclick="window.location.href='/iteration2/epics/quiz'">
+          <article class="feature-card" onclick="window.location.href='/iteration3/epics/quiz'">
             <div class="img-box">
               <img src="{{ url_for('static', filename='img/feat4.png') }}" alt="feature4">
             </div>
@@ -115,58 +120,35 @@
             </div>
           </article>
 
+          <!-- Epic 5 -->
+          <article class="feature-card cyan" onclick="window.location.href='/iteration3/epics/streetlights'">
+            <div class="img-box">
+              <!-- replace with your icon if you like -->
+              <img src="{{ url_for('static', filename='img/feat5.png') }}" alt="Street Light Analyzer">
+            </div>
+            <div class="feature-text">
+              <h3>Street Light Analyzer</h3>
+              <p>Visualise night lighting as a heatmap along the routes with latest updated data and compare routes with a Lighting Score to avoid poorly lit segments.</p>
+            </div>
+          </article>
+
+          <!-- Epic 6 -->
+          <article class="feature-card rose" onclick="window.location.href='/iteration3/epics/safetyscore'">
+            <div class="img-box">
+              <!-- replace with your icon if you like -->
+              <img src="{{ url_for('static', filename='img/feat6.png') }}" alt="Safety Score Monitor">
+            </div>
+            <div class="feature-text">
+              <h3>Safety Score Monitor</h3>
+              <p>Generates a regional Cycling Safety Score (1–10) from weighted factors (crash data, bike-facility density, lighting coverage) and lets riders drill into which factors drive the score in each area.</p>
+            </div>
+          </article>
         </div>
-      </section>
 
-      <!--===== Our Team =====-->
-      <section class="team" data-scroll-index="2">
-        <h2>Meet <br> Our <span style="color:#700BEF;"> Team</span></h2>
-        <div class="swiper mySwiper">
-          <div class="swiper-wrapper">
+          <button class="feat-nav next" id="featNext" aria-label="Next">
+            <i class='bx bx-chevron-right'></i>
+          </button>
 
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer1.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Ao Shen</span>
-                <span class="card__name">Business Analyst & Project Manager</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer3.jpg') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Surya Harikrishnan</span>
-                <span class="card__name">Tech Lead & Cyber Security Specialist</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer2.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">Chunyu Shi</span>
-                <span class="card__name">Data Specialist</span>
-              </div>
-            </div>
-
-            <div class="card swiper-slide">
-              <div class="card__image">
-                <img src="{{ url_for('static', filename='img/peer4.png') }}" alt="card image">
-              </div>
-              <div class="card__content">
-                <span class="card__title">William Babu Bonasi</span>
-                <span class="card__name">Data Specialist</span>
-              </div>
-            </div>
-
-          </div>
-          <!-- Add Pagination -->
-          <div class="swiper-pagination"></div>
         </div>
       </section>
     </main>
@@ -198,7 +180,7 @@
             <ul class="links">
               <li><a data-scroll-goto="0" href="#">Home</a></li>
               <li><a data-scroll-goto="1" href="#">Features</a></li>
-              <li><a data-scroll-goto="2" href="#">Our Team</a></li>
+              <li><a href="#">Quick Courses</a></li>
             </ul>
           </div>
 
@@ -242,5 +224,35 @@
 
     <!-- Initialize Swiper -->
     <script src="{{ url_for('static', filename='js/swiper.js') }}"></script>
+<Script>
+  /*===== Arrows for Awesome Features  =====*/
+// Bind custom nav to the Owl instance used in Awesome Features
+  $(function(){
+    var $owl = $('#featureCarousel');
+
+    // If your owl.js already initializes this carousel, don't re-init.
+    if (!$owl.hasClass('owl-loaded')) {
+      $owl.owlCarousel({
+        items: 3,
+        margin: 24,
+        loop: false,
+        dots: true,
+        nav: false,
+        responsive:{
+          0:    { items: 1 },
+          680:  { items: 2 },
+          1024: { items: 3 }
+        }
+      });
+    }
+
+    $('#featPrev').on('click', function(){
+      $owl.trigger('prev.owl.carousel', [300]); // 300ms slide speed
+    });
+    $('#featNext').on('click', function(){
+      $owl.trigger('next.owl.carousel', [300]);
+    });
+  });
+</Script>
   </body>
 </html>
