@@ -1431,7 +1431,7 @@ def api_street_lights():
           AND longitude BETWEEN :west AND :east
           AND latitude IS NOT NULL 
           AND longitude IS NOT NULL
-          AND label > 5  -- 只显示亮度较高的街灯
+          AND label > 0  -- 显示所有有亮度的街灯
           AND ext_id % 10 = 0  -- 每10个取1个，减少数据量
         ORDER BY label DESC, ext_id ASC
         LIMIT :limit
@@ -1499,7 +1499,7 @@ def api_lighting_density():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    grid_size = float(q.get("grid_size", 500))  # 500m grid - 更大的网格
+    grid_size = float(q.get("grid_size", 200))  # 200m grid - 更精细的网格
 
     sql = text(f"""
         WITH grid AS (
