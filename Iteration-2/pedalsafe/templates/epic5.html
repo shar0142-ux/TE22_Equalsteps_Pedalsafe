@@ -576,7 +576,7 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                cluster_radius: 100  // 100m cluster radius
+                cluster_radius: 200  // 200m cluster radius for cleaner display
             });
             
             fetch(`/api/v5/street-lights-clustered?${params}`)
@@ -635,10 +635,11 @@
                         'interpolate',
                         ['linear'],
                         ['get', 'light_count'],
-                        3, 8,
-                        10, 15,
-                        50, 25,
-                        100, 35
+                        10, 12,
+                        50, 18,
+                        100, 25,
+                        500, 35,
+                        1000, 45
                     ],
                     'circle-color': ['get', 'color'],
                     'circle-stroke-width': 2,
@@ -659,10 +660,11 @@
                         'interpolate',
                         ['linear'],
                         ['get', 'light_count'],
-                        3, 10,
-                        10, 12,
-                        50, 14,
-                        100, 16
+                        10, 11,
+                        50, 13,
+                        100, 15,
+                        500, 17,
+                        1000, 19
                     ],
                     'text-offset': [0, 0],
                     'text-anchor': 'center'

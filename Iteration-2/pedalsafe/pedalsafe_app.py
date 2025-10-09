@@ -1591,7 +1591,7 @@ def api_street_lights_clustered():
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
     light_type_filter = q.get("light_type", "").strip()
-    cluster_radius = float(q.get("cluster_radius", 50))  # 50m cluster radius
+    cluster_radius = float(q.get("cluster_radius", 200))  # 200m cluster radius - larger for cleaner display
 
     # Build WHERE clause for light type filter
     type_filter_sql = ""
@@ -1655,7 +1655,7 @@ def api_street_lights_clustered():
                 (COUNT(*) * 2 + AVG(label) * 0.1) as cluster_score
             FROM grid_clusters
             GROUP BY lat_grid, lon_grid
-            HAVING COUNT(*) >= 3  -- minimum points per cluster
+            HAVING COUNT(*) >= 10  -- minimum points per cluster - higher threshold for cleaner display
         )
         SELECT
             (lat_grid * 1000 + lon_grid) as cluster_id,  -- Create unique cluster ID
@@ -1683,7 +1683,7 @@ def api_street_lights_clustered():
             END as icon
         FROM cluster_stats
         ORDER BY cluster_score DESC
-        LIMIT 1000
+        LIMIT 500  -- Reduce total clusters for cleaner display
     """)
 
     try:
