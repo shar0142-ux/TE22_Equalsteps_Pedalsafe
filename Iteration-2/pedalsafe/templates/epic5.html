@@ -270,18 +270,8 @@
                 <h3>🔧 Layer Controls</h3>
                 <div class="layer-controls">
                     <div class="layer-item">
-                        <input type="checkbox" id="largeClustersLayer">
-                        <label for="largeClustersLayer">Large Clusters (500m)</label>
-                        <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
-                    </div>
-                    <div class="layer-item">
-                        <input type="checkbox" id="mediumClustersLayer">
-                        <label for="mediumClustersLayer">Medium Clusters (200m)</label>
-                        <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
-                    </div>
-                    <div class="layer-item">
-                        <input type="checkbox" id="smallClustersLayer">
-                        <label for="smallClustersLayer">Small Clusters (100m)</label>
+                        <input type="checkbox" id="progressiveClustersLayer" checked>
+                        <label for="progressiveClustersLayer">Progressive Clustering</label>
                         <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
                     </div>
                     <div class="layer-item">
@@ -372,6 +362,9 @@
         let streetLightsSource = null;
         let heatmapSource = null;
         let currentRoute = null;
+        let currentClusterLevel = 500; // Start with large clusters
+        let currentClusterCenter = null;
+        let currentClusterZoom = null;
         
         // Layer control elements
         const streetLightsCheckbox = document.getElementById('streetLightsLayer');
@@ -396,31 +389,15 @@
             }
         });
         
-        // Add multiple cluster checkbox event listeners
-        const largeClustersCheckbox = document.getElementById('largeClustersLayer');
-        largeClustersCheckbox.addEventListener('change', function() {
+        // Progressive clustering checkbox event listener
+        const progressiveClustersCheckbox = document.getElementById('progressiveClustersLayer');
+        progressiveClustersCheckbox.addEventListener('change', function() {
             if (this.checked) {
-                loadLargeClusters();
+                // Reset to large clusters when enabling
+                currentClusterLevel = 500;
+                loadProgressiveClusters();
             } else {
-                removeLargeClustersLayer();
-            }
-        });
-        
-        const mediumClustersCheckbox = document.getElementById('mediumClustersLayer');
-        mediumClustersCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                loadMediumClusters();
-            } else {
-                removeMediumClustersLayer();
-            }
-        });
-        
-        const smallClustersCheckbox = document.getElementById('smallClustersLayer');
-        smallClustersCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                loadSmallClusters();
-            } else {
-                removeSmallClustersLayer();
+                removeProgressiveClusterLayers();
             }
         });
         
@@ -439,14 +416,8 @@
             if (streetLightsCheckbox.checked) {
                 loadStreetLights();
             }
-            if (largeClustersCheckbox.checked) {
-                loadLargeClusters();
-            }
-            if (mediumClustersCheckbox.checked) {
-                loadMediumClusters();
-            }
-            if (smallClustersCheckbox.checked) {
-                loadSmallClusters();
+            if (progressiveClustersCheckbox.checked) {
+                loadProgressiveClusters();
             }
             if (heatmapCheckbox.checked) {
                 loadHeatmapData();
@@ -673,6 +644,272 @@
         
         function loadSmallClusters() {
             loadClusteredLights(100, 'small-clusters', 'small-clusters-layer');
+        }
+        
+        // Progressive clustering system
+        function loadProgressiveClusters() {
+            showLoading();
+            
+            const bounds = map.getBounds();
+            const params = new URLSearchParams({
+                south: bounds.getSouth(),
+                west: bounds.getWest(),
+                north: bounds.getNorth(),
+                east: bounds.getEast(),
+                cluster_radius: currentClusterLevel
+            });
+            
+            fetch(`/api/v5/street-lights-clustered?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+                    
+                    const features = data.clusters.map(cluster => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [cluster.lon, cluster.lat]
+                        },
+                        properties: {
+                            cluster_id: cluster.cluster_id,
+                            light_count: cluster.light_count,
+                            dominant_type: cluster.dominant_type,
+                            avg_brightness: cluster.avg_brightness,
+                            avg_condition: cluster.avg_condition,
+                            cluster_score: cluster.cluster_score,
+                            color: cluster.color,
+                            icon: cluster.icon,
+                            cluster_level: currentClusterLevel
+                        }
+                    }));
+                    
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+                    
+                    // Clear existing progressive cluster layers
+                    removeProgressiveClusterLayers();
+                    
+                    // Add new progressive cluster layer
+                    map.addSource('progressive-clusters', {
+                        type: 'geojson',
+                        data: geojson
+                    });
+                    
+                    addProgressiveClusterLayer();
+                    hideLoading();
+                })
+                .catch(error => {
+                    showError('Failed to load progressive clusters: ' + error.message);
+                    hideLoading();
+                });
+        }
+        
+        function addProgressiveClusterLayer() {
+            if (map.getLayer('progressive-clusters-layer')) {
+                return;
+            }
+            
+            // Calculate size based on current cluster level
+            const baseSize = currentClusterLevel === 500 ? 25 : currentClusterLevel === 200 ? 18 : 12;
+            const maxSize = currentClusterLevel === 500 ? 60 : currentClusterLevel === 200 ? 40 : 30;
+            
+            // Add progressive cluster layer
+            map.addLayer({
+                id: 'progressive-clusters-layer',
+                type: 'circle',
+                source: 'progressive-clusters',
+                paint: {
+                    'circle-radius': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'light_count'],
+                        10, baseSize,
+                        50, baseSize + 8,
+                        100, baseSize + 15,
+                        500, baseSize + 20,
+                        1000, maxSize
+                    ],
+                    'circle-color': ['get', 'color'],
+                    'circle-stroke-width': 3,
+                    'circle-stroke-color': '#ffffff',
+                    'circle-opacity': 0.9
+                }
+            });
+            
+            // Add text labels
+            map.addLayer({
+                id: 'progressive-clusters-labels',
+                type: 'symbol',
+                source: 'progressive-clusters',
+                layout: {
+                    'text-field': ['get', 'light_count'],
+                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+                    'text-size': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'light_count'],
+                        10, 12,
+                        50, 14,
+                        100, 16,
+                        500, 18,
+                        1000, 20
+                    ],
+                    'text-offset': [0, 0],
+                    'text-anchor': 'center'
+                },
+                paint: {
+                    'text-color': '#000000',
+                    'text-halo-color': '#ffffff',
+                    'text-halo-width': 3
+                }
+            });
+            
+            // Add click event for progressive drilling down
+            map.on('click', 'progressive-clusters-layer', function(e) {
+                const feature = e.features[0];
+                const props = feature.properties;
+                
+                // Determine next cluster level
+                let nextLevel;
+                if (currentClusterLevel === 500) {
+                    nextLevel = 200;
+                } else if (currentClusterLevel === 200) {
+                    nextLevel = 100;
+                } else if (currentClusterLevel === 100) {
+                    // Show individual lights in this area
+                    showIndividualLightsInArea(e.lngLat, props);
+                    return;
+                }
+                
+                // Update cluster level and center
+                currentClusterLevel = nextLevel;
+                currentClusterCenter = e.lngLat;
+                currentClusterZoom = map.getZoom();
+                
+                // Zoom in and reload clusters
+                map.flyTo({
+                    center: e.lngLat,
+                    zoom: Math.min(map.getZoom() + 2, 18),
+                    duration: 1000
+                });
+                
+                // Reload clusters after zoom animation
+                setTimeout(() => {
+                    loadProgressiveClusters();
+                }, 1200);
+                
+                // Show info popup
+                new mapboxgl.Popup()
+                    .setLngLat(e.lngLat)
+                    .setHTML(`
+                        <div style="padding: 10px;">
+                            <h4>${props.icon} ${props.dominant_type} Cluster (${currentClusterLevel}m)</h4>
+                            <p><strong>Light Count:</strong> ${props.light_count}</p>
+                            <p><strong>Drilling down to:</strong> ${nextLevel}m clusters</p>
+                            <p><em>Click to explore further...</em></p>
+                        </div>
+                    `)
+                    .addTo(map);
+            });
+            
+            // Change cursor on hover
+            map.on('mouseenter', 'progressive-clusters-layer', function() {
+                map.getCanvas().style.cursor = 'pointer';
+            });
+            
+            map.on('mouseleave', 'progressive-clusters-layer', function() {
+                map.getCanvas().style.cursor = '';
+            });
+        }
+        
+        function showIndividualLightsInArea(center, clusterProps) {
+            // Show individual street lights in the clicked cluster area
+            const radius = 0.001; // Small radius around the click point
+            const bounds = {
+                south: center.lat - radius,
+                north: center.lat + radius,
+                west: center.lng - radius,
+                east: center.lng + radius
+            };
+            
+            const params = new URLSearchParams({
+                south: bounds.south,
+                west: bounds.west,
+                north: bounds.north,
+                east: bounds.east,
+                limit: 1000
+            });
+            
+            fetch(`/api/v5/street-lights?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+                    
+                    // Clear progressive clusters
+                    removeProgressiveClusterLayers();
+                    
+                    // Show individual lights
+                    const features = data.items.map(light => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [light.lon, light.lat]
+                        },
+                        properties: {
+                            id: light.id,
+                            light_id: light.light_id,
+                            light_type: light.light_type,
+                            wattage: light.wattage,
+                            condition_rating: light.condition_rating,
+                            color: light.color,
+                            icon: light.icon
+                        }
+                    }));
+                    
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+                    
+                    map.getSource('street-lights').setData(geojson);
+                    addStreetLightsLayer();
+                    
+                    // Show info popup
+                    new mapboxgl.Popup()
+                        .setLngLat(center)
+                        .setHTML(`
+                            <div style="padding: 10px;">
+                                <h4>${clusterProps.icon} Individual Street Lights</h4>
+                                <p><strong>Showing:</strong> ${features.length} lights in this area</p>
+                                <p><strong>Original Cluster:</strong> ${clusterProps.light_count} lights</p>
+                                <p><em>Individual light details visible</em></p>
+                            </div>
+                        `)
+                        .addTo(map);
+                })
+                .catch(error => {
+                    showError('Failed to load individual lights: ' + error.message);
+                });
+        }
+        
+        function removeProgressiveClusterLayers() {
+            if (map.getLayer('progressive-clusters-labels')) {
+                map.removeLayer('progressive-clusters-labels');
+            }
+            if (map.getLayer('progressive-clusters-layer')) {
+                map.removeLayer('progressive-clusters-layer');
+            }
+            if (map.getSource('progressive-clusters')) {
+                map.removeSource('progressive-clusters');
+            }
         }
         
         function addClusteredLightsLayer(sourceName, layerName, radius) {
