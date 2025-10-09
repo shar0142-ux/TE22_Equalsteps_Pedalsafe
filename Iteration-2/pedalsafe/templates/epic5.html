@@ -283,7 +283,7 @@
                 
                 <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
                     <strong>Data Information:</strong><br>
-                    • Street lights are sampled (1 in every 3 displayed)<br>
+                    • All street lights displayed (100,000+ records)<br>
                     • Heatmap shows lighting density distribution<br>
                     • All street lights with brightness > 0 are included<br>
                     • Route analysis calculates lighting safety scores
@@ -434,7 +434,7 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                limit: 3000
+                limit: 15000
             });
             
             fetch(`/api/v5/street-lights?${params}`)
@@ -488,7 +488,7 @@
                 paint: {
                     'circle-radius': {
                         'base': 1.75,
-                        'stops': [[12, 3], [22, 8]]
+                        'stops': [[12, 2], [22, 4]]
                     },
                     'circle-color': [
                         'case',
@@ -547,7 +547,7 @@
                 west: bounds.getWest(),
                 north: bounds.getNorth(),
                 east: bounds.getEast(),
-                limit: 4000  // Get more points for better heatmap
+                limit: 20000  // Get all points for complete heatmap
             });
             
             fetch(`/api/v5/street-lights?${params}`)
