@@ -1572,6 +1572,151 @@ def api_lighting_density():
         app.logger.exception("Epic5 lighting density query failed")
         return jsonify({"error": f"Database error: {str(e)}"}), 500
 
+@app.get("/api/v5/street-lights-clustered")
+def api_street_lights_clustered():
+    """
+    get clustered street light data by type
+    Query params:
+      south, west, north, east (required) - bounding box
+      light_type (optional) - filter by specific light type
+      cluster_radius (optional, default 50) - cluster radius in meters
+    """
+    q = request.args
+    try:
+        south = float(q.get("south"))
+        west = float(q.get("west"))
+        north = float(q.get("north"))
+        east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    light_type_filter = q.get("light_type", "").strip()
+    cluster_radius = float(q.get("cluster_radius", 50))  # 50m cluster radius
+
+    # Build WHERE clause for light type filter
+    type_filter_sql = ""
+    if light_type_filter:
+        if light_type_filter.lower() == "led":
+            type_filter_sql = "AND label > 50"
+        elif light_type_filter.lower() == "sodium":
+            type_filter_sql = "AND label > 30 AND label <= 50"
+        elif light_type_filter.lower() == "halogen":
+            type_filter_sql = "AND label > 15 AND label <= 30"
+        elif light_type_filter.lower() == "fluorescent":
+            type_filter_sql = "AND label > 0 AND label <= 15"
+
+    sql = text(f"""
+        WITH clustered_lights AS (
+            SELECT
+                ST_ClusterDBSCAN(
+                    ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography,
+                    :cluster_radius,
+                    3  -- minimum points per cluster
+                ) OVER() as cluster_id,
+                ext_id,
+                latitude,
+                longitude,
+                label,
+                CASE
+                    WHEN label > 50 THEN 'LED'
+                    WHEN label > 30 THEN 'Sodium'
+                    WHEN label > 15 THEN 'Halogen'
+                    WHEN label > 0 THEN 'Fluorescent'
+                    ELSE 'Unknown'
+                END as light_type,
+                CASE
+                    WHEN label > 50 THEN 5
+                    WHEN label > 30 THEN 4
+                    WHEN label > 15 THEN 3
+                    WHEN label > 0 THEN 2
+                    ELSE 1
+                END as condition_rating
+            FROM {STREET_LIGHTS_TABLE}
+            WHERE latitude BETWEEN :south AND :north 
+              AND longitude BETWEEN :west AND :east
+              AND latitude IS NOT NULL 
+              AND longitude IS NOT NULL
+              AND label > 0
+              {type_filter_sql}
+        ),
+        cluster_stats AS (
+            SELECT
+                cluster_id,
+                COUNT(*) as light_count,
+                AVG(latitude) as avg_lat,
+                AVG(longitude) as avg_lon,
+                AVG(label) as avg_brightness,
+                AVG(condition_rating) as avg_condition,
+                -- Determine dominant light type in cluster
+                MODE() WITHIN GROUP (ORDER BY light_type) as dominant_type,
+                -- Calculate cluster score
+                (COUNT(*) * 2 + AVG(label) * 0.1) as cluster_score
+            FROM clustered_lights
+            WHERE cluster_id IS NOT NULL
+            GROUP BY cluster_id
+        )
+        SELECT
+            cluster_id,
+            light_count,
+            avg_lat,
+            avg_lon,
+            avg_brightness,
+            avg_condition,
+            dominant_type,
+            cluster_score,
+            -- Get color and icon for dominant type
+            CASE dominant_type
+                WHEN 'LED' THEN '#FFD700'
+                WHEN 'Sodium' THEN '#FFA500'
+                WHEN 'Halogen' THEN '#FFFF00'
+                WHEN 'Fluorescent' THEN '#87CEEB'
+                ELSE '#C0C0C0'
+            END as color,
+            CASE dominant_type
+                WHEN 'LED' THEN '💡'
+                WHEN 'Sodium' THEN '🟠'
+                WHEN 'Halogen' THEN '🟡'
+                WHEN 'Fluorescent' THEN '🔵'
+                ELSE '⚪'
+            END as icon
+        FROM cluster_stats
+        ORDER BY cluster_score DESC
+        LIMIT 1000
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {
+                "south": south, "west": west, "north": north, "east": east, 
+                "cluster_radius": cluster_radius
+            }).mappings().all()
+
+        clusters = []
+        for r in rows:
+            clusters.append({
+                "cluster_id": r["cluster_id"],
+                "light_count": r["light_count"],
+                "lat": float(r["avg_lat"]),
+                "lon": float(r["avg_lon"]),
+                "avg_brightness": float(r["avg_brightness"]),
+                "avg_condition": float(r["avg_condition"]),
+                "dominant_type": r["dominant_type"],
+                "cluster_score": float(r["cluster_score"]),
+                "color": r["color"],
+                "icon": r["icon"]
+            })
+
+        return jsonify({
+            "count": len(clusters),
+            "clusters": clusters,
+            "cluster_radius_m": cluster_radius,
+            "filter_type": light_type_filter or "all"
+        })
+
+    except Exception as e:
+        app.logger.exception("Epic5 street lights clustering query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
 @app.get("/api/v5/route-lighting-score")
 def api_route_lighting_score():
     """
