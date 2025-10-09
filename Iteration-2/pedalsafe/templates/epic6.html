@@ -361,6 +361,7 @@
         // Load safety data from API
         async function loadSafetyData() {
             try {
+                console.log('Starting to load safety data...');
                 showLoading();
                 hideError();
                 
@@ -373,11 +374,15 @@
                     params.append('safety_level', safetyLevelSelect.value);
                 }
                 
+                console.log('Fetching data from API...');
                 const response = await fetch(`/api/v6/safety-scores?${params}`);
                 const data = await response.json();
                 
+                console.log('API response:', data);
+                
                 if (data.success) {
                     safetyData = data.data;
+                    console.log('Safety data loaded:', safetyData.length, 'routes');
                     updateMap();
                     updateStats();
                 } else {
@@ -419,26 +424,83 @@
             }
             
             if (safetyData.length === 0) {
+                console.log('No safety data to display');
                 return;
             }
             
-            // Create GeoJSON features
-            const features = safetyData.map(route => ({
-                type: 'Feature',
-                properties: {
-                    route_id: route.route_id,
-                    route_name: route.route_name,
-                    safety_score: route.final_safety_score,
-                    safety_level: route.safety_level,
-                    safety_color: route.safety_color,
-                    length_km: route.length_km,
-                    route_type: route.route_type
-                },
-                geometry: {
-                    type: 'Point',
-                    coordinates: [144.9631 + (Math.random() - 0.5) * 0.1, -37.8136 + (Math.random() - 0.5) * 0.1]
+            console.log(`Processing ${safetyData.length} routes for map display`);
+            
+            // Create GeoJSON features with real route geometry
+            const features = safetyData.map(route => {
+                // Use real geometry from database if available
+                let geometry;
+                if (route.geometry) {
+                    try {
+                        const geomData = typeof route.geometry === 'string' ? 
+                            JSON.parse(route.geometry) : route.geometry;
+                        
+                        // For LineString geometries, create a point at the start
+                        if (geomData.type === 'LineString' && geomData.coordinates.length > 0) {
+                            geometry = {
+                                type: 'Point',
+                                coordinates: geomData.coordinates[0] // First point of the line
+                            };
+                        } else if (geomData.type === 'MultiLineString' && geomData.coordinates.length > 0 && geomData.coordinates[0].length > 0) {
+                            // For MultiLineString, use the first point of the first line
+                            geometry = {
+                                type: 'Point',
+                                coordinates: geomData.coordinates[0][0] // First point of the first line
+                            };
+                        } else if (geomData.type === 'Point') {
+                            geometry = geomData;
+                        } else {
+                            // Fallback to center point if geometry is complex
+                            geometry = {
+                                type: 'Point',
+                                coordinates: [144.9631, -37.8136] // Melbourne center
+                            };
+                        }
+                    } catch (e) {
+                        console.warn('Invalid geometry for route', route.route_id, e);
+                        geometry = {
+                            type: 'Point',
+                            coordinates: [144.9631, -37.8136] // Melbourne center fallback
+                        };
+                    }
+                } else {
+                    // Fallback: generate realistic coordinates within Melbourne bounds
+                    const seed = route.route_id;
+                    const melbourneBounds = {
+                        minLng: 144.5, maxLng: 145.5,
+                        minLat: -38.2, maxLat: -37.5
+                    };
+                    
+                    const lng = melbourneBounds.minLng + (seed * 0.001) % (melbourneBounds.maxLng - melbourneBounds.minLng);
+                    const lat = melbourneBounds.minLat + (seed * 0.0015) % (melbourneBounds.maxLat - melbourneBounds.minLat);
+                    const finalLat = lat > -38.0 ? lat : -37.8 + (seed * 0.0005) % 0.3;
+                    
+                    geometry = {
+                        type: 'Point',
+                        coordinates: [lng, finalLat]
+                    };
                 }
-            }));
+                
+                return {
+                    type: 'Feature',
+                    properties: {
+                        route_id: route.route_id,
+                        route_name: route.route_name,
+                        safety_score: route.final_safety_score,
+                        safety_level: route.safety_level,
+                        safety_color: route.safety_color,
+                        length_km: route.length_km,
+                        route_type: route.route_type
+                    },
+                    geometry: geometry
+                };
+            });
+            
+            console.log(`Created ${features.length} features for map`);
             
             // Add source
             map.addSource('safety-routes', {

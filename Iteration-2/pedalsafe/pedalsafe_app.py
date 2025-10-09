@@ -1331,7 +1331,7 @@ def api_quiz():
 @app.get("/api/v6/safety-scores")
 def api_safety_scores():
     """
-    Get safety scores for all routes
+    Get safety scores for all routes with real geometry
     Query parameters:
       limit (int, optional) - Limit number of records returned, default 100
       min_score (float, optional) - Minimum safety score
@@ -1363,6 +1363,7 @@ def api_safety_scores():
             """)
             params["safety_level"] = safety_level
         
+        # First get safety scores
         sql = text(f"""
             SELECT 
                 route_id,
@@ -1394,11 +1395,43 @@ def api_safety_scores():
         
         with engine.begin() as conn:
             rows = conn.execute(sql, params).mappings().all()
+            
+            # Now get geometry for each route within the same connection
+            result_data = []
+            for row in rows:
+                route_data = dict(row)
+                
+                # Convert Decimal to float for JSON serialization
+                for key, value in route_data.items():
+                    if hasattr(value, '__class__') and 'Decimal' in str(value.__class__):
+                        route_data[key] = float(value)
+                
+                # Get geometry for this route
+                try:
+                    geom_sql = text("""
+                        SELECT ST_AsGeoJSON(geom) as geometry
+                        FROM bicycle_routes 
+                        WHERE route_id = :route_id AND geom IS NOT NULL
+                    """)
+                    
+                    geom_result = conn.execute(geom_sql, {"route_id": route_data["route_id"]}).mappings().first()
+                    if geom_result and geom_result["geometry"]:
+                        route_data["geometry"] = geom_result["geometry"]
+                    else:
+                        # Fallback: use a default coordinate in Melbourne
+                        route_data["geometry"] = '{"type":"Point","coordinates":[144.9631,-37.8136]}'
+                
+                except Exception as e:
+                    # Log the error and use fallback
+                    print(f"Geometry query error for route {route_data['route_id']}: {str(e)}")
+                    route_data["geometry"] = '{"type":"Point","coordinates":[144.9631,-37.8136]}'
+                
+                result_data.append(route_data)
         
         return jsonify({
             "success": True,
-            "data": [dict(row) for row in rows],
-            "count": len(rows)
+            "data": result_data,
+            "count": len(result_data)
         })
         
     except Exception as e:
