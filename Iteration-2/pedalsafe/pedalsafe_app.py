@@ -41,7 +41,7 @@ STREET_FURNITURE_TABLE = os.getenv("STREET_FURNITURE_TABLE", "street_furniture")
 print(f"[Epic3] Using table: {STREET_FURNITURE_TABLE}")
 
 # Epic 5 config
-STREET_LIGHTS_TABLE = os.getenv("STREET_LIGHTS_TABLE", "street_lights")
+STREET_LIGHTS_TABLE = os.getenv("STREET_LIGHTS_TABLE", "street_light")
 print(f"[Epic5] Using table: {STREET_LIGHTS_TABLE}")
 
 # Severity colors used by the frontend legend
@@ -1400,7 +1400,7 @@ def api_quiz():
 @app.get("/api/v5/street-lights")
 def api_street_lights():
     """
-    获取街灯数据
+    get street light data
     Query params:
       south, west, north, east (required) - bounding box
       limit (optional, default 1000, max 5000)
@@ -1471,10 +1471,10 @@ def api_street_lights():
 @app.get("/api/v5/lighting-density")
 def api_lighting_density():
     """
-    生成照明密度热力图数据
+    generate lighting density heatmap data
     Query params:
       south, west, north, east (required) - bounding box
-      grid_size (optional, default 100) - 网格大小（米）
+      grid_size (optional, default 100) - grid size (meters)
     """
     q = request.args
     try:
@@ -1485,13 +1485,13 @@ def api_lighting_density():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    grid_size = float(q.get("grid_size", 100))  # 100米网格
+    grid_size = float(q.get("grid_size", 100))  # 100m grid
 
     sql = text(f"""
         WITH grid AS (
             SELECT 
                 ST_MakeEnvelope(
-                    :west + (i * :grid_size / 111320.0),  -- 转换为度
+                    :west + (i * :grid_size / 111320.0),  -- convert to degrees
                     :south + (j * :grid_size / 111320.0),
                     :west + ((i + 1) * :grid_size / 111320.0),
                     :south + ((j + 1) * :grid_size / 111320.0),
@@ -1520,7 +1520,7 @@ def api_lighting_density():
             -- 计算密度分数 (0-100)
             LEAST(100, (light_count * 10 + COALESCE(avg_condition, 0) * 5 + COALESCE(avg_wattage, 0) / 10)) as density_score
         FROM lighting_counts
-        WHERE light_count > 0 OR (i % 5 = 0 AND j % 5 = 0)  -- 减少数据量
+        WHERE light_count > 0 OR (i % 5 = 0 AND j % 5 = 0)  -- reduce data volume
         ORDER BY i, j
     """)
 
@@ -1558,7 +1558,7 @@ def api_lighting_density():
 @app.get("/api/v5/route-lighting-score")
 def api_route_lighting_score():
     """
-    计算路线的照明评分
+    calculate the lighting score of a route
     Query params:
       route_geometry (required) - GeoJSON LineString
     """
