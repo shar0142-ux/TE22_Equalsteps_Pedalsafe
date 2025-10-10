@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Epic 5.0: Night & Visibility Safety - PedalSafe</title>
+    <link rel="icon" type="image/png" href="/assets/img/favicon.png">
+
+    <!-- Mapbox CSS -->
+    <link href='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css' rel='stylesheet' />
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/assets/css/styles.css">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .header p {
+            margin: 10px 0 0 0;
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 120px);
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .control-panel {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .control-panel h3 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+            font-size: 1.3em;
+        }
+
+        .layer-controls {
+            margin-bottom: 20px;
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .layer-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .layer-item input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        .layer-item label {
+            flex: 1;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .layer-legend {
+            margin-left: 10px;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+
+        .heatmap-legend {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .heatmap-legend h4 {
+            margin: 0 0 10px 0;
+            font-size: 0.9em;
+            color: #2c3e50;
+        }
+
+        .legend-gradient {
+            height: 20px;
+            background: linear-gradient(to right, #1a1a1a, #4a4a4a, #7a7a7a, #aaaaaa, #d4d4d4, #ffff00, #ffd700);
+            border-radius: 3px;
+            margin-bottom: 5px;
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .route-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .route-info h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+        }
+
+        .lighting-score {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .score-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-right: 10px;
+            color: #2c3e50;
+        }
+
+        .score-bar {
+            flex: 1;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(to right, #e74c3c, #f39c12, #f1c40f, #2ecc71);
+            transition: width 0.3s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 8px;
+            background: white;
+            border-radius: 3px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        .back-button:hover {
+            background: white;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 200px;
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+
+            .map-container {
+                height: calc(100vh - 320px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌙 Epic 5.0: Night & Visibility Safety</h1>
+        <p>Street Lighting Heatmap & Route Lighting Analysis</p>
+    </div>
+
+    <button class="back-button" onclick="window.location.href='/iteration2/epics'">
+        ← Back to Epics
+    </button>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="control-panel">
+                <h3>🔧 Layer Controls</h3>
+                <div class="layer-controls">
+                    <div class="layer-item">
+                        <input type="checkbox" id="progressiveClustersLayer" checked>
+                        <label for="progressiveClustersLayer">Progressive Clustering</label>
+                        <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="streetLightsLayer">
+                        <label for="streetLightsLayer">Individual Street Lights</label>
+                        <div class="layer-legend" style="background: #FFD700;"></div>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="heatmapLayer">
+                        <label for="heatmapLayer">Lighting Density Heatmap</label>
+                        <div class="layer-legend" style="background: linear-gradient(to right, #1a1a1a, #ffff00);"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
+                    <strong>Data Information:</strong><br>
+                    • All street lights displayed (100,000+ records)<br>
+                    • Heatmap shows lighting density distribution<br>
+                    • All street lights with brightness > 0 are included<br>
+                    • Route analysis calculates lighting safety scores
+                </div>
+
+                <div class="heatmap-legend" id="heatmapLegend" style="display: none;">
+                    <h4>Lighting Density</h4>
+                <div class="legend-gradient" style="background: linear-gradient(to right, #2c3e50, #8e44ad, #e74c3c, #f39c12, #f1c40f, #2ecc71);"></div>
+                <div class="legend-labels">
+                    <span>No Light</span>
+                    <span>Excellent</span>
+                </div>
+                </div>
+            </div>
+
+            <div class="route-info" id="routeInfo" style="display: none;">
+                <h4>🛣️ Route Lighting Analysis</h4>
+                <div class="lighting-score">
+                    <div class="score-value" id="lightingScoreValue">--</div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="lightingScoreFill" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalLights">--</div>
+                        <div class="stat-label">Total Lights</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="avgCondition">--</div>
+                        <div class="stat-label">Avg Condition</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="closeLights">--</div>
+                        <div class="stat-label">Close Lights</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="avgDistance">--</div>
+                        <div class="stat-label">Avg Distance (m)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="loading" id="loadingIndicator" style="display: none;">
+                <p>Loading lighting data...</p>
+            </div>
+
+            <div id="errorContainer"></div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <!-- Mapbox GL JS -->
+    <script src='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js'></script>
+
+    <script>
+        // Initialize map
+        mapboxgl.accessToken = '{{ mapbox_token }}';
+
+        const             map = new mapboxgl.Map({
+                container: 'map',
+                style: 'mapbox://styles/mapbox/light-v11',  // 使用浅色/灰白样式
+                center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
+                zoom: {{ initial_view.zoom }}
+            });
+
+        // Global variables
+        let streetLightsSource = null;
+        let heatmapSource = null;
+        let currentRoute = null;
+        let currentClusterLevel = 500; // Start with large clusters
+        let currentClusterCenter = null;
+        let currentClusterZoom = null;
+
+        // Layer control elements
+        const streetLightsCheckbox = document.getElementById('streetLightsLayer');
+        const heatmapCheckbox = document.getElementById('heatmapLayer');
+        const heatmapLegend = document.getElementById('heatmapLegend');
+        const routeInfo = document.getElementById('routeInfo');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorContainer = document.getElementById('errorContainer');
+
+        // Initialize map layers
+        map.on('load', function() {
+            initializeLayers();
+            loadStreetLights();
+        });
+
+        // Layer control event listeners
+        streetLightsCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                loadStreetLights();
+            } else {
+                removeStreetLightsLayer();
+            }
+        });
+
+        // Progressive clustering checkbox event listener
+        const progressiveClustersCheckbox = document.getElementById('progressiveClustersLayer');
+        progressiveClustersCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                // Reset to large clusters when enabling
+                currentClusterLevel = 500;
+                loadProgressiveClusters();
+            } else {
+                removeProgressiveClusterLayers();
+            }
+        });
+
+        heatmapCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                loadHeatmapData();
+                heatmapLegend.style.display = 'block';
+            } else {
+                removeHeatmapLayer();
+                heatmapLegend.style.display = 'none';
+            }
+        });
+
+        // Map moveend event to reload data
+        map.on('moveend', function() {
+            if (streetLightsCheckbox.checked) {
+                loadStreetLights();
+            }
+            if (progressiveClustersCheckbox.checked) {
+                loadProgressiveClusters();
+            }
+            if (heatmapCheckbox.checked) {
+                loadHeatmapData();
+            }
+        });
+
+        function initializeLayers() {
+            // Add street lights source
+            if (!map.getSource('street-lights')) {
+                map.addSource('street-lights', {
+                    type: 'geojson',
+                    data: {
+                        type: 'FeatureCollection',
+                        features: []
+                    }
+                });
+            }
+
+            // Add heatmap source (using street lights data)
+            if (!map.getSource('street-lights-heatmap')) {
+                map.addSource('street-lights-heatmap', {
+                    type: 'geojson',
+                    data: {
+                        type: 'FeatureCollection',
+                        features: []
+                    }
+                });
+            }
+
+            // Add multiple cluster sources for different sizes
+            if (!map.getSource('large-clusters')) {
+                map.addSource('large-clusters', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features: [] }
+                });
+            }
+            if (!map.getSource('medium-clusters')) {
+                map.addSource('medium-clusters', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features: [] }
+                });
+            }
+            if (!map.getSource('small-clusters')) {
+                map.addSource('small-clusters', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features: [] }
+                });
+            }
+        }
+
+        function loadStreetLights() {
+            showLoading();
+
+            const bounds = map.getBounds();
+            const params = new URLSearchParams({
+                south: bounds.getSouth(),
+                west: bounds.getWest(),
+                north: bounds.getNorth(),
+                east: bounds.getEast(),
+                limit: 15000
+            });
+
+            fetch(`/api/v5/street-lights?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    const features = data.items.map(light => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [light.lon, light.lat]
+                        },
+                        properties: {
+                            id: light.id,
+                            light_id: light.light_id,
+                            light_type: light.light_type,
+                            wattage: light.wattage,
+                            condition_rating: light.condition_rating,
+                            color: light.color,
+                            icon: light.icon
+                        }
+                    }));
+
+                    map.getSource('street-lights').setData({
+                        type: 'FeatureCollection',
+                        features: features
+                    });
+
+                    addStreetLightsLayer();
+                    hideLoading();
+                })
+                .catch(error => {
+                    showError('Failed to load street lights: ' + error.message);
+                    hideLoading();
+                });
+        }
+
+        function addStreetLightsLayer() {
+            if (map.getLayer('street-lights-layer')) {
+                return;
+            }
+
+            map.addLayer({
+                id: 'street-lights-layer',
+                type: 'circle',
+                source: 'street-lights',
+                paint: {
+                    'circle-radius': {
+                        'base': 1.75,
+                        'stops': [[12, 2], [22, 4]]
+                    },
+                    'circle-color': [
+                        'case',
+                        ['==', ['get', 'light_type'], 'LED'], '#FFD700',
+                        ['==', ['get', 'light_type'], 'Sodium'], '#FFA500', 
+                        ['==', ['get', 'light_type'], 'Halogen'], '#FFFF00',
+                        ['==', ['get', 'light_type'], 'Fluorescent'], '#87CEEB',
+                        '#FFD700'  
+                    ],
+                    'circle-stroke-width': 1,
+                    'circle-stroke-color': '#ffffff',
+                    'circle-opacity': 0.9
+                }
+            });
+
+            // Add click event
+            map.on('click', 'street-lights-layer', function(e) {
+                const feature = e.features[0];
+                const props = feature.properties;
+
+                new mapboxgl.Popup()
+                    .setLngLat(e.lngLat)
+                    .setHTML(`
+                        <div style="padding: 10px;">
+                            <h4>${props.icon} Street Light</h4>
+                            <p><strong>Type:</strong> ${props.light_type}</p>
+                            <p><strong>Wattage:</strong> ${props.wattage || 'N/A'}W</p>
+                            <p><strong>Condition:</strong> ${props.condition_rating || 'N/A'}/5</p>
+                        </div>
+                    `)
+                    .addTo(map);
+            });
+
+            // Change cursor on hover
+            map.on('mouseenter', 'street-lights-layer', function() {
+                map.getCanvas().style.cursor = 'pointer';
+            });
+
+            map.on('mouseleave', 'street-lights-layer', function() {
+                map.getCanvas().style.cursor = '';
+            });
+        }
+
+        function removeStreetLightsLayer() {
+            if (map.getLayer('street-lights-layer')) {
+                map.removeLayer('street-lights-layer');
+            }
+        }
+
+        function loadClusteredLights(radius, sourceName, layerName) {
+            showLoading();
+
+            const bounds = map.getBounds();
+            const params = new URLSearchParams({
+                south: bounds.getSouth(),
+                west: bounds.getWest(),
+                north: bounds.getNorth(),
+                east: bounds.getEast(),
+                cluster_radius: radius
+            });
+
+            fetch(`/api/v5/street-lights-clustered?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    const features = data.clusters.map(cluster => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [cluster.lon, cluster.lat]
+                        },
+                        properties: {
+                            cluster_id: cluster.cluster_id,
+                            light_count: cluster.light_count,
+                            dominant_type: cluster.dominant_type,
+                            avg_brightness: cluster.avg_brightness,
+                            avg_condition: cluster.avg_condition,
+                            cluster_score: cluster.cluster_score,
+                            color: cluster.color,
+                            icon: cluster.icon
+                        }
+                    }));
+
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+
+                    map.getSource(sourceName).setData(geojson);
+                    addClusteredLightsLayer(sourceName, layerName, radius);
+                    hideLoading();
+                })
+                .catch(error => {
+                    showError('Failed to load clustered lights data: ' + error.message);
+                    hideLoading();
+                });
+        }
+
+        function loadLargeClusters() {
+            loadClusteredLights(500, 'large-clusters', 'large-clusters-layer');
+        }
+
+        function loadMediumClusters() {
+            loadClusteredLights(200, 'medium-clusters', 'medium-clusters-layer');
+        }
+
+        function loadSmallClusters() {
+            loadClusteredLights(100, 'small-clusters', 'small-clusters-layer');
+        }
+
+        // Progressive clustering system
+        function loadProgressiveClusters() {
+            showLoading();
+
+            const bounds = map.getBounds();
+            const params = new URLSearchParams({
+                south: bounds.getSouth(),
+                west: bounds.getWest(),
+                north: bounds.getNorth(),
+                east: bounds.getEast(),
+                cluster_radius: currentClusterLevel
+            });
+
+            fetch(`/api/v5/street-lights-clustered?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    const features = data.clusters.map(cluster => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [cluster.lon, cluster.lat]
+                        },
+                        properties: {
+                            cluster_id: cluster.cluster_id,
+                            light_count: cluster.light_count,
+                            dominant_type: cluster.dominant_type,
+                            avg_brightness: cluster.avg_brightness,
+                            avg_condition: cluster.avg_condition,
+                            cluster_score: cluster.cluster_score,
+                            color: cluster.color,
+                            icon: cluster.icon,
+                            cluster_level: currentClusterLevel
+                        }
+                    }));
+
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+
+                    // Clear existing progressive cluster layers
+                    removeProgressiveClusterLayers();
+
+                    // Add new progressive cluster layer
+                    map.addSource('progressive-clusters', {
+                        type: 'geojson',
+                        data: geojson
+                    });
+
+                    addProgressiveClusterLayer();
+                    hideLoading();
+                })
+                .catch(error => {
+                    showError('Failed to load progressive clusters: ' + error.message);
+                    hideLoading();
+                });
+        }
+
+        function addProgressiveClusterLayer() {
+            if (map.getLayer('progressive-clusters-layer')) {
+                return;
+            }
+
+            // Calculate size based on current cluster level
+            const baseSize = currentClusterLevel === 500 ? 25 : currentClusterLevel === 200 ? 18 : 12;
+            const maxSize = currentClusterLevel === 500 ? 60 : currentClusterLevel === 200 ? 40 : 30;
+
+            // Add progressive cluster layer
+            map.addLayer({
+                id: 'progressive-clusters-layer',
+                type: 'circle',
+                source: 'progressive-clusters',
+                paint: {
+                    'circle-radius': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'light_count'],
+                        10, baseSize,
+                        50, baseSize + 8,
+                        100, baseSize + 15,
+                        500, baseSize + 20,
+                        1000, maxSize
+                    ],
+                    'circle-color': ['get', 'color'],
+                    'circle-stroke-width': 3,
+                    'circle-stroke-color': '#ffffff',
+                    'circle-opacity': 0.9
+                }
+            });
+
+            // Add text labels
+            map.addLayer({
+                id: 'progressive-clusters-labels',
+                type: 'symbol',
+                source: 'progressive-clusters',
+                layout: {
+                    'text-field': ['get', 'light_count'],
+                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+                    'text-size': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'light_count'],
+                        10, 12,
+                        50, 14,
+                        100, 16,
+                        500, 18,
+                        1000, 20
+                    ],
+                    'text-offset': [0, 0],
+                    'text-anchor': 'center'
+                },
+                paint: {
+                    'text-color': '#000000',
+                    'text-halo-color': '#ffffff',
+                    'text-halo-width': 3
+                }
+            });
+
+            // Add click event for progressive drilling down
+            map.on('click', 'progressive-clusters-layer', function(e) {
+                const feature = e.features[0];
+                const props = feature.properties;
+
+                // Determine next cluster level
+                let nextLevel;
+                if (currentClusterLevel === 500) {
+                    nextLevel = 200;
+                } else if (currentClusterLevel === 200) {
+                    nextLevel = 100;
+                } else if (currentClusterLevel === 100) {
+                    // Show individual lights in this area
+                    showIndividualLightsInArea(e.lngLat, props);
+                    return;
+                }
+
+                // Update cluster level and center
+                currentClusterLevel = nextLevel;
+                currentClusterCenter = e.lngLat;
+                currentClusterZoom = map.getZoom();
+
+                // Zoom in and reload clusters
+                map.flyTo({
+                    center: e.lngLat,
+                    zoom: Math.min(map.getZoom() + 2, 18),
+                    duration: 1000
+                });
+
+                // Reload clusters after zoom animation
+                setTimeout(() => {
+                    loadProgressiveClusters();
+                }, 1200);
+
+                // Show info popup
+                new mapboxgl.Popup()
+                    .setLngLat(e.lngLat)
+                    .setHTML(`
+                        <div style="padding: 10px;">
+                            <h4>${props.icon} ${props.dominant_type} Cluster (${currentClusterLevel}m)</h4>
+                            <p><strong>Light Count:</strong> ${props.light_count}</p>
+                            <p><strong>Drilling down to:</strong> ${nextLevel}m clusters</p>
+                            <p><em>Click to explore further...</em></p>
+                        </div>
+                    `)
+                    .addTo(map);
+            });
+
+            // Change cursor on hover
+            map.on('mouseenter', 'progressive-clusters-layer', function() {
+                map.getCanvas().style.cursor = 'pointer';
+            });
+
+            map.on('mouseleave', 'progressive-clusters-layer', function() {
+                map.getCanvas().style.cursor = '';
+            });
+        }
+
+        function showIndividualLightsInArea(center, clusterProps) {
+            // Show individual street lights in the clicked cluster area
+            const radius = 0.001; // Small radius around the click point
+            const bounds = {
+                south: center.lat - radius,
+                north: center.lat + radius,
+                west: center.lng - radius,
+                east: center.lng + radius
+            };
+
+            const params = new URLSearchParams({
+                south: bounds.south,
+                west: bounds.west,
+                north: bounds.north,
+                east: bounds.east,
+                limit: 1000
+            });
+
+            fetch(`/api/v5/street-lights?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    // Clear progressive clusters
+                    removeProgressiveClusterLayers();
+
+                    // Show individual lights
+                    const features = data.items.map(light => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [light.lon, light.lat]
+                        },
+                        properties: {
+                            id: light.id,
+                            light_id: light.light_id,
+                            light_type: light.light_type,
+                            wattage: light.wattage,
+                            condition_rating: light.condition_rating,
+                            color: light.color,
+                            icon: light.icon
+                        }
+                    }));
+
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+
+                    map.getSource('street-lights').setData(geojson);
+                    addStreetLightsLayer();
+
+                    // Show info popup
+                    new mapboxgl.Popup()
+                        .setLngLat(center)
+                        .setHTML(`
+                            <div style="padding: 10px;">
+                                <h4>${clusterProps.icon} Individual Street Lights</h4>
+                                <p><strong>Showing:</strong> ${features.length} lights in this area</p>
+                                <p><strong>Original Cluster:</strong> ${clusterProps.light_count} lights</p>
+                                <p><em>Individual light details visible</em></p>
+                            </div>
+                        `)
+                        .addTo(map);
+                })
+                .catch(error => {
+                    showError('Failed to load individual lights: ' + error.message);
+                });
+        }
+
+        function removeProgressiveClusterLayers() {
+            if (map.getLayer('progressive-clusters-labels')) {
+                map.removeLayer('progressive-clusters-labels');
+            }
+            if (map.getLayer('progressive-clusters-layer')) {
+                map.removeLayer('progressive-clusters-layer');
+            }
+            if (map.getSource('progressive-clusters')) {
+                map.removeSource('progressive-clusters');
+            }
+        }
+
+        function addClusteredLightsLayer(sourceName, layerName, radius) {
+            if (map.getLayer(layerName)) {
+                return;
+            }
+
+            // Calculate size based on cluster radius
+            const baseSize = radius === 500 ? 20 : radius === 200 ? 15 : 10;
+            const maxSize = radius === 500 ? 50 : radius === 200 ? 35 : 25;
+
+            // Add clustered lights layer
+            map.addLayer({
+                id: layerName,
+                type: 'circle',
+                source: sourceName,
+                paint: {
+                    'circle-radius': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'light_count'],
+                        10, baseSize,
+                        50, baseSize + 5,
+                        100, baseSize + 10,
+                        500, baseSize + 15,
+                        1000, maxSize
+                    ],
+                    'circle-color': ['get', 'color'],
+                    'circle-stroke-width': 2,
+                    'circle-stroke-color': '#ffffff',
+                    'circle-opacity': 0.8
+                }
+            });
+
+            // Add text labels for cluster counts
+            map.addLayer({
+                id: layerName + '-labels',
+                type: 'symbol',
+                source: sourceName,
+                layout: {
+                    'text-field': ['get', 'light_count'],
+                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+                    'text-size': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'light_count'],
+                        10, 10,
+                        50, 12,
+                        100, 14,
+                        500, 16,
+                        1000, 18
+                    ],
+                    'text-offset': [0, 0],
+                    'text-anchor': 'center'
+                },
+                paint: {
+                    'text-color': '#000000',
+                    'text-halo-color': '#ffffff',
+                    'text-halo-width': 2
+                }
+            });
+
+            // Add click event for cluster info
+            map.on('click', layerName, function(e) {
+                const feature = e.features[0];
+                const props = feature.properties;
+
+                new mapboxgl.Popup()
+                    .setLngLat(e.lngLat)
+                    .setHTML(`
+                        <div style="padding: 10px;">
+                            <h4>${props.icon} ${props.dominant_type} Light Cluster (${radius}m)</h4>
+                            <p><strong>Light Count:</strong> ${props.light_count}</p>
+                            <p><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
+                            <p><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
+                            <p><strong>Cluster Score:</strong> ${props.cluster_score.toFixed(1)}</p>
+                        </div>
+                    `)
+                    .addTo(map);
+            });
+
+            // Change cursor on hover
+            map.on('mouseenter', layerName, function() {
+                map.getCanvas().style.cursor = 'pointer';
+            });
+
+            map.on('mouseleave', layerName, function() {
+                map.getCanvas().style.cursor = '';
+            });
+        }
+
+        function removeClusteredLightsLayer(layerName) {
+            if (map.getLayer(layerName + '-labels')) {
+                map.removeLayer(layerName + '-labels');
+            }
+            if (map.getLayer(layerName)) {
+                map.removeLayer(layerName);
+            }
+        }
+
+        function removeLargeClustersLayer() {
+            removeClusteredLightsLayer('large-clusters-layer');
+        }
+
+        function removeMediumClustersLayer() {
+            removeClusteredLightsLayer('medium-clusters-layer');
+        }
+
+        function removeSmallClustersLayer() {
+            removeClusteredLightsLayer('small-clusters-layer');
+        }
+
+        function loadHeatmapData() {
+            showLoading();
+
+            const bounds = map.getBounds();
+            const params = new URLSearchParams({
+                south: bounds.getSouth(),
+                west: bounds.getWest(),
+                north: bounds.getNorth(),
+                east: bounds.getEast(),
+                limit: 20000  // Get all points for complete heatmap
+            });
+
+            fetch(`/api/v5/street-lights?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    // Convert street lights to heatmap features
+                    const features = data.items.map(light => ({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'Point',
+                            coordinates: [light.lon, light.lat]
+                        },
+                        properties: {
+                            weight: light.label || 1  // Use label as weight for heatmap intensity
+                        }
+                    }));
+
+                    const geojson = {
+                        type: 'FeatureCollection',
+                        features: features
+                    };
+
+                    map.getSource('street-lights-heatmap').setData(geojson);
+                    addHeatmapLayer();
+                    hideLoading();
+                })
+                .catch(error => {
+                    showError('Failed to load heatmap data: ' + error.message);
+                    hideLoading();
+                });
+        }
+
+        function addHeatmapLayer() {
+            if (map.getLayer('lighting-heatmap-layer')) {
+                return;
+            }
+
+            // Add the heatmap layer
+            map.addLayer({
+                id: 'lighting-heatmap-layer',
+                type: 'heatmap',
+                source: 'street-lights-heatmap',
+                maxzoom: 15,
+                paint: {
+                    // Increase the heatmap weight based on frequency and property magnitude
+                    'heatmap-weight': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'weight'],
+                        0, 0,
+                        6, 1
+                    ],
+                    // Increase the heatmap color weight weight by zoom level
+                    // heatmap-intensity is a multiplier on top of heatmap-weight
+                    'heatmap-intensity': [
+                        'interpolate',
+                        ['linear'],
+                        ['zoom'],
+                        0, 1,
+                        15, 3
+                    ],
+                    // Color ramp for heatmap.  Domain is 0 (low) to 1 (high).
+                    // Begin color ramp at 0-stop with a 0-transparancy color
+                    // to create a blur-like effect.
+                    'heatmap-color': [
+                        'interpolate',
+                        ['linear'],
+                        ['heatmap-density'],
+                        0, 'rgba(44, 62, 80, 0)',
+                        0.1, 'rgba(142, 68, 173, 0.7)',
+                        0.3, 'rgba(231, 76, 60, 0.8)',
+                        0.5, 'rgba(243, 156, 18, 0.9)',
+                        0.7, 'rgba(241, 196, 15, 1)',
+                        1, 'rgba(46, 204, 113, 1)'
+                    ],
+                    // Adjust the heatmap radius by zoom level
+                    'heatmap-radius': [
+                        'interpolate',
+                        ['linear'],
+                        ['zoom'],
+                        0, 2,
+                        15, 20
+                    ],
+                    // Transition from heatmap to circle layer by zoom level
+                    'heatmap-opacity': [
+                        'interpolate',
+                        ['linear'],
+                        ['zoom'],
+                        7, 1,
+                        15, 0
+                    ]
+                }
+            });
+        }
+
+        function removeHeatmapLayer() {
+            if (map.getLayer('lighting-heatmap-layer')) {
+                map.removeLayer('lighting-heatmap-layer');
+            }
+        }
+
+        function analyzeRoute(routeGeometry) {
+            if (!routeGeometry) return;
+
+            showLoading();
+
+            const params = new URLSearchParams({
+                route_geometry: JSON.stringify(routeGeometry)
+            });
+
+            fetch(`/api/v5/route-lighting-score?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    updateRouteInfo(data);
+                    hideLoading();
+                })
+                .catch(error => {
+                    showError('Failed to analyze route lighting: ' + error.message);
+                    hideLoading();
+                });
+        }
+
+        function updateRouteInfo(data) {
+            routeInfo.style.display = 'block';
+
+            document.getElementById('lightingScoreValue').textContent = Math.round(data.lighting_score);
+            document.getElementById('lightingScoreFill').style.width = data.lighting_score + '%';
+            document.getElementById('totalLights').textContent = data.total_lights;
+            document.getElementById('avgCondition').textContent = data.avg_condition.toFixed(1);
+            document.getElementById('closeLights').textContent = data.close_lights;
+            document.getElementById('avgDistance').textContent = Math.round(data.avg_distance);
+        }
+
+        function showLoading() {
+            loadingIndicator.style.display = 'block';
+        }
+
+        function hideLoading() {
+            loadingIndicator.style.display = 'none';
+        }
+
+        function showError(message) {
+            errorContainer.innerHTML = `<div class="error">${message}</div>`;
+        }
+
+        function clearError() {
+            errorContainer.innerHTML = '';
+        }
+
+        // Demo route analysis (you can integrate this with your route planning)
+        function demoRouteAnalysis() {
+            // Example route geometry (you would get this from your route planning system)
+            const demoRoute = {
+                type: 'LineString',
+                coordinates: [
+                    [144.9631, -37.8136],
+                    [144.9641, -37.8146],
+                    [144.9651, -37.8156]
+                ]
+            };
+
+            analyzeRoute(demoRoute);
+        }
+
+        // Add demo button for testing
+        setTimeout(() => {
+            const demoButton = document.createElement('button');
+            demoButton.textContent = 'Demo Route Analysis';
+            demoButton.style.cssText = `
+                position: absolute;
+                top: 80px;
+                left: 20px;
+                background: rgba(255, 255, 255, 0.9);
+                border: none;
+                padding: 10px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-weight: 500;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                z-index: 1000;
+            `;
+            demoButton.onclick = demoRouteAnalysis;
+            document.body.appendChild(demoButton);
+        }, 1000);
+    </script>
+</body>
+</html>
