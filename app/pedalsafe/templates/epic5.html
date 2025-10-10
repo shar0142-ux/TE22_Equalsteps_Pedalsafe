@@ -138,70 +138,6 @@
             color: #666;
         }
 
-        .route-info {
-            margin-top: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 5px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .route-info h4 {
-            margin: 0 0 10px 0;
-            color: #2c3e50;
-        }
-
-        .lighting-score {
-            display: flex;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .score-value {
-            font-size: 1.5em;
-            font-weight: bold;
-            margin-right: 10px;
-            color: #2c3e50;
-        }
-
-        .score-bar {
-            flex: 1;
-            height: 20px;
-            background: #e0e0e0;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .score-fill {
-            height: 100%;
-            background: linear-gradient(to right, #e74c3c, #f39c12, #f1c40f, #2ecc71);
-            transition: width 0.3s ease;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .stat-item {
-            text-align: center;
-            padding: 8px;
-            background: white;
-            border-radius: 3px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .stat-value {
-            font-weight: bold;
-            color: #2c3e50;
-        }
-
-        .stat-label {
-            font-size: 0.8em;
-            color: #666;
-        }
 
         .loading {
             text-align: center;
@@ -216,6 +152,28 @@
             border-radius: 5px;
             margin: 10px 0;
             border: 1px solid #f5c6cb;
+            position: relative;
+        }
+
+        .error-close {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #721c24;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error-close:hover {
+            color: #000;
         }
 
         .back-button {
@@ -257,7 +215,7 @@
 <body>
     <div class="header">
         <h1>🌙 Epic 5.0: Night & Visibility Safety</h1>
-        <p>Street Lighting Heatmap & Route Lighting Analysis</p>
+        <p>Street Lighting Heatmap & Clustering Analysis</p>
     </div>
 
     <button class="back-button" onclick="window.location.href='/iteration2/epics'">
@@ -267,21 +225,21 @@
     <div class="container">
         <div class="sidebar">
             <div class="control-panel">
-                <h3>🔧 Layer Controls</h3>
+                <h3>Map Display Options</h3>
                 <div class="layer-controls">
                     <div class="layer-item">
-                        <input type="checkbox" id="progressiveClustersLayer" checked>
-                        <label for="progressiveClustersLayer">Progressive Clustering</label>
+                        <input type="checkbox" id="progressiveClustersLayer">
+                        <label for="progressiveClustersLayer">Street Light Clusters (Click to explore)</label>
                         <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
                     </div>
                     <div class="layer-item">
                         <input type="checkbox" id="streetLightsLayer">
-                        <label for="streetLightsLayer">Individual Street Lights</label>
+                        <label for="streetLightsLayer">Individual Street Lights (Detailed view)</label>
                         <div class="layer-legend" style="background: #FFD700;"></div>
                     </div>
                     <div class="layer-item">
                         <input type="checkbox" id="heatmapLayer">
-                        <label for="heatmapLayer">Lighting Density Heatmap</label>
+                        <label for="heatmapLayer">Lighting Density Heatmap (Hot/Cold areas)</label>
                         <div class="layer-legend" style="background: linear-gradient(to right, #1a1a1a, #ffff00);"></div>
                     </div>
                 </div>
@@ -291,7 +249,7 @@
                     • All street lights displayed (100,000+ records)<br>
                     • Heatmap shows lighting density distribution<br>
                     • All street lights with brightness > 0 are included<br>
-                    • Route analysis calculates lighting safety scores
+                    • Progressive clustering for detailed exploration
                 </div>
 
                 <div class="heatmap-legend" id="heatmapLegend" style="display: none;">
@@ -304,33 +262,6 @@
                 </div>
             </div>
 
-            <div class="route-info" id="routeInfo" style="display: none;">
-                <h4>🛣️ Route Lighting Analysis</h4>
-                <div class="lighting-score">
-                    <div class="score-value" id="lightingScoreValue">--</div>
-                    <div class="score-bar">
-                        <div class="score-fill" id="lightingScoreFill" style="width: 0%;"></div>
-                    </div>
-                </div>
-                <div class="stats-grid">
-                    <div class="stat-item">
-                        <div class="stat-value" id="totalLights">--</div>
-                        <div class="stat-label">Total Lights</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-value" id="avgCondition">--</div>
-                        <div class="stat-label">Avg Condition</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-value" id="closeLights">--</div>
-                        <div class="stat-label">Close Lights</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-value" id="avgDistance">--</div>
-                        <div class="stat-label">Avg Distance (m)</div>
-                    </div>
-                </div>
-            </div>
 
             <div class="loading" id="loadingIndicator" style="display: none;">
                 <p>Loading lighting data...</p>
@@ -358,6 +289,39 @@
                 zoom: {{ initial_view.zoom }}
             });
 
+        // Add zoom event listener for cluster level management
+        map.on('zoomend', function() {
+            const currentZoom = map.getZoom();
+            
+            // Close popup when zooming to avoid confusion
+            closeCurrentPopup();
+            
+            // Only change cluster level if progressive clustering is enabled
+            if (!progressiveClustersCheckbox.checked) {
+                return;
+            }
+            
+            // Define zoom thresholds for cluster levels
+            if (currentZoom < 11 && currentClusterLevel !== 500) {
+                // Zoomed out - go to level 1 (500m clusters)
+                currentClusterLevel = 500;
+                currentClusterCenter = null;
+                loadProgressiveClusters();
+            } else if (currentZoom >= 11 && currentZoom < 14 && currentClusterLevel !== 200) {
+                // Medium zoom - go to level 2 (200m clusters)
+                if (currentClusterLevel === 500) {
+                    currentClusterLevel = 200;
+                    loadProgressiveClusters();
+                }
+            } else if (currentZoom >= 14 && currentClusterLevel !== 100) {
+                // High zoom - go to level 3 (100m clusters)
+                if (currentClusterLevel === 200) {
+                    currentClusterLevel = 100;
+                    loadProgressiveClusters();
+                }
+            }
+        });
+
         // Global variables
         let streetLightsSource = null;
         let heatmapSource = null;
@@ -365,6 +329,40 @@
         let currentClusterLevel = 500; // Start with large clusters
         let currentClusterCenter = null;
         let currentClusterZoom = null;
+        let currentPopup = null; // Track current popup for smart closing
+        let moveTimeout = null; // Debounce timer for moveend events
+        let isLoading = false; // Prevent multiple simultaneous loads
+
+        // Smart popup management function
+        function closeCurrentPopup() {
+            if (currentPopup) {
+                currentPopup.remove();
+                currentPopup = null;
+            }
+        }
+
+        function createSmartPopup(options) {
+            // Close any existing popup first
+            closeCurrentPopup();
+            
+            // Create new popup and track it
+            currentPopup = new mapboxgl.Popup(options);
+            return currentPopup;
+        }
+
+        // Hover popup management
+        function createHoverPopup(options) {
+            // Close any existing popup first
+            closeCurrentPopup();
+            
+            // Create hover popup (no close button needed)
+            currentPopup = new mapboxgl.Popup({
+                closeButton: false,
+                closeOnClick: false,
+                ...options
+            });
+            return currentPopup;
+        }
 
         // Layer control elements
         const streetLightsCheckbox = document.getElementById('streetLightsLayer');
@@ -377,7 +375,7 @@
         // Initialize map layers
         map.on('load', function() {
             initializeLayers();
-            loadStreetLights();
+            // Don't auto-load any data - let user choose what to display
         });
 
         // Layer control event listeners
@@ -411,17 +409,25 @@
             }
         });
 
-        // Map moveend event to reload data
+        // Map moveend event to reload data with debouncing
         map.on('moveend', function() {
-            if (streetLightsCheckbox.checked) {
-                loadStreetLights();
+            // Clear existing timeout
+            if (moveTimeout) {
+                clearTimeout(moveTimeout);
             }
-            if (progressiveClustersCheckbox.checked) {
-                loadProgressiveClusters();
-            }
-            if (heatmapCheckbox.checked) {
-                loadHeatmapData();
-            }
+            
+            // Set new timeout to debounce rapid movements
+            moveTimeout = setTimeout(() => {
+                if (streetLightsCheckbox.checked) {
+                    loadStreetLights();
+                }
+                if (progressiveClustersCheckbox.checked) {
+                    loadProgressiveClusters();
+                }
+                if (heatmapCheckbox.checked) {
+                    loadHeatmapData();
+                }
+            }, 300); // 300ms debounce delay
         });
 
         function initializeLayers() {
@@ -469,6 +475,12 @@
         }
 
         function loadStreetLights() {
+            // Prevent multiple simultaneous loads
+            if (isLoading) {
+                return;
+            }
+            
+            isLoading = true;
             showLoading();
 
             const bounds = map.getBounds();
@@ -512,10 +524,12 @@
 
                     addStreetLightsLayer();
                     hideLoading();
+                    isLoading = false;
                 })
                 .catch(error => {
                     showError('Failed to load street lights: ' + error.message);
                     hideLoading();
+                    isLoading = false;
                 });
         }
 
@@ -547,31 +561,29 @@
                 }
             });
 
-            // Add click event
-            map.on('click', 'street-lights-layer', function(e) {
+            // Add hover event for street lights
+            map.on('mouseenter', 'street-lights-layer', function(e) {
                 const feature = e.features[0];
                 const props = feature.properties;
 
-                new mapboxgl.Popup()
+                map.getCanvas().style.cursor = 'pointer';
+
+                createHoverPopup()
                     .setLngLat(e.lngLat)
                     .setHTML(`
-                        <div style="padding: 10px;">
-                            <h4>${props.icon} Street Light</h4>
-                            <p><strong>Type:</strong> ${props.light_type}</p>
-                            <p><strong>Wattage:</strong> ${props.wattage || 'N/A'}W</p>
-                            <p><strong>Condition:</strong> ${props.condition_rating || 'N/A'}/5</p>
+                        <div style="padding: 8px; font-size: 12px;">
+                            <h4 style="margin: 0 0 5px 0; font-size: 14px;">${props.icon} Street Light</h4>
+                            <p style="margin: 2px 0;"><strong>Type:</strong> ${props.light_type}</p>
+                            <p style="margin: 2px 0;"><strong>Wattage:</strong> ${props.wattage || 'N/A'}W</p>
+                            <p style="margin: 2px 0;"><strong>Condition:</strong> ${props.condition_rating || 'N/A'}/5</p>
                         </div>
                     `)
                     .addTo(map);
             });
 
-            // Change cursor on hover
-            map.on('mouseenter', 'street-lights-layer', function() {
-                map.getCanvas().style.cursor = 'pointer';
-            });
-
             map.on('mouseleave', 'street-lights-layer', function() {
                 map.getCanvas().style.cursor = '';
+                closeCurrentPopup();
             });
         }
 
@@ -648,6 +660,12 @@
 
         // Progressive clustering system
         function loadProgressiveClusters() {
+            // Prevent multiple simultaneous loads
+            if (isLoading) {
+                return;
+            }
+            
+            isLoading = true;
             showLoading();
 
             const bounds = map.getBounds();
@@ -702,10 +720,12 @@
 
                     addProgressiveClusterLayer();
                     hideLoading();
+                    isLoading = false;
                 })
                 .catch(error => {
                     showError('Failed to load progressive clusters: ' + error.message);
                     hideLoading();
+                    isLoading = false;
                 });
         }
 
@@ -769,61 +789,86 @@
                 }
             });
 
+            // Add hover event for progressive clusters
+            map.on('mouseenter', 'progressive-clusters-layer', function(e) {
+                const feature = e.features[0];
+                const props = feature.properties;
+
+                map.getCanvas().style.cursor = 'pointer';
+
+                // Determine next action based on current level
+                let nextAction = '';
+                if (currentClusterLevel === 500) {
+                    nextAction = 'Click to drill down to 200m clusters';
+                } else if (currentClusterLevel === 200) {
+                    nextAction = 'Click to drill down to 100m clusters';
+                } else if (currentClusterLevel === 100) {
+                    nextAction = 'Click to show individual lights';
+                }
+
+                createHoverPopup()
+                    .setLngLat(e.lngLat)
+                    .setHTML(`
+                        <div style="padding: 8px; font-size: 12px;">
+                            <h4 style="margin: 0 0 5px 0; font-size: 14px;">${props.icon} ${props.dominant_type} Cluster (${currentClusterLevel}m)</h4>
+                            <p style="margin: 2px 0;"><strong>Light Count:</strong> ${props.light_count}</p>
+                            <p style="margin: 2px 0;"><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
+                            <p style="margin: 2px 0;"><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
+                            <p style="margin: 2px 0; color: #007bff; font-weight: bold; font-style: italic;">${nextAction}</p>
+                        </div>
+                    `)
+                    .addTo(map);
+            });
+
+            map.on('mouseleave', 'progressive-clusters-layer', function() {
+                map.getCanvas().style.cursor = '';
+                closeCurrentPopup();
+            });
+
             // Add click event for progressive drilling down
             map.on('click', 'progressive-clusters-layer', function(e) {
                 const feature = e.features[0];
                 const props = feature.properties;
 
-                // Determine next cluster level
+                // Determine next cluster level based on current level
                 let nextLevel;
+                let shouldDrillDown = false;
+                
                 if (currentClusterLevel === 500) {
+                    // From 500m to 200m - always drill down
                     nextLevel = 200;
+                    shouldDrillDown = true;
                 } else if (currentClusterLevel === 200) {
+                    // From 200m to 100m - drill down
                     nextLevel = 100;
+                    shouldDrillDown = true;
                 } else if (currentClusterLevel === 100) {
                     // Show individual lights in this area
                     showIndividualLightsInArea(e.lngLat, props);
                     return;
                 }
 
-                // Update cluster level and center
-                currentClusterLevel = nextLevel;
-                currentClusterCenter = e.lngLat;
-                currentClusterZoom = map.getZoom();
+                if (shouldDrillDown) {
+                    // Close current popup before drilling down
+                    closeCurrentPopup();
+                    
+                    // Update cluster level and center
+                    currentClusterLevel = nextLevel;
+                    currentClusterCenter = e.lngLat;
+                    currentClusterZoom = map.getZoom();
 
-                // Zoom in and reload clusters
-                map.flyTo({
-                    center: e.lngLat,
-                    zoom: Math.min(map.getZoom() + 2, 18),
-                    duration: 1000
-                });
+                    // Zoom in and reload clusters
+                    map.flyTo({
+                        center: e.lngLat,
+                        zoom: Math.min(map.getZoom() + 2, 18),
+                        duration: 1000
+                    });
 
-                // Reload clusters after zoom animation
-                setTimeout(() => {
-                    loadProgressiveClusters();
-                }, 1200);
-
-                // Show info popup
-                new mapboxgl.Popup()
-                    .setLngLat(e.lngLat)
-                    .setHTML(`
-                        <div style="padding: 10px;">
-                            <h4>${props.icon} ${props.dominant_type} Cluster (${currentClusterLevel}m)</h4>
-                            <p><strong>Light Count:</strong> ${props.light_count}</p>
-                            <p><strong>Drilling down to:</strong> ${nextLevel}m clusters</p>
-                            <p><em>Click to explore further...</em></p>
-                        </div>
-                    `)
-                    .addTo(map);
-            });
-
-            // Change cursor on hover
-            map.on('mouseenter', 'progressive-clusters-layer', function() {
-                map.getCanvas().style.cursor = 'pointer';
-            });
-
-            map.on('mouseleave', 'progressive-clusters-layer', function() {
-                map.getCanvas().style.cursor = '';
+                    // Reload clusters after zoom animation
+                    setTimeout(() => {
+                        loadProgressiveClusters();
+                    }, 1200);
+                }
             });
         }
 
@@ -882,15 +927,18 @@
                     map.getSource('street-lights').setData(geojson);
                     addStreetLightsLayer();
 
-                    // Show info popup
-                    new mapboxgl.Popup()
+                    // Show info popup for individual lights area
+                    createSmartPopup({
+                        closeButton: true,
+                        closeOnClick: false
+                    })
                         .setLngLat(center)
                         .setHTML(`
                             <div style="padding: 10px;">
                                 <h4>${clusterProps.icon} Individual Street Lights</h4>
                                 <p><strong>Showing:</strong> ${features.length} lights in this area</p>
                                 <p><strong>Original Cluster:</strong> ${clusterProps.light_count} lights</p>
-                                <p><em>Individual light details visible</em></p>
+                                <p><em>Hover over individual lights for details</em></p>
                             </div>
                         `)
                         .addTo(map);
@@ -972,32 +1020,30 @@
                 }
             });
 
-            // Add click event for cluster info
-            map.on('click', layerName, function(e) {
+            // Add hover event for cluster info
+            map.on('mouseenter', layerName, function(e) {
                 const feature = e.features[0];
                 const props = feature.properties;
 
-                new mapboxgl.Popup()
+                map.getCanvas().style.cursor = 'pointer';
+
+                createHoverPopup()
                     .setLngLat(e.lngLat)
                     .setHTML(`
-                        <div style="padding: 10px;">
-                            <h4>${props.icon} ${props.dominant_type} Light Cluster (${radius}m)</h4>
-                            <p><strong>Light Count:</strong> ${props.light_count}</p>
-                            <p><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
-                            <p><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
-                            <p><strong>Cluster Score:</strong> ${props.cluster_score.toFixed(1)}</p>
+                        <div style="padding: 8px; font-size: 12px;">
+                            <h4 style="margin: 0 0 5px 0; font-size: 14px;">${props.icon} ${props.dominant_type} Light Cluster (${radius}m)</h4>
+                            <p style="margin: 2px 0;"><strong>Light Count:</strong> ${props.light_count}</p>
+                            <p style="margin: 2px 0;"><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
+                            <p style="margin: 2px 0;"><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
+                            <p style="margin: 2px 0;"><strong>Cluster Score:</strong> ${props.cluster_score.toFixed(1)}</p>
                         </div>
                     `)
                     .addTo(map);
             });
 
-            // Change cursor on hover
-            map.on('mouseenter', layerName, function() {
-                map.getCanvas().style.cursor = 'pointer';
-            });
-
             map.on('mouseleave', layerName, function() {
                 map.getCanvas().style.cursor = '';
+                closeCurrentPopup();
             });
         }
 
@@ -1138,42 +1184,7 @@
             }
         }
 
-        function analyzeRoute(routeGeometry) {
-            if (!routeGeometry) return;
 
-            showLoading();
-
-            const params = new URLSearchParams({
-                route_geometry: JSON.stringify(routeGeometry)
-            });
-
-            fetch(`/api/v5/route-lighting-score?${params}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        showError(data.error);
-                        return;
-                    }
-
-                    updateRouteInfo(data);
-                    hideLoading();
-                })
-                .catch(error => {
-                    showError('Failed to analyze route lighting: ' + error.message);
-                    hideLoading();
-                });
-        }
-
-        function updateRouteInfo(data) {
-            routeInfo.style.display = 'block';
-
-            document.getElementById('lightingScoreValue').textContent = Math.round(data.lighting_score);
-            document.getElementById('lightingScoreFill').style.width = data.lighting_score + '%';
-            document.getElementById('totalLights').textContent = data.total_lights;
-            document.getElementById('avgCondition').textContent = data.avg_condition.toFixed(1);
-            document.getElementById('closeLights').textContent = data.close_lights;
-            document.getElementById('avgDistance').textContent = Math.round(data.avg_distance);
-        }
 
         function showLoading() {
             loadingIndicator.style.display = 'block';
@@ -1184,48 +1195,19 @@
         }
 
         function showError(message) {
-            errorContainer.innerHTML = `<div class="error">${message}</div>`;
+            errorContainer.innerHTML = `
+                <div class="error">
+                    ${message}
+                    <button class="error-close" onclick="clearError()">&times;</button>
+                </div>
+            `;
         }
 
         function clearError() {
             errorContainer.innerHTML = '';
         }
 
-        // Demo route analysis (you can integrate this with your route planning)
-        function demoRouteAnalysis() {
-            // Example route geometry (you would get this from your route planning system)
-            const demoRoute = {
-                type: 'LineString',
-                coordinates: [
-                    [144.9631, -37.8136],
-                    [144.9641, -37.8146],
-                    [144.9651, -37.8156]
-                ]
-            };
 
-            analyzeRoute(demoRoute);
-        }
-
-        // Add demo button for testing
-        setTimeout(() => {
-            const demoButton = document.createElement('button');
-            demoButton.textContent = 'Demo Route Analysis';
-            demoButton.style.cssText = `
-                position: absolute;
-                top: 80px;
-                left: 20px;
-                background: rgba(255, 255, 255, 0.9);
-                border: none;
-                padding: 10px 15px;
-                border-radius: 5px;
-                cursor: pointer;
-                font-weight: 500;
-                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-                z-index: 1000;
-            `;
-            demoButton.onclick = demoRouteAnalysis;
-            document.body.appendChild(demoButton);
-        }, 1000);
     </script>
 </body>
 </html>

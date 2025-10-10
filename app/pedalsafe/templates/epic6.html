@@ -233,17 +233,6 @@
                     </select>
                 </div>
 
-                <div class="control-group">
-                    <label for="minScore">Minimum Score:</label>
-                    <input type="range" id="minScore" min="1" max="10" value="1" step="0.1">
-                    <span id="minScoreValue">1.0</span>
-                </div>
-
-                <div class="control-group">
-                    <label for="maxScore">Maximum Score:</label>
-                    <input type="range" id="maxScore" min="1" max="10" value="10" step="0.1">
-                    <span id="maxScoreValue">10.0</span>
-                </div>
             </div>
 
             <div class="legend">
@@ -336,6 +325,8 @@
         // Global variables
         let safetyData = [];
         let currentRouteId = null;
+        let isLoading = false; // Prevent multiple simultaneous loads
+        let moveTimeout = null; // Debounce timer for moveend events
 
         // DOM elements
         const loadingEl = document.getElementById('loading');
@@ -346,43 +337,26 @@
 
         // Control elements
         const safetyLevelSelect = document.getElementById('safetyLevel');
-        const minScoreSlider = document.getElementById('minScore');
-        const maxScoreSlider = document.getElementById('maxScore');
-        const minScoreValue = document.getElementById('minScoreValue');
-        const maxScoreValue = document.getElementById('maxScoreValue');
 
-        // Update slider value displays
-        minScoreSlider.addEventListener('input', function() {
-            minScoreValue.textContent = this.value;
-            if (parseFloat(this.value) >= parseFloat(maxScoreSlider.value)) {
-                maxScoreSlider.value = parseFloat(this.value) + 0.1;
-                maxScoreValue.textContent = maxScoreSlider.value;
-            }
-            loadSafetyData();
-        });
-
-        maxScoreSlider.addEventListener('input', function() {
-            maxScoreValue.textContent = this.value;
-            if (parseFloat(this.value) <= parseFloat(minScoreSlider.value)) {
-                minScoreSlider.value = parseFloat(this.value) - 0.1;
-                minScoreValue.textContent = minScoreSlider.value;
-            }
-            loadSafetyData();
-        });
 
         safetyLevelSelect.addEventListener('change', loadSafetyData);
 
         // Load safety data from API
         async function loadSafetyData() {
+            // Prevent multiple simultaneous loads
+            if (isLoading) {
+                console.log('Already loading safety data, skipping...');
+                return;
+            }
+            
             try {
+                isLoading = true;
                 console.log('Starting to load safety data...');
                 showLoading();
                 hideError();
 
                 const params = new URLSearchParams();
                 params.append('limit', '1000');
-                params.append('min_score', minScoreSlider.value);
-                params.append('max_score', maxScoreSlider.value);
 
                 if (safetyLevelSelect.value) {
                     params.append('safety_level', safetyLevelSelect.value);
@@ -406,6 +380,7 @@
                 showError('Error loading safety data: ' + error.message);
             } finally {
                 hideLoading();
+                isLoading = false;
             }
         }
 
@@ -517,14 +492,8 @@
                 // Use mapped name if available, otherwise use original
                 const displayName = nameMap[suburbName] || suburbName;
 
-                // Add route count for major areas
-                if (routeCount >= 50) {
-                    return `${displayName} (${routeCount})`;
-                } else if (routeCount >= 20) {
-                    return `${displayName} (${routeCount})`;
-                } else {
-                    return displayName;
-                }
+                // Always show suburb name with route count for consistency
+                return `${displayName}\n${routeCount}`;
             }
 
 
@@ -749,20 +718,12 @@
                     type: 'circle',
                     source: 'safety-routes',
                     paint: {
-                        'circle-radius': [
-                            'interpolate',
-                            ['linear'],
-                            ['get', 'route_count'],
-                            2, 12,  // 2 routes = 12px
-                            5, 18,  // 5 routes = 18px
-                            10, 25, // 10 routes = 25px
-                            20, 35  // 20+ routes = 35px
-                        ],
+                        'circle-radius': 20,  // Fixed size for all clusters
                         'circle-color': ['get', 'safety_color'],
-                        'circle-opacity': 0.9,  // All clusters are opaque
-                        'circle-stroke-width': 3,  // All clusters have thick border
+                        'circle-opacity': 0.85,  // Slightly transparent for better visual hierarchy
+                        'circle-stroke-width': 2,  // Cleaner border
                         'circle-stroke-color': '#ffffff',
-                        'circle-stroke-opacity': 0.8
+                        'circle-stroke-opacity': 0.9
                     }
                 });
             } catch (error) {
@@ -780,16 +741,17 @@
                         'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
                         'text-size': {
                             'base': 1,
-                            'stops': [[12, 8], [16, 12], [22, 16]]
+                            'stops': [[12, 10], [16, 14], [22, 18]]
                         },
                         'text-anchor': 'center',
-                        'text-allow-overlap': true
+                        'text-allow-overlap': true,
+                        'text-justify': 'center'
                     },
                     paint: {
                         'text-color': '#ffffff',
                         'text-halo-color': '#000000',
-                        'text-halo-width': 2,
-                        'text-halo-blur': 1
+                        'text-halo-width': 3,
+                        'text-halo-blur': 2
                     }
                 });
             } catch (error) {
@@ -1039,15 +1001,7 @@
                     type: 'circle',
                     source: 'safety-routes',
                     paint: {
-                        'circle-radius': [
-                            'interpolate',
-                            ['linear'],
-                            ['get', 'route_count'],
-                            2, 10,  // 2 routes = 10px
-                            5, 15,  // 5 routes = 15px
-                            10, 20, // 10 routes = 20px
-                            20, 30  // 20+ routes = 30px
-                        ],
+                        'circle-radius': 18,  // Fixed size for sub-clusters
                         'circle-color': ['get', 'safety_color'],
                         'circle-opacity': 0.8,
                         'circle-stroke-width': 2,
@@ -1070,16 +1024,17 @@
                         'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
                         'text-size': {
                             'base': 1,
-                            'stops': [[12, 8], [16, 12], [22, 16]]
+                            'stops': [[12, 10], [16, 14], [22, 18]]
                         },
                         'text-anchor': 'center',
-                        'text-allow-overlap': true
+                        'text-allow-overlap': true,
+                        'text-justify': 'center'
                     },
                     paint: {
                         'text-color': '#ffffff',
                         'text-halo-color': '#000000',
-                        'text-halo-width': 2,
-                        'text-halo-blur': 1
+                        'text-halo-width': 3,
+                        'text-halo-blur': 2
                     }
                 });
             } catch (error) {
@@ -1156,7 +1111,16 @@
         }
 
         async function showRouteDetails(routeId) {
+            // Prevent multiple simultaneous calls for the same route
+            if (isLoading && currentRouteId === routeId) {
+                console.log('Already loading details for route', routeId);
+                return;
+            }
+            
             currentViewState = 'route-details';
+            currentRouteId = routeId;
+            isLoading = true;
+            
             try {
                 const response = await fetch(`/api/v6/safety-breakdown/${routeId}`);
                 const data = await response.json();
@@ -1191,6 +1155,8 @@
                 }
             } catch (error) {
                 showError('Error loading route details: ' + error.message);
+            } finally {
+                isLoading = false;
             }
         }
 
@@ -1231,6 +1197,12 @@
 
         // Show original points with zoom animation
         function showOriginalPointsWithZoom(routeIds, safetyLevel, regionName, centerCoords) {
+            // Prevent multiple simultaneous calls
+            if (isLoading) {
+                console.log('Already loading route geometries, skipping...');
+                return;
+            }
+            
             console.log('Showing route geometries with zoom to:', centerCoords);
 
             // First zoom to the clicked area
@@ -1488,6 +1460,9 @@
                 .catch(error => {
                     console.error('Error fetching route geometries:', error);
                     showError('Error loading route geometries: ' + error.message);
+                })
+                .finally(() => {
+                    isLoading = false;
                 });
         }
 
