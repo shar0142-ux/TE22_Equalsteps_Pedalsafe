@@ -1414,7 +1414,7 @@ def api_street_lights():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    limit = min(int(q.get("limit", 10000)), 50000)  # 大幅增加限制以支持10万+数据
+    limit = min(int(q.get("limit", 10000)), 50000)  # add more limit to support 100000+ data
 
     sql = text(f"""
         SELECT 
@@ -1431,8 +1431,8 @@ def api_street_lights():
           AND longitude BETWEEN :west AND :east
           AND latitude IS NOT NULL 
           AND longitude IS NOT NULL
-          AND label > 0  -- 显示所有有亮度的街灯
-          -- 显示所有街灯数据，不进行采样
+          AND label > 0  -- show all street lights with brightness
+          -- show all street lights data, not sampling
         ORDER BY label DESC, ext_id ASC
         LIMIT :limit
     """)
@@ -1445,7 +1445,7 @@ def api_street_lights():
 
         items = []
         for r in rows:
-            # 根据label值推断灯的类型和亮度
+            # infer light type and brightness from label value
             label_value = float(r["label"]) if r["label"] else 0
             if label_value > 50:
                 light_type = "LED"
@@ -1456,7 +1456,7 @@ def api_street_lights():
             else:
                 light_type = "Fluorescent"
             
-            # 根据label值推断条件评分
+            # infer condition rating from label value
             condition_rating = min(5, max(1, int(label_value / 20) + 1))
             
             items.append({
@@ -1466,8 +1466,8 @@ def api_street_lights():
                 "lon": float(r["lon"]),
                 "light_type": light_type,
                 "light_type_raw": f"Label: {label_value}",
-                "wattage": int(label_value * 2),  # 根据label推断瓦数
-                "height_m": 8.0,  # 默认高度
+                "wattage": int(label_value * 2),  # infer wattage from label value
+                "height_m": 8.0,  # default height
                 "condition_rating": condition_rating,
                 "installation_date": f"{r['xdate']}" if r["xdate"] else None,
                 "last_maintenance": None,
@@ -1499,7 +1499,7 @@ def api_lighting_density():
     except Exception:
         return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
 
-    grid_size = float(q.get("grid_size", 300))  # 300m grid - 平衡精细度和性能
+    grid_size = float(q.get("grid_size", 300))  # 300m grid - balance precision and performance
 
     sql = text(f"""
         WITH grid AS (
@@ -1531,13 +1531,13 @@ def api_lighting_density():
             light_count,
             avg_label,
             avg_wattage,
-            -- 计算密度分数 (0-100) - 改进算法
+            -- calculate density score (0-100) - improve algorithm
             CASE 
                 WHEN light_count = 0 THEN 0
                 ELSE LEAST(100, (light_count * 15 + COALESCE(avg_label, 0) * 3))
             END as density_score
         FROM lighting_counts
-        WHERE light_count > 0 OR (i % 10 = 0 AND j % 10 = 0)  -- 进一步减少数据量
+        WHERE light_count > 0 OR (i % 10 = 0 AND j % 10 = 0)  -- further reduce data volume
         ORDER BY i, j
     """)
 
@@ -1755,7 +1755,7 @@ def api_route_lighting_score():
                 END as condition_rating,
                 ST_Distance(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography) as distance_m
             FROM {STREET_LIGHTS_TABLE} sl, route_geom r
-            WHERE ST_DWithin(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography, 100)  -- 100米范围内
+            WHERE ST_DWithin(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography, 100)  -- 100meters range
         ),
         lighting_analysis AS (
             SELECT 
@@ -1774,7 +1774,7 @@ def api_route_lighting_score():
             avg_distance,
             close_lights,
             very_close_lights,
-            -- 计算照明评分 (0-100)
+            -- calculate lighting score (0-100)
             LEAST(100, 
                 (total_lights * 5) + 
                 (COALESCE(avg_condition, 0) * 10) + 
