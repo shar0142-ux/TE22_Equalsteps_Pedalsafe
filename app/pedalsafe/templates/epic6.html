@@ -1,459 +1,759 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PedalGuide | Cycling Safety Scores</title>
-  <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PedalGuide | Cycling Safety Scores</title>
+    <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
 
-  <!-- Mapbox CSS -->
-  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+    <!-- Mapbox CSS -->
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
 
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="/assets/css/styles.css" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/assets/css/styles.css" />
 
-  <style>
-    :root{
-      --bg:#f8f9fa; --card:#fff; --text:#333; --muted:#666; --brandA:#667eea; --brandB:#764ba2;
-      --shadow:0 2px 10px rgba(0,0,0,.08);
-    }
-    *{box-sizing:border-box}
-    body {
-      margin: 0; padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --card: #fff;
+            --text: #333;
+            --muted: #666;
+            --brand: #7c4dff;
+            --shadow: 0 2px 10px rgba(0, 0, 0, .08);
+        }
 
-    /* ===== Header / hero (kept from your code, with minor polish) ===== */
-    .hero {
-      background: linear-gradient(135deg, var(--brandA) 0%, var(--brandB) 100%);
-      color: #fff;
-      padding: 14px 16px;
-      border-radius: 18px;
-      margin: 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      box-shadow: 0 10px 18px -10px rgba(124,77,255,.35);
-    }
-    .hero h1{ margin:0; font-weight:900; letter-spacing:.2px; font-size: clamp(18px, 4.5vw, 28px); }
-    .ps-inline-nav{ display:flex; align-items:center; gap:12px; }
-    .ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
-    .ps-navlist a{ color:#fff; text-decoration:none; font-weight:800; padding:8px 10px; border-radius:10px; display:inline-block; }
-    .ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
-    .ps-nav-toggle{ display:none; background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:10px; padding:6px 10px; font-weight:900; cursor:pointer; }
-    .ps-navlist a[aria-current="page"], .ps-navlist a.is-active{ background:#fff; color:#6b46c1; border:1px solid transparent; border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.12); }
-    @media (max-width:860px){
-      .ps-nav-toggle{ display:inline-block; }
-      .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
-      .ps-navlist.open{ display:flex; }
-      .hero{ flex-wrap:wrap; }
-    }
+        * {
+            box-sizing: border-box
+        }
 
-    /* Usage tip */
-    .usage-tip{ max-width:1100px; margin:0 auto 10px; background:#eef2ff; color:#273361; border:1px solid #dbe4ff; border-radius:12px; padding:10px 14px; font-weight:600; box-shadow:0 6px 16px rgba(2,6,23,.06); }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
 
-    /* ===== Layout ===== */
-    .container { display: flex; gap:16px; height: calc(100vh - 160px); padding: 0 12px 12px; }
-    .sidebar {
-      width: 360px; max-width: 100%; background: var(--card); padding: 16px; border-radius: 12px; box-shadow: var(--shadow);
-      overflow: hidden; display:flex; flex-direction:column; gap:16px; height:100%;
-    }
-    .map-wrap{ flex:1; min-width:0; display:flex; }
-    .map-container { flex:1; position: relative; border-radius:12px; overflow:hidden; box-shadow: var(--shadow); background:#fff; }
-    #map { width: 100%; height: 100%; }
+        /* ===== Header / hero  ===== */
+        .hero {
+            background: var(--brand);
+            color: #fff;
+            padding: 14px 16px;
+            border-radius: 18px;
+            margin: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: 0 10px 18px -10px rgba(124, 77, 255, .35);
+        }
 
-    /* Sidebar bits */
-    .controls .control-group{ margin-bottom:12px; }
-    .control-group label{ display:block; margin:0 0 6px; font-weight:600; color:var(--text); }
-    .control-group select, .control-group input{
-      width:100%; padding:10px 12px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:#fff;
-    }
+        .hero h1 {
+            margin: 0;
+            font-weight: 900;
+            letter-spacing: .2px;
+            font-size: clamp(18px, 4.5vw, 28px);
+        }
 
-    .legend,.stats,.route-details{ background:#f8f9fa; padding:14px; border-radius:12px; }
-    .legend h3,.stats h3,.route-details h3{ margin:0 0 10px; font-size:16px; color:var(--text); }
-    .legend-item{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
-    .legend-color{ width:20px; height:20px; border-radius:4px; }
-    .legend-text,.stat-label,.route-info{ font-size:14px; color:#666; }
-    .stat-item{ display:flex; justify-content:space-between; margin-bottom:6px; }
+        .ps-inline-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
 
-    .error{ background:#f8d7da; color:#721c24; padding:10px; border-radius:8px; display:none; }
+        .ps-navlist {
+            list-style: none;
+            display: flex;
+            gap: 18px;
+            margin: 0;
+            padding: 0;
+        }
 
-    .loading{ position:absolute; inset:auto auto 16px 16px; transform:none; background:rgba(255,255,255,.95); padding:12px 14px; border-radius:10px; box-shadow:var(--shadow); z-index:1000; display:none; }
-    .loading.show{ display:block; }
-    .loading-spinner{ width:28px; height:28px; border:4px solid #f3f3f3; border-top:4px solid var(--brandA); border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 8px; }
-    @keyframes spin{ to{ transform: rotate(360deg);} }
+        .ps-navlist a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 800;
+            padding: 8px 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
 
-    .sidebar-content{ overflow:auto; flex:1; min-height:0; }
+        .ps-navlist a:hover {
+            background: rgba(255, 255, 255, .18);
+            border: 1px solid rgba(255, 255, 255, .28);
+        }
 
-    /* ===== Mobile & tablet responsiveness ===== */
-    @media (max-width: 1180px){
-      .container{ height: auto; flex-direction: column; }
-      .map-wrap{ order:1; }
-      .sidebar{ order:2; width:100%; }
-      .map-container{ height: 64vh; min-height: 340px; }
-    }
-    @media (max-width: 680px){
-      .container{ padding:0 8px 10px; gap:12px; }
-      .map-container{ height: 56vh; min-height: 300px; }
-      .legend,.stats,.route-details{ border-radius:10px; }
-      .control-group select, .control-group input{ font-size:16px; } /* avoid iOS zoom */
-    }
+        .ps-nav-toggle {
+            display: none;
+            background: rgba(255, 255, 255, .2);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .35);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-weight: 900;
+            cursor: pointer;
+        }
 
-    /* Collapsible sidebar on small screens */
-    .sidebar-toggle{ display:none; }
-    @media (max-width: 920px){
-      .sidebar{ gap:10px; }
-      .sidebar-toggle{ display:inline-flex; align-items:center; justify-content:space-between; width:100%; padding:10px 12px; font-weight:800; border:1px solid #e5e7eb; background:#fff; border-radius:10px; cursor:pointer; }
-      .sidebar-content{ display:none; }
-      .sidebar[aria-expanded="true"] .sidebar-content{ display:block; max-height:60vh; overflow:auto; }
-    }
-      .sidebar-toggle{ display:inline-flex; align-items:center; justify-content:space-between; width:100%; padding:10px 12px; font-weight:800; border:1px solid #e5e7eb; background:#fff; border-radius:10px; cursor:pointer; }
-      .sidebar-content{ display:none; }
-      .sidebar[aria-expanded="true"] .sidebar-content{ display:block; }
-    }
-  </style>
+        .ps-navlist a[aria-current="page"],
+        .ps-navlist a.is-active {
+            background: #fff;
+            color: #6b46c1;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
+        }
+
+        @media (max-width:860px) {
+            .ps-nav-toggle {
+                display: inline-block;
+            }
+
+            .ps-navlist {
+                display: none;
+                flex-direction: column;
+                gap: 8px;
+                margin-top: 8px;
+            }
+
+            .ps-navlist.open {
+                display: flex;
+            }
+
+            .hero {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Usage tip */
+        .usage-tip {
+            max-width: 1100px;
+            margin: 0 auto 10px;
+            background: #eef2ff;
+            color: #273361;
+            border: 1px solid #dbe4ff;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(2, 6, 23, .06);
+        }
+
+        /* ===== Layout ===== */
+        .container {
+            display: flex;
+            gap: 16px;
+            height: calc(100vh - 160px);
+            padding: 0 12px 12px;
+        }
+
+        .sidebar {
+            width: 360px;
+            max-width: 100%;
+            background: var(--card);
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+        }
+
+        .map-wrap {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            background: #fff;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Sidebar bits */
+        .controls .control-group {
+            margin-bottom: 12px;
+        }
+
+        .control-group label {
+            display: block;
+            margin: 0 0 6px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .control-group select,
+        .control-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 14px;
+            background: #fff;
+        }
+
+        .legend,
+        .stats,
+        .route-details {
+            background: #f8f9fa;
+            padding: 14px;
+            border-radius: 12px;
+        }
+
+        .legend h3,
+        .stats h3,
+        .route-details h3 {
+            margin: 0 0 10px;
+            font-size: 16px;
+            color: var(--text);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-text,
+        .stat-label,
+        .route-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .loading {
+            position: absolute;
+            inset: auto auto 16px 16px;
+            transform: none;
+            background: rgba(255, 255, 255, .95);
+            padding: 12px 14px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .loading-spinner {
+            width: 28px;
+            height: 28px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--brandA);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 8px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .sidebar-content {
+            overflow: auto;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* ===== Mobile & tablet responsiveness ===== */
+        @media (max-width: 1180px) {
+            .container {
+                height: auto;
+                flex-direction: column;
+            }
+
+            .map-wrap {
+                order: 1;
+            }
+
+            .sidebar {
+                order: 2;
+                width: 100%;
+            }
+
+            .map-container {
+                height: 64vh;
+                min-height: 340px;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .container {
+                padding: 0 8px 10px;
+                gap: 12px;
+            }
+
+            .map-container {
+                height: 56vh;
+                min-height: 300px;
+            }
+
+            .legend,
+            .stats,
+            .route-details {
+                border-radius: 10px;
+            }
+
+            .control-group select,
+            .control-group input {
+                font-size: 16px;
+            }
+
+            /* avoid iOS zoom */
+        }
+
+        /* Collapsible sidebar on small screens */
+        .sidebar-toggle {
+            display: none;
+        }
+
+        @media (max-width: 920px) {
+            .sidebar {
+                gap: 10px;
+            }
+
+            .sidebar-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                padding: 10px 12px;
+                font-weight: 800;
+                border: 1px solid #e5e7eb;
+                background: #fff;
+                border-radius: 10px;
+                cursor: pointer;
+            }
+
+            .sidebar-content {
+                display: none;
+            }
+
+            .sidebar[aria-expanded="true"] .sidebar-content {
+                display: block;
+                max-height: 60vh;
+                overflow: auto;
+            }
+        }
+
+        .sidebar-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 10px 12px;
+            font-weight: 800;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .sidebar-content {
+            display: none;
+        }
+
+        .sidebar[aria-expanded="true"] .sidebar-content {
+            display: block;
+        }
+    </style>
 </head>
+
 <body>
-  <header class="hero" role="banner" aria-label="PedalGuide header">
-    <h1>PedalGuide | Cycling Safety Scores</h1>
+    <header class="hero" role="banner" aria-label="PedalGuide header">
+        <h1>PedalGuide | Cycling Safety Scores</h1>
 
-    <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
-      <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
-      <ul id="ps-nav" class="ps-navlist">
-        <li><a href="/">Home</a></li>
-        <li><a href="/hazards">Awareness</a></li>
-        <li><a href="/routes">Safe Routes</a></li>
-        <li><a href="/parking">Parking & Amenities</a></li>
-        <li><a href="/quiz">Quiz</a></li>
-        <li><a href="/streetlights">Street Lights</a></li>
-        <li><a href="/safetyscore" aria-current="page">Scores</a></li>
-      </ul>
-    </nav>
-  </header>
+        <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
+            <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
+            <ul id="ps-nav" class="ps-navlist">
+                <li><a href="/">Home</a></li>
+                <li><a href="/hazards">Awareness</a></li>
+                <li><a href="/routes">Safe Routes</a></li>
+                <li><a href="/amenities">Parking & Amenities</a></li>
+                <li><a href="/quiz">Quiz</a></li>
+                <li><a href="/streetlights">Street Lights</a></li>
+                <li><a href="/safetyscore" aria-current="page">Scores</a></li>
+            </ul>
+        </nav>
+    </header>
 
-  <div class="usage-tip">
-    💡 <strong>How to use:</strong> Click a colored <em>cluster</em> to zoom in, then click the highlighted
-    <em>routes</em> to view details. Zoom out to return to the aggregated view.
-  </div>
-
-  <div class="container">
-    <div class="map-wrap">
-      <div class="map-container">
-        <div id="map" role="region" aria-label="Map: cycling safety visualization"></div>
-        <div class="loading" id="loading">
-          <div class="loading-spinner" aria-hidden="true"></div>
-          <div>Loading safety data...</div>
-        </div>
-      </div>
+    <div class="usage-tip">
+        💡 <strong>How to use:</strong> Click a colored <em>cluster</em> to zoom in, then click the highlighted
+        <em>routes</em> to view details. Zoom out to return to the aggregated view.
     </div>
 
-    <aside class="sidebar" aria-label="Sidebar with filters and details" aria-expanded="false">
-      <button class="sidebar-toggle" aria-controls="sidebar-content" aria-expanded="false">
-        Filters & Info
-        <span aria-hidden="true">▾</span>
-      </button>
+    <div class="container">
+        <div class="map-wrap">
+            <div class="map-container">
+                <div id="map" role="region" aria-label="Map: cycling safety visualization"></div>
+                <div class="loading" id="loading">
+                    <div class="loading-spinner" aria-hidden="true"></div>
+                    <div>Loading safety data...</div>
+                </div>
+            </div>
+        </div>
 
-      <div id="sidebar-content" class="sidebar-content">
-        <section class="controls">
-          <div class="control-group">
-            <label for="safetyLevel">Safety Level Filter:</label>
-            <select id="safetyLevel">
-              <option value="">All Levels</option>
-              <option value="High Safety">High Safety (8-10)</option>
-              <option value="Medium Safety">Medium Safety (6-8)</option>
-              <option value="Low Safety">Low Safety (4-6)</option>
-              <option value="Very Low Safety">Very Low Safety (1-4)</option>
-            </select>
-          </div>
-        </section>
+        <aside class="sidebar" aria-label="Sidebar with filters and details" aria-expanded="false">
+            <button class="sidebar-toggle" aria-controls="sidebar-content" aria-expanded="false">
+                Filters & Info
+                <span aria-hidden="true">▾</span>
+            </button>
 
-        <section class="legend">
-          <h3>Safety Level Legend</h3>
-          <div class="legend-item"><div class="legend-color" style="background-color:#2ECC71"></div><div class="legend-text">High Safety (8-10)</div></div>
-          <div class="legend-item"><div class="legend-color" style="background-color:#F39C12"></div><div class="legend-text">Medium Safety (6-8)</div></div>
-          <div class="legend-item"><div class="legend-color" style="background-color:#E74C3C"></div><div class="legend-text">Low Safety (4-6)</div></div>
-          <div class="legend-item"><div class="legend-color" style="background-color:#8B0000"></div><div class="legend-text">Very Low Safety (1-4)</div></div>
-          <div class="legend-note"><small>Numbers show route count in each region by safety level</small></div>
-        </section>
+            <div id="sidebar-content" class="sidebar-content">
+                <section class="controls">
+                    <div class="control-group">
+                        <label for="safetyLevel">Safety Level Filter:</label>
+                        <select id="safetyLevel">
+                            <option value="">All Levels</option>
+                            <option value="High Safety">High Safety (8-10)</option>
+                            <option value="Medium Safety">Medium Safety (6-8)</option>
+                            <option value="Low Safety">Low Safety (4-6)</option>
+                            <option value="Very Low Safety">Very Low Safety (1-4)</option>
+                        </select>
+                    </div>
+                </section>
 
-        <section class="stats" id="stats">
-          <h3>Statistics</h3>
-          <div class="stat-item"><span class="stat-label">Total Routes:</span><span class="stat-value" id="totalRoutes">-</span></div>
-          <div class="stat-item"><span class="stat-label">Average Score:</span><span class="stat-value" id="avgScore">-</span></div>
-          <div class="stat-item"><span class="stat-label">High Safety:</span><span class="stat-value" id="highSafety">-</span></div>
-          <div class="stat-item"><span class="stat-label">Medium Safety:</span><span class="stat-value" id="mediumSafety">-</span></div>
-          <div class="stat-item"><span class="stat-label">Low Safety:</span><span class="stat-value" id="lowSafety">-</span></div>
-          <div class="stat-item"><span class="stat-label">Very Low Safety:</span><span class="stat-value" id="veryLowSafety">-</span></div>
-        </section>
+                <section class="legend">
+                    <h3>Safety Level Legend</h3>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color:#2ECC71"></div>
+                        <div class="legend-text">High Safety (8-10)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color:#F39C12"></div>
+                        <div class="legend-text">Medium Safety (6-8)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color:#E74C3C"></div>
+                        <div class="legend-text">Low Safety (4-6)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color:#8B0000"></div>
+                        <div class="legend-text">Very Low Safety (1-4)</div>
+                    </div>
+                    <div class="legend-note"><small>Numbers show route count in each region by safety level</small>
+                    </div>
+                </section>
 
-        <section class="route-details" id="routeDetails" hidden>
-          <h3>Route Details</h3>
-          <div id="routeInfo"></div>
-          <div id="factorBreakdown" style="margin-top: 15px; display: none;">
-            <h4>Safety Score Breakdown</h4>
-            <div id="breakdownInfo"></div>
-          </div>
-        </section>
+                <section class="stats" id="stats">
+                    <h3>Statistics</h3>
+                    <div class="stat-item"><span class="stat-label">Total Routes:</span><span class="stat-value"
+                            id="totalRoutes">-</span></div>
+                    <div class="stat-item"><span class="stat-label">Average Score:</span><span class="stat-value"
+                            id="avgScore">-</span></div>
+                    <div class="stat-item"><span class="stat-label">High Safety:</span><span class="stat-value"
+                            id="highSafety">-</span></div>
+                    <div class="stat-item"><span class="stat-label">Medium Safety:</span><span class="stat-value"
+                            id="mediumSafety">-</span></div>
+                    <div class="stat-item"><span class="stat-label">Low Safety:</span><span class="stat-value"
+                            id="lowSafety">-</span></div>
+                    <div class="stat-item"><span class="stat-label">Very Low Safety:</span><span class="stat-value"
+                            id="veryLowSafety">-</span></div>
+                </section>
 
-        <div class="error" id="error" role="alert"></div>
-      </div>
-    </aside>
-  </div>
+                <section class="route-details" id="routeDetails" hidden>
+                    <h3>Route Details</h3>
+                    <div id="routeInfo"></div>
+                    <div id="factorBreakdown" style="margin-top: 15px; display: none;">
+                        <h4>Safety Score Breakdown</h4>
+                        <div id="breakdownInfo"></div>
+                    </div>
+                </section>
 
-  <!-- Mapbox GL JS -->
-  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+                <div class="error" id="error" role="alert"></div>
+            </div>
+        </aside>
+    </div>
 
-  <script>
-    // Mapbox token
-    mapboxgl.accessToken = 'pk.eyJ1Ijoic2N5MDQyNSIsImEiOiJjbWVzZjZqaHIwMGNkMmlxMWh0bGkxbjF4In0.wcAX8jlBRiZUmVDBVjR6HA';
+    <!-- Mapbox GL JS -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
 
-    // Initialize map
-    const map = new mapboxgl.Map({
-      container: 'map',
-      style: 'mapbox://styles/mapbox/streets-v12',
-      center: [144.9631, -37.8136], // Melbourne
-      zoom: 11
-    });
+    <script>
+        // Mapbox token
+        mapboxgl.accessToken = 'pk.eyJ1Ijoic2N5MDQyNSIsImEiOiJjbWVzZjZqaHIwMGNkMmlxMWh0bGkxbjF4In0.wcAX8jlBRiZUmVDBVjR6HA';
 
-    // ===== Responsive helpers =====
-    const loadingEl = document.getElementById('loading');
-    const errorEl = document.getElementById('error');
-    const statsEl = document.getElementById('stats');
-    const routeDetailsEl = document.getElementById('routeDetails');
-    const routeInfoEl = document.getElementById('routeInfo');
-    const safetyLevelSelect = document.getElementById('safetyLevel');
+        // Initialize map
+        const map = new mapboxgl.Map({
+            container: 'map',
+            style: 'mapbox://styles/mapbox/streets-v12',
+            center: [144.9631, -37.8136], // Melbourne
+            zoom: 11
+        });
 
-    // Collapsible sidebar toggle (mobile/tablet)
-    (function(){
-      const sidebar = document.querySelector('.sidebar');
-      const btn = document.querySelector('.sidebar-toggle');
-      const content = document.getElementById('sidebar-content');
-      if (!sidebar || !btn || !content) return;
-      const setState = (open)=>{
-        sidebar.setAttribute('aria-expanded', open ? 'true':'false');
-        btn.setAttribute('aria-expanded', open ? 'true':'false');
-        // Ensure map resizes when sidebar shows/hides
-        setTimeout(()=> map.resize(), 200);
-      };
-      btn.addEventListener('click', ()=>{
-        const open = sidebar.getAttribute('aria-expanded') !== 'true';
-        setState(open);
-      });
+        // ===== Responsive helpers =====
+        const loadingEl = document.getElementById('loading');
+        const errorEl = document.getElementById('error');
+        const statsEl = document.getElementById('stats');
+        const routeDetailsEl = document.getElementById('routeDetails');
+        const routeInfoEl = document.getElementById('routeInfo');
+        const safetyLevelSelect = document.getElementById('safetyLevel');
 
-      // Start collapsed on small screens
-      const mq = window.matchMedia('(max-width:920px)');
-      const handleMQ = () => setState(!mq.matches ? true : false);
-      mq.addEventListener ? mq.addEventListener('change', handleMQ) : mq.addListener(handleMQ);
-      handleMQ();
-    })();
+        // Collapsible sidebar toggle (mobile/tablet)
+        (function () {
+            const sidebar = document.querySelector('.sidebar');
+            const btn = document.querySelector('.sidebar-toggle');
+            const content = document.getElementById('sidebar-content');
+            if (!sidebar || !btn || !content) return;
+            const setState = (open) => {
+                sidebar.setAttribute('aria-expanded', open ? 'true' : 'false');
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                // Ensure map resizes when sidebar shows/hides
+                setTimeout(() => map.resize(), 200);
+            };
+            btn.addEventListener('click', () => {
+                const open = sidebar.getAttribute('aria-expanded') !== 'true';
+                setState(open);
+            });
 
-    // Map resize on window changes
-    window.addEventListener('resize', () => { map.resize(); });
+            // Start collapsed on small screens
+            const mq = window.matchMedia('(max-width:920px)');
+            const handleMQ = () => setState(!mq.matches ? true : false);
+            mq.addEventListener ? mq.addEventListener('change', handleMQ) : mq.addListener(handleMQ);
+            handleMQ();
+        })();
 
-    // Global vars
-    let safetyData = [];
-    let currentRouteId = null;
-    let isLoading = false;
-    let currentViewState = 'aggregated';
+        // Map resize on window changes
+        window.addEventListener('resize', () => { map.resize(); });
 
-    safetyLevelSelect.addEventListener('change', loadSafetyData);
+        // Global vars
+        let safetyData = [];
+        let currentRouteId = null;
+        let isLoading = false;
+        let currentViewState = 'aggregated';
 
-    function showLoading(){ loadingEl.classList.add('show'); }
-    function hideLoading(){ loadingEl.classList.remove('show'); }
-    function showError(message){ errorEl.textContent = message; errorEl.style.display = 'block'; }
-    function hideError(){ errorEl.style.display = 'none'; }
+        safetyLevelSelect.addEventListener('change', loadSafetyData);
 
-    async function loadSafetyData(){
-      if (isLoading) return;
-      try{
-        isLoading = true; showLoading(); hideError();
-        const params = new URLSearchParams();
-        params.append('limit','1000');
-        if (safetyLevelSelect.value) params.append('safety_level', safetyLevelSelect.value);
-        const response = await fetch(`/api/v6/safety-scores?${params}`);
-        const data = await response.json();
-        if (data.success){
-          safetyData = data.data;
-          updateMap();
-          updateStats();
-        } else { showError('Failed to load safety data: ' + data.error); }
-      } catch(err){ showError('Error loading safety data: ' + err.message); }
-      finally{ hideLoading(); isLoading = false; }
-    }
+        function showLoading() { loadingEl.classList.add('show'); }
+        function hideLoading() { loadingEl.classList.remove('show'); }
+        function showError(message) { errorEl.textContent = message; errorEl.style.display = 'block'; }
+        function hideError() { errorEl.style.display = 'none'; }
 
-    async function loadStatistics(){
-      try{
-        const response = await fetch('/api/v6/safety-statistics');
-        const data = await response.json();
-        if (data.success){
-          const s = data.data;
-          document.getElementById('totalRoutes').textContent = s.total_routes;
-          document.getElementById('avgScore').textContent = parseFloat(s.avg_safety_score).toFixed(2);
-          document.getElementById('highSafety').textContent = s.high_safety_count;
-          document.getElementById('mediumSafety').textContent = s.medium_safety_count;
-          document.getElementById('lowSafety').textContent = s.low_safety_count;
-          document.getElementById('veryLowSafety').textContent = s.very_low_safety_count;
+        async function loadSafetyData() {
+            if (isLoading) return;
+            try {
+                isLoading = true; showLoading(); hideError();
+                const params = new URLSearchParams();
+                params.append('limit', '1000');
+                if (safetyLevelSelect.value) params.append('safety_level', safetyLevelSelect.value);
+                const response = await fetch(`/api/v6/safety-scores?${params}`);
+                const data = await response.json();
+                if (data.success) {
+                    safetyData = data.data;
+                    updateMap();
+                    updateStats();
+                } else { showError('Failed to load safety data: ' + data.error); }
+            } catch (err) { showError('Error loading safety data: ' + err.message); }
+            finally { hideLoading(); isLoading = false; }
         }
-      }catch(err){ console.error(err); }
-    }
 
-    // === Aggregation helpers (unchanged logic, lightly tidied) ===
-    function createAggregatedClusters(features){
-      const melbourneBounds = { minLng:144.90, maxLng:144.995, minLat:-37.855, maxLat:-37.77 };
-      const melbourneSuburbs = {
-        'Docklands': {minLng:144.90, maxLng:144.95, minLat:-37.82, maxLat:-37.80},
-        'North Melbourne': {minLng:144.94, maxLng:144.97, minLat:-37.81, maxLat:-37.79},
-        'Melbourne CBD': {minLng:144.96, maxLng:144.98, minLat:-37.82, maxLat:-37.80},
-        'East Melbourne': {minLng:144.98, maxLng:145.00, minLat:-37.82, maxLat:-37.80},
-        'Southbank': {minLng:144.96, maxLng:144.98, minLat:-37.84, maxLat:-37.82},
-        'Richmond': {minLng:144.98, maxLng:145.01, minLat:-37.84, maxLat:-37.82},
-        'Carlton': {minLng:144.96, maxLng:144.98, minLat:-37.80, maxLat:-37.78},
-        'Kensington': {minLng:144.90, maxLng:144.94, minLat:-37.81, maxLat:-37.79},
-        'South Melbourne': {minLng:144.90, maxLng:144.96, minLat:-37.86, maxLat:-37.84},
-        'West Melbourne': {minLng:144.90, maxLng:144.96, minLat:-37.82, maxLat:-37.80},
-        'Fitzroy': {minLng:144.98, maxLng:145.00, minLat:-37.80, maxLat:-37.78},
-        'Parkville': {minLng:144.94, maxLng:144.98, minLat:-37.79, maxLat:-37.77}
-      };
-      function getSuburbFromCoords(lng,lat){
-        for (const [name,b] of Object.entries(melbourneSuburbs)){
-          if (lng>=b.minLng && lng<=b.maxLng && lat>=b.minLat && lat<=b.maxLat) return name;
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/v6/safety-statistics');
+                const data = await response.json();
+                if (data.success) {
+                    const s = data.data;
+                    document.getElementById('totalRoutes').textContent = s.total_routes;
+                    document.getElementById('avgScore').textContent = parseFloat(s.avg_safety_score).toFixed(2);
+                    document.getElementById('highSafety').textContent = s.high_safety_count;
+                    document.getElementById('mediumSafety').textContent = s.medium_safety_count;
+                    document.getElementById('lowSafety').textContent = s.low_safety_count;
+                    document.getElementById('veryLowSafety').textContent = s.very_low_safety_count;
+                }
+            } catch (err) { console.error(err); }
         }
-        return 'Other';
-      }
-      function renameOtherCluster(suburbName, safetyLevel, routeCount){
-        if (suburbName==='Other'){
-          if (safetyLevel==='High Safety' && routeCount===19) return 'Southbank';
-          if (safetyLevel==='Medium Safety' && routeCount===5) return 'West Melbourne';
-          if (safetyLevel==='Low Safety' && routeCount===2) return 'West Melbourne';
-          if (safetyLevel==='Very Low Safety' && routeCount===5) return 'Richmond';
+
+        // === Aggregation helpers (unchanged logic, lightly tidied) ===
+        function createAggregatedClusters(features) {
+            const melbourneBounds = { minLng: 144.90, maxLng: 144.995, minLat: -37.855, maxLat: -37.77 };
+            const melbourneSuburbs = {
+                'Docklands': { minLng: 144.90, maxLng: 144.95, minLat: -37.82, maxLat: -37.80 },
+                'North Melbourne': { minLng: 144.94, maxLng: 144.97, minLat: -37.81, maxLat: -37.79 },
+                'Melbourne CBD': { minLng: 144.96, maxLng: 144.98, minLat: -37.82, maxLat: -37.80 },
+                'East Melbourne': { minLng: 144.98, maxLng: 145.00, minLat: -37.82, maxLat: -37.80 },
+                'Southbank': { minLng: 144.96, maxLng: 144.98, minLat: -37.84, maxLat: -37.82 },
+                'Richmond': { minLng: 144.98, maxLng: 145.01, minLat: -37.84, maxLat: -37.82 },
+                'Carlton': { minLng: 144.96, maxLng: 144.98, minLat: -37.80, maxLat: -37.78 },
+                'Kensington': { minLng: 144.90, maxLng: 144.94, minLat: -37.81, maxLat: -37.79 },
+                'South Melbourne': { minLng: 144.90, maxLng: 144.96, minLat: -37.86, maxLat: -37.84 },
+                'West Melbourne': { minLng: 144.90, maxLng: 144.96, minLat: -37.82, maxLat: -37.80 },
+                'Fitzroy': { minLng: 144.98, maxLng: 145.00, minLat: -37.80, maxLat: -37.78 },
+                'Parkville': { minLng: 144.94, maxLng: 144.98, minLat: -37.79, maxLat: -37.77 }
+            };
+            function getSuburbFromCoords(lng, lat) {
+                for (const [name, b] of Object.entries(melbourneSuburbs)) {
+                    if (lng >= b.minLng && lng <= b.maxLng && lat >= b.minLat && lat <= b.maxLat) return name;
+                }
+                return 'Other';
+            }
+            function renameOtherCluster(suburbName, safetyLevel, routeCount) {
+                if (suburbName === 'Other') {
+                    if (safetyLevel === 'High Safety' && routeCount === 19) return 'Southbank';
+                    if (safetyLevel === 'Medium Safety' && routeCount === 5) return 'West Melbourne';
+                    if (safetyLevel === 'Low Safety' && routeCount === 2) return 'West Melbourne';
+                    if (safetyLevel === 'Very Low Safety' && routeCount === 5) return 'Richmond';
+                }
+                return suburbName;
+            }
+            function fineTuneClusterLocation(suburbName, safetyLevel, routeCount) {
+                if (suburbName === 'West Melbourne' && safetyLevel === 'Very Low Safety' && routeCount === 2) return 'South Melbourne';
+                if (suburbName === 'Richmond' && safetyLevel === 'High Safety' && routeCount === 9) return 'Southbank';
+                if (suburbName === 'Richmond' && safetyLevel === 'Very Low Safety' && routeCount === 5) return 'South Melbourne';
+                return suburbName;
+            }
+            function enhanceSuburbName(name, count) {
+                const mapN = { 'Kensington': 'Kensington', 'North Melbourne': 'North Melbourne', 'Carlton': 'Carlton', 'West Melbourne': 'West Melbourne', 'Melbourne CBD': 'Melbourne CBD', 'East Melbourne': 'East Melbourne', 'South Melbourne': 'South Melbourne', 'Southbank': 'Southbank', 'Richmond': 'Richmond' };
+                const display = mapN[name] || name; return `${display}\n${count}`;
+            }
+
+            const clusters = {};
+            features.forEach(f => {
+                const level = f.properties.safety_level; const c = f.geometry.coordinates;
+                if (c[0] < melbourneBounds.minLng || c[0] > melbourneBounds.maxLng || c[1] < melbourneBounds.minLat || c[1] > melbourneBounds.maxLat) return;
+                let suburb = getSuburbFromCoords(c[0], c[1]);
+                const key = `${suburb}_${level}`;
+                if (!clusters[key]) clusters[key] = { region: suburb, region_name: suburb, safety_level: level, safety_color: f.properties.safety_color, route_count: 0, route_ids: [], coordinates: [] };
+                clusters[key].route_count++; clusters[key].route_ids.push(f.properties.route_id); clusters[key].coordinates.push(c);
+            });
+
+            const clusterFeatures = [];
+            for (const [key, cl] of Object.entries(clusters)) {
+                if (cl.route_count >= 2) {
+                    const lng = cl.coordinates.reduce((s, p) => s + p[0], 0) / cl.coordinates.length;
+                    const lat = cl.coordinates.reduce((s, p) => s + p[1], 0) / cl.coordinates.length;
+                    const renamed = renameOtherCluster(cl.region, cl.safety_level, cl.route_count);
+                    const fine = fineTuneClusterLocation(renamed, cl.safety_level, cl.route_count);
+                    const label = enhanceSuburbName(fine, cl.route_count);
+                    clusterFeatures.push({ type: 'Feature', properties: { region: fine, region_name: label, safety_level: cl.safety_level, safety_color: cl.safety_color, route_count: cl.route_count, route_ids: cl.route_ids, cluster_id: key, is_single: false }, geometry: { type: 'Point', coordinates: [lng, lat] } });
+                }
+            }
+            clusterFeatures.sort((a, b) => b.properties.route_count - a.properties.route_count);
+            return clusterFeatures;
         }
-        return suburbName;
-      }
-      function fineTuneClusterLocation(suburbName, safetyLevel, routeCount){
-        if (suburbName==='West Melbourne' && safetyLevel==='Very Low Safety' && routeCount===2) return 'South Melbourne';
-        if (suburbName==='Richmond' && safetyLevel==='High Safety' && routeCount===9) return 'Southbank';
-        if (suburbName==='Richmond' && safetyLevel==='Very Low Safety' && routeCount===5) return 'South Melbourne';
-        return suburbName;
-      }
-      function enhanceSuburbName(name, count){
-        const mapN = { 'Kensington':'Kensington', 'North Melbourne':'North Melbourne', 'Carlton':'Carlton', 'West Melbourne':'West Melbourne', 'Melbourne CBD':'Melbourne CBD', 'East Melbourne':'East Melbourne', 'South Melbourne':'South Melbourne', 'Southbank':'Southbank', 'Richmond':'Richmond' };
-        const display = mapN[name] || name; return `${display}\n${count}`;
-      }
 
-      const clusters={};
-      features.forEach(f=>{
-        const level = f.properties.safety_level; const c = f.geometry.coordinates;
-        if (c[0]<melbourneBounds.minLng||c[0]>melbourneBounds.maxLng||c[1]<melbourneBounds.minLat||c[1]>melbourneBounds.maxLat) return;
-        let suburb = getSuburbFromCoords(c[0],c[1]);
-        const key = `${suburb}_${level}`;
-        if (!clusters[key]) clusters[key] = { region: suburb, region_name: suburb, safety_level: level, safety_color: f.properties.safety_color, route_count:0, route_ids:[], coordinates:[] };
-        clusters[key].route_count++; clusters[key].route_ids.push(f.properties.route_id); clusters[key].coordinates.push(c);
-      });
+        function updateMap() {
+            map.off('click', 'safety-routes'); map.off('click', 'safety-labels'); map.off('mouseenter', 'safety-routes'); map.off('mouseleave', 'safety-routes'); map.off('mouseenter', 'safety-labels'); map.off('mouseleave', 'safety-labels');
+            if (map.getLayer('safety-routes')) map.removeLayer('safety-routes');
+            if (map.getLayer('safety-labels')) map.removeLayer('safety-labels');
+            if (map.getSource('safety-routes')) map.removeSource('safety-routes');
+            if (!safetyData.length) return;
 
-      const clusterFeatures=[];
-      for (const [key, cl] of Object.entries(clusters)){
-        if (cl.route_count>=2){
-          const lng = cl.coordinates.reduce((s,p)=>s+p[0],0)/cl.coordinates.length;
-          const lat = cl.coordinates.reduce((s,p)=>s+p[1],0)/cl.coordinates.length;
-          const renamed = renameOtherCluster(cl.region, cl.safety_level, cl.route_count);
-          const fine = fineTuneClusterLocation(renamed, cl.safety_level, cl.route_count);
-          const label = enhanceSuburbName(fine, cl.route_count);
-          clusterFeatures.push({ type:'Feature', properties:{ region:fine, region_name:label, safety_level:cl.safety_level, safety_color:cl.safety_color, route_count:cl.route_count, route_ids:cl.route_ids, cluster_id:key, is_single:false }, geometry:{ type:'Point', coordinates:[lng,lat] } });
+            const features = safetyData.map(route => {
+                let geometry;
+                if (route.geometry) {
+                    try {
+                        const g = typeof route.geometry === 'string' ? JSON.parse(route.geometry) : route.geometry;
+                        if (g.type === 'LineString' && g.coordinates.length > 0) { geometry = { type: 'Point', coordinates: g.coordinates[0] }; }
+                        else if (g.type === 'MultiLineString' && g.coordinates?.[0]?.length) { geometry = { type: 'Point', coordinates: g.coordinates[0][0] }; }
+                        else if (g.type === 'Point') { geometry = g; }
+                        else { geometry = { type: 'Point', coordinates: [144.9631, -37.8136] }; }
+                    } catch { geometry = { type: 'Point', coordinates: [144.9631, -37.8136] }; }
+                } else {
+                    const seed = route.route_id; const b = { minLng: 144.5, maxLng: 145.5, minLat: -38.2, maxLat: -37.5 };
+                    const lng = b.minLng + (seed * 0.001) % (b.maxLng - b.minLng);
+                    const latTmp = b.minLat + (seed * 0.0015) % (b.maxLat - b.minLat);
+                    const lat = latTmp > -38.0 ? latTmp : -37.8 + (seed * 0.0005) % 0.3;
+                    geometry = { type: 'Point', coordinates: [lng, lat] };
+                }
+                return { type: 'Feature', properties: { route_id: route.route_id, route_name: route.route_name, safety_score: route.final_safety_score, safety_level: route.safety_level, safety_color: route.safety_color, length_km: route.length_km, route_type: route.route_type }, geometry };
+            });
+
+            const aggregated = createAggregatedClusters(features);
+
+            try { map.addSource('safety-routes', { type: 'geojson', data: { type: 'FeatureCollection', features: aggregated } }); }
+            catch { map.getSource('safety-routes').setData({ type: 'FeatureCollection', features: aggregated }); }
+
+            try {
+                map.addLayer({ id: 'safety-routes', type: 'circle', source: 'safety-routes', paint: { 'circle-radius': 20, 'circle-color': ['get', 'safety_color'], 'circle-opacity': 0.85, 'circle-stroke-width': 2, 'circle-stroke-color': '#fff', 'circle-stroke-opacity': 0.9 } });
+            } catch { }
+            try {
+                map.addLayer({ id: 'safety-labels', type: 'symbol', source: 'safety-routes', layout: { 'text-field': ['get', 'region_name'], 'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'], 'text-size': { 'base': 1, 'stops': [[12, 10], [16, 14], [22, 18]] }, 'text-anchor': 'center', 'text-allow-overlap': true, 'text-justify': 'center' }, paint: { 'text-color': '#fff', 'text-halo-color': '#000', 'text-halo-width': 3, 'text-halo-blur': 2 } });
+            } catch { }
+
+            map.on('click', 'safety-routes', (e) => {
+                const f = e.features[0];
+                const routeIds = f.properties.route_ids; const level = f.properties.safety_level; const regionName = f.properties.region_name; const c = e.lngLat;
+                showOriginalPointsWithZoom(routeIds, level, regionName, [c.lng, c.lat]);
+            });
+            map.on('click', 'safety-labels', (e) => {
+                const f = e.features[0];
+                const routeIds = f.properties.route_ids; const level = f.properties.safety_level; const regionName = f.properties.region_name; const c = e.lngLat;
+                showOriginalPointsWithZoom(routeIds, level, regionName, [c.lng, c.lat]);
+            });
+            map.on('mouseenter', 'safety-routes', () => map.getCanvas().style.cursor = 'pointer');
+            map.on('mouseleave', 'safety-routes', () => map.getCanvas().style.cursor = '');
+            map.on('mouseenter', 'safety-labels', () => map.getCanvas().style.cursor = 'pointer');
+            map.on('mouseleave', 'safety-labels', () => map.getCanvas().style.cursor = '');
         }
-      }
-      clusterFeatures.sort((a,b)=> b.properties.route_count - a.properties.route_count);
-      return clusterFeatures;
-    }
 
-    function updateMap(){
-      map.off('click','safety-routes'); map.off('click','safety-labels'); map.off('mouseenter','safety-routes'); map.off('mouseleave','safety-routes'); map.off('mouseenter','safety-labels'); map.off('mouseleave','safety-labels');
-      if (map.getLayer('safety-routes')) map.removeLayer('safety-routes');
-      if (map.getLayer('safety-labels')) map.removeLayer('safety-labels');
-      if (map.getSource('safety-routes')) map.removeSource('safety-routes');
-      if (!safetyData.length) return;
-
-      const features = safetyData.map(route=>{
-        let geometry;
-        if (route.geometry){
-          try{
-            const g = typeof route.geometry==='string' ? JSON.parse(route.geometry) : route.geometry;
-            if (g.type==='LineString' && g.coordinates.length>0){ geometry = { type:'Point', coordinates:g.coordinates[0] }; }
-            else if (g.type==='MultiLineString' && g.coordinates?.[0]?.length){ geometry = { type:'Point', coordinates:g.coordinates[0][0] }; }
-            else if (g.type==='Point'){ geometry = g; }
-            else { geometry = { type:'Point', coordinates:[144.9631, -37.8136] }; }
-          }catch{ geometry = { type:'Point', coordinates:[144.9631, -37.8136] }; }
-        } else {
-          const seed = route.route_id; const b = { minLng:144.5, maxLng:145.5, minLat:-38.2, maxLat:-37.5 };
-          const lng = b.minLng + (seed*0.001) % (b.maxLng-b.minLng);
-          const latTmp = b.minLat + (seed*0.0015) % (b.maxLat-b.minLat);
-          const lat = latTmp > -38.0 ? latTmp : -37.8 + (seed*0.0005)%0.3;
-          geometry = { type:'Point', coordinates:[lng, lat] };
+        function updateStats() {
+            const total = safetyData.length || 1;
+            const high = safetyData.filter(r => r.safety_level === 'High Safety').length;
+            const medium = safetyData.filter(r => r.safety_level === 'Medium Safety').length;
+            const low = safetyData.filter(r => r.safety_level === 'Low Safety').length;
+            const veryLow = safetyData.filter(r => r.safety_level === 'Very Low Safety').length;
+            const avg = safetyData.reduce((s, r) => s + parseFloat(r.final_safety_score || 0), 0) / total;
+            document.getElementById('totalRoutes').textContent = total === 1 && !safetyData.length ? 0 : total;
+            document.getElementById('avgScore').textContent = isFinite(avg) ? avg.toFixed(2) : '-';
+            document.getElementById('highSafety').textContent = high;
+            document.getElementById('mediumSafety').textContent = medium;
+            document.getElementById('lowSafety').textContent = low;
+            document.getElementById('veryLowSafety').textContent = veryLow;
         }
-        return { type:'Feature', properties:{ route_id:route.route_id, route_name:route.route_name, safety_score:route.final_safety_score, safety_level:route.safety_level, safety_color:route.safety_color, length_km:route.length_km, route_type:route.route_type }, geometry };
-      });
 
-      const aggregated = createAggregatedClusters(features);
-
-      try{ map.addSource('safety-routes', { type:'geojson', data:{ type:'FeatureCollection', features: aggregated } }); }
-      catch{ map.getSource('safety-routes').setData({ type:'FeatureCollection', features: aggregated }); }
-
-      try{
-        map.addLayer({ id:'safety-routes', type:'circle', source:'safety-routes', paint:{ 'circle-radius': 20, 'circle-color':['get','safety_color'], 'circle-opacity':0.85, 'circle-stroke-width':2, 'circle-stroke-color':'#fff', 'circle-stroke-opacity':0.9 } });
-      }catch{}
-      try{
-        map.addLayer({ id:'safety-labels', type:'symbol', source:'safety-routes', layout:{ 'text-field':['get','region_name'], 'text-font':['Open Sans Bold','Arial Unicode MS Bold'], 'text-size':{ 'base':1, 'stops': [[12,10],[16,14],[22,18]] }, 'text-anchor':'center', 'text-allow-overlap':true, 'text-justify':'center' }, paint:{ 'text-color':'#fff', 'text-halo-color':'#000', 'text-halo-width':3, 'text-halo-blur':2 } });
-      }catch{}
-
-      map.on('click','safety-routes', (e)=>{
-        const f = e.features[0];
-        const routeIds = f.properties.route_ids; const level = f.properties.safety_level; const regionName = f.properties.region_name; const c = e.lngLat;
-        showOriginalPointsWithZoom(routeIds, level, regionName, [c.lng,c.lat]);
-      });
-      map.on('click','safety-labels', (e)=>{
-        const f = e.features[0];
-        const routeIds = f.properties.route_ids; const level = f.properties.safety_level; const regionName = f.properties.region_name; const c = e.lngLat;
-        showOriginalPointsWithZoom(routeIds, level, regionName, [c.lng,c.lat]);
-      });
-      map.on('mouseenter','safety-routes', ()=> map.getCanvas().style.cursor='pointer');
-      map.on('mouseleave','safety-routes', ()=> map.getCanvas().style.cursor='');
-      map.on('mouseenter','safety-labels', ()=> map.getCanvas().style.cursor='pointer');
-      map.on('mouseleave','safety-labels', ()=> map.getCanvas().style.cursor='');
-    }
-
-    function updateStats(){
-      const total = safetyData.length || 1;
-      const high = safetyData.filter(r=>r.safety_level==='High Safety').length;
-      const medium = safetyData.filter(r=>r.safety_level==='Medium Safety').length;
-      const low = safetyData.filter(r=>r.safety_level==='Low Safety').length;
-      const veryLow = safetyData.filter(r=>r.safety_level==='Very Low Safety').length;
-      const avg = safetyData.reduce((s,r)=> s + parseFloat(r.final_safety_score || 0), 0) / total;
-      document.getElementById('totalRoutes').textContent = total===1 && !safetyData.length ? 0 : total;
-      document.getElementById('avgScore').textContent = isFinite(avg) ? avg.toFixed(2) : '-';
-      document.getElementById('highSafety').textContent = high;
-      document.getElementById('mediumSafety').textContent = medium;
-      document.getElementById('lowSafety').textContent = low;
-      document.getElementById('veryLowSafety').textContent = veryLow;
-    }
-
-    // === Detail fetch unchanged ===
-    async function showRouteDetails(routeId){
-      if (isLoading && currentRouteId===routeId) return;
-      currentViewState='route-details'; currentRouteId=routeId; isLoading=true;
-      try{
-        const res = await fetch(`/api/v6/safety-breakdown/${routeId}`);
-        const data = await res.json();
-        if (data.success){
-          const route = data.data;
-          routeInfoEl.innerHTML = `
+        // === Detail fetch unchanged ===
+        async function showRouteDetails(routeId) {
+            if (isLoading && currentRouteId === routeId) return;
+            currentViewState = 'route-details'; currentRouteId = routeId; isLoading = true;
+            try {
+                const res = await fetch(`/api/v6/safety-breakdown/${routeId}`);
+                const data = await res.json();
+                if (data.success) {
+                    const route = data.data;
+                    routeInfoEl.innerHTML = `
             <div class="route-info"><strong>Route:</strong> ${route.route_name}</div>
             <div class="route-info"><strong>Type:</strong> ${route.route_type}</div>
             <div class="route-info"><strong>Length:</strong> ${parseFloat(route.length_km).toFixed(2)} km</div>
             <div class="route-info"><strong>Safety Score:</strong> ${route.final_safety_score}/10</div>
             <div class="route-info"><strong>Safety Level:</strong> ${route.safety_level}</div>
           `;
-          const breakdownEl = document.getElementById('factorBreakdown');
-          const breakdownInfoEl = document.getElementById('breakdownInfo');
-          breakdownInfoEl.innerHTML = `
+                    const breakdownEl = document.getElementById('factorBreakdown');
+                    const breakdownInfoEl = document.getElementById('breakdownInfo');
+                    breakdownInfoEl.innerHTML = `
             <div class="route-info"><strong>Base Score:</strong> ${route.base_score}</div>
             <div class="route-info"><strong>Type Multiplier:</strong> ${route.type_multiplier} (${parseFloat(route.type_contribution).toFixed(1)}% impact)</div>
             <div class="route-info"><strong>Length Multiplier:</strong> ${route.length_multiplier} (${parseFloat(route.length_contribution).toFixed(1)}% impact)</div>
@@ -462,102 +762,103 @@
               <strong>Score Calculation:</strong><br>
               ${route.base_score} × ${route.type_multiplier} × ${route.length_multiplier} = ${route.final_safety_score}
             </div>`;
-          breakdownEl.style.display='block';
-          routeDetailsEl.hidden=false;
+                    breakdownEl.style.display = 'block';
+                    routeDetailsEl.hidden = false;
+                }
+            } catch (err) { showError('Error loading route details: ' + err.message); }
+            finally { isLoading = false; }
         }
-      }catch(err){ showError('Error loading route details: '+err.message); }
-      finally{ isLoading=false; }
-    }
 
-    function showOriginalPointsWithZoom(routeIds, safetyLevel, regionName, center){
-      if (isLoading) return;
-      map.flyTo({ center, zoom: 15, duration: 700, essential: true });
-      setTimeout(()=>{ showRouteGeometries(routeIds, safetyLevel, regionName); }, 800);
-    }
+        function showOriginalPointsWithZoom(routeIds, safetyLevel, regionName, center) {
+            if (isLoading) return;
+            map.flyTo({ center, zoom: 15, duration: 700, essential: true });
+            setTimeout(() => { showRouteGeometries(routeIds, safetyLevel, regionName); }, 800);
+        }
 
-    function showRouteGeometries(routeIds, safetyLevel, regionName){
-      currentViewState='route-geometries';
-      if (!routeIds) return;
-      if (!Array.isArray(routeIds)){
-        try{ if (typeof routeIds==='string' && routeIds.startsWith('[')) routeIds = JSON.parse(routeIds); else return; }
-        catch{ return; }
-      }
-      if (!routeIds.length) return;
-      const routeIdsParam = routeIds.join(',');
-      isLoading=true;
-      fetch(`/api/v6/route-geometries?route_ids=${routeIdsParam}`)
-        .then(r=>r.json())
-        .then(data=>{
-          if (!data.success) return showError('Error loading route geometries: ' + data.error);
-          displayRouteGeometries(data.data, safetyLevel, regionName);
-        })
-        .catch(err=> showError('Error loading route geometries: ' + err.message))
-        .finally(()=>{ isLoading=false; setTimeout(()=> map.resize(), 100); });
-    }
+        function showRouteGeometries(routeIds, safetyLevel, regionName) {
+            currentViewState = 'route-geometries';
+            if (!routeIds) return;
+            if (!Array.isArray(routeIds)) {
+                try { if (typeof routeIds === 'string' && routeIds.startsWith('[')) routeIds = JSON.parse(routeIds); else return; }
+                catch { return; }
+            }
+            if (!routeIds.length) return;
+            const routeIdsParam = routeIds.join(',');
+            isLoading = true;
+            fetch(`/api/v6/route-geometries?route_ids=${routeIdsParam}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) return showError('Error loading route geometries: ' + data.error);
+                    displayRouteGeometries(data.data, safetyLevel, regionName);
+                })
+                .catch(err => showError('Error loading route geometries: ' + err.message))
+                .finally(() => { isLoading = false; setTimeout(() => map.resize(), 100); });
+        }
 
-    function displayRouteGeometries(routes, safetyLevel, regionName){
-      const feats = routes.map(route=>{
-        try{
-          const g = typeof route.geometry==='string' ? JSON.parse(route.geometry) : route.geometry;
-          if (!g) return null;
-          return { type:'Feature', properties:{ route_id:route.route_id, route_name:route.route_name, safety_score:route.final_safety_score, safety_level:route.safety_level, safety_color:route.safety_color, length_km:route.length_km, route_type:route.route_type }, geometry:g };
-        }catch{ return null; }
-      }).filter(Boolean);
+        function displayRouteGeometries(routes, safetyLevel, regionName) {
+            const feats = routes.map(route => {
+                try {
+                    const g = typeof route.geometry === 'string' ? JSON.parse(route.geometry) : route.geometry;
+                    if (!g) return null;
+                    return { type: 'Feature', properties: { route_id: route.route_id, route_name: route.route_name, safety_score: route.final_safety_score, safety_level: route.safety_level, safety_color: route.safety_color, length_km: route.length_km, route_type: route.route_type }, geometry: g };
+                } catch { return null; }
+            }).filter(Boolean);
 
-      if (map.getLayer('safety-routes')) map.removeLayer('safety-routes');
-      if (map.getLayer('safety-labels')) map.removeLayer('safety-labels');
-      if (map.getSource('safety-routes')) map.removeSource('safety-routes');
+            if (map.getLayer('safety-routes')) map.removeLayer('safety-routes');
+            if (map.getLayer('safety-labels')) map.removeLayer('safety-labels');
+            if (map.getSource('safety-routes')) map.removeSource('safety-routes');
 
-      try{ map.addSource('safety-routes', { type:'geojson', data:{ type:'FeatureCollection', features:feats } }); }
-      catch{ map.getSource('safety-routes').setData({ type:'FeatureCollection', features:feats }); }
+            try { map.addSource('safety-routes', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } }); }
+            catch { map.getSource('safety-routes').setData({ type: 'FeatureCollection', features: feats }); }
 
-      try{
-        map.addLayer({ id:'safety-routes', type:'line', source:'safety-routes', paint:{ 'line-width':{ 'base':1, 'stops': [[12,2],[16,4],[20,8]] }, 'line-color':['get','safety_color'], 'line-opacity':0.9 } });
-      }catch{}
+            try {
+                map.addLayer({ id: 'safety-routes', type: 'line', source: 'safety-routes', paint: { 'line-width': { 'base': 1, 'stops': [[12, 2], [16, 4], [20, 8]] }, 'line-color': ['get', 'safety_color'], 'line-opacity': 0.9 } });
+            } catch { }
 
-      routeInfoEl.innerHTML = `
+            routeInfoEl.innerHTML = `
         <div class="route-info"><strong>Region:</strong> ${regionName}</div>
         <div class="route-info"><strong>Safety Level:</strong> ${safetyLevel}</div>
         <div class="route-info"><strong>Route Lines:</strong> ${feats.length}</div>
         <div class="route-info"><em>Tap lines for details • Pinch to zoom out for clusters</em></div>`;
 
-      map.off('click','safety-routes');
-      map.on('click','safety-routes', (e)=>{ const f = e.features[0]; showRouteDetails(f.properties.route_id); });
-      map.on('mouseenter','safety-routes', ()=> map.getCanvas().style.cursor='pointer');
-      map.on('mouseleave','safety-routes', ()=> map.getCanvas().style.cursor='');
-    }
+            map.off('click', 'safety-routes');
+            map.on('click', 'safety-routes', (e) => { const f = e.features[0]; showRouteDetails(f.properties.route_id); });
+            map.on('mouseenter', 'safety-routes', () => map.getCanvas().style.cursor = 'pointer');
+            map.on('mouseleave', 'safety-routes', () => map.getCanvas().style.cursor = '');
+        }
 
-    // Zoom-out listener → back to aggregated view
-    map.on('zoomend', ()=>{
-      const z = map.getZoom();
-      if (z < 13 && currentViewState!=='aggregated' && currentViewState!=='route-details'){
-        currentViewState='aggregated'; updateMap();
-      }
-    });
-
-    // Init
-    map.on('load', function(){ loadSafetyData(); loadStatistics(); });
-
-    // Mobile nav toggle + auto-highlight (kept from your code)
-    (function(){
-      const t = document.querySelector('.ps-nav-toggle');
-      const m = document.getElementById('ps-nav');
-      if (!m) return;
-      if (t){ t.addEventListener('click', ()=>{ const open = m.classList.toggle('open'); t.setAttribute('aria-expanded', open ? 'true':'false'); }); }
-      const path = (location.pathname.replace(/\/$/, '') || '/');
-      let anyActive = !!m.querySelector('a[aria-current="page"]');
-      if (!anyActive){
-        m.querySelectorAll('a[href]').forEach(a=>{
-          const href = (a.getAttribute('href')||'').replace(/\/$/, '') || '/';
-          if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))){
-            a.classList.add('is-active'); a.setAttribute('aria-current', 'page'); anyActive = true;
-          }
+        // Zoom-out listener → back to aggregated view
+        map.on('zoomend', () => {
+            const z = map.getZoom();
+            if (z < 13 && currentViewState !== 'aggregated' && currentViewState !== 'route-details') {
+                currentViewState = 'aggregated'; updateMap();
+            }
         });
-      }
-      if (!anyActive && path === '/'){
-        const home = m.querySelector('a[href="/"]'); if (home){ home.classList.add('is-active'); home.setAttribute('aria-current','page'); }
-      }
-    })();
-  </script>
+
+        // Init
+        map.on('load', function () { loadSafetyData(); loadStatistics(); });
+
+        // Mobile nav toggle + auto-highlight (kept from your code)
+        (function () {
+            const t = document.querySelector('.ps-nav-toggle');
+            const m = document.getElementById('ps-nav');
+            if (!m) return;
+            if (t) { t.addEventListener('click', () => { const open = m.classList.toggle('open'); t.setAttribute('aria-expanded', open ? 'true' : 'false'); }); }
+            const path = (location.pathname.replace(/\/$/, '') || '/');
+            let anyActive = !!m.querySelector('a[aria-current="page"]');
+            if (!anyActive) {
+                m.querySelectorAll('a[href]').forEach(a => {
+                    const href = (a.getAttribute('href') || '').replace(/\/$/, '') || '/';
+                    if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))) {
+                        a.classList.add('is-active'); a.setAttribute('aria-current', 'page'); anyActive = true;
+                    }
+                });
+            }
+            if (!anyActive && path === '/') {
+                const home = m.querySelector('a[href="/"]'); if (home) { home.classList.add('is-active'); home.setAttribute('aria-current', 'page'); }
+            }
+        })();
+    </script>
 </body>
+
 </html>
