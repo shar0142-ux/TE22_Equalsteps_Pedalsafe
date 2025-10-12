@@ -1174,9 +1174,29 @@
     const json = await res.json();
     if(res.ok) map.getSource('routes').setData(json);
   }
+// --- MUTUAL EXCLUSIVITY FOR THE TWO TOGGLES ---
+  const showDetailedInfra = $('showDetailedInfra');
+  const showNetwork       = $('showNetwork');
 
-  $('showDetailedInfra').onchange = refreshInfra;
-  $('showNetwork').onchange = refreshNetwork;
+  function setExclusive(active) {
+    [showDetailedInfra, showNetwork].forEach(cb => {
+      if (cb !== active && cb.checked) {
+        cb.checked = false;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  }
+
+  // Wrap original handlers to enforce exclusivity
+  showDetailedInfra.onchange = function () {
+    if (this.checked) setExclusive(this);
+    refreshInfra();
+  };
+  showNetwork.onchange = function () {
+    if (this.checked) setExclusive(this);
+    refreshNetwork();
+  };
+  // ------------------------------------------------
 
   map.on('load', () => {
     ensureSources();
@@ -1186,13 +1206,15 @@
     // Create start marker icon
     createStartMarkerIcon();
   });
+
   map.on('moveend', () => {
-    // Only refresh infrastructure when needed
     if($('showDetailedInfra').checked) {
       refreshInfra();
     }
     refreshNetwork();
   });
+
+  
 </script>
 </body>
 </html>
