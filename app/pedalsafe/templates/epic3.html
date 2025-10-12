@@ -418,7 +418,6 @@
         .map-controls {
             position: absolute;
             top: 1rem;
-            right: 1rem;
             z-index: 1000;
         }
 
@@ -995,34 +994,7 @@
         centerMapButton.addEventListener('click', centerOnMelbourne);
         toggleLegendButton.addEventListener('click', toggleLegend);
         
-        // Mobile toggle functionality
-        if (mobileToggleBtn) {
-            mobileToggleBtn.addEventListener('click', function() {
-                sidebarElement.classList.toggle('collapsed');
-                mapContainerElement.classList.toggle('expanded');
-                
-                // Update button text and resize map
-                if (sidebarElement.classList.contains('collapsed')) {
-                    mobileToggleBtn.textContent = '🔍';
-                    mobileToggleBtn.title = 'Show Search Panel';
-                    // Resize map after transition
-                    setTimeout(() => {
-                        if (map && map.resize) {
-                            map.resize();
-                        }
-                    }, 300);
-                } else {
-                    mobileToggleBtn.textContent = '📋';
-                    mobileToggleBtn.title = 'Hide Search Panel';
-                    // Resize map after transition
-                    setTimeout(() => {
-                        if (map && map.resize) {
-                            map.resize();
-                        }
-                    }, 300);
-                }
-            });
-        }
+        
 
         // Functions
         function performSearch() {
@@ -1362,18 +1334,7 @@
             }
         });
         
-        // Show/hide mobile toggle based on screen size
-        function updateMobileToggle() {
-            if (mobileToggleBtn) {
-                if (window.innerWidth <= 768) {
-                    mobileToggleBtn.style.display = 'block';
-                } else {
-                    mobileToggleBtn.style.display = 'none';
-                    sidebarElement.classList.remove('collapsed');
-                    mapContainerElement.classList.remove('expanded');
-                }
-            }
-        }
+        
         
         // Listen for window resize
         window.addEventListener('resize', function() {
