@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Epic 5.0: Night & Visibility Safety - PedalSafe</title>
+    <title>PedalGuide | Street Light Analyzer</title>
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
 
     <!-- Mapbox CSS -->
@@ -18,26 +18,6 @@
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: #f8f9fa;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            color: white;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-
-        .header h1 {
-            margin: 0;
-            font-size: 2.5em;
-            font-weight: 300;
-        }
-
-        .header p {
-            margin: 10px 0 0 0;
-            font-size: 1.2em;
-            opacity: 0.9;
         }
 
         .container {
@@ -176,23 +156,6 @@
             color: #000;
         }
 
-        .back-button {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(255, 255, 255, 0.9);
-            border: none;
-            padding: 10px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 500;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-            z-index: 1000;
-        }
-
-        .back-button:hover {
-            background: white;
-        }
 
         @media (max-width: 768px) {
             .container {
@@ -201,7 +164,6 @@
 
             .sidebar {
                 width: 100%;
-                height: 200px;
                 border-right: none;
                 border-bottom: 1px solid #e0e0e0;
             }
@@ -210,17 +172,68 @@
                 height: calc(100vh - 320px);
             }
         }
+
+        /* ===== Top Navbar (scoped) ===== */
+            .hero {
+            background:#7c4dff;
+            color:#fff;
+            padding:14px 16px;
+            border-radius:18px;
+            margin:12px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:16px;
+            box-shadow:0 10px 18px -10px rgba(124,77,255,.35);
+            }
+            .hero h1{
+            margin:0; font-weight:900; letter-spacing:.2px;
+            font-size: clamp(18px, 4.5vw, 28px);
+            }
+            .ps-inline-nav{ display:flex; align-items:center; gap:12px; }
+            .ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
+            .ps-navlist a{
+            color:#fff; text-decoration:none; font-weight:800;
+            padding:8px 10px; border-radius:10px; display:inline-block;
+            }
+            .ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
+            .ps-nav-toggle{
+            display:none; background:rgba(255,255,255,.2); color:#fff;
+            border:1px solid rgba(255,255,255,.35); border-radius:10px;
+            padding:6px 10px; font-weight:900; cursor:pointer;
+            }
+            /* Active/highlighted link */
+            .ps-navlist a[aria-current="page"], .ps-navlist a.is-active{
+            background:#fff; color:#6b46c1; border:1px solid transparent;
+            border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.12);
+            }
+
+            /* Mobile */
+            @media (max-width:860px){
+            .ps-nav-toggle{ display:inline-block; }
+            .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
+            .ps-navlist.open{ display:flex; }
+            .hero{ flex-wrap:wrap; }
+            }
+
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>🌙 Epic 5.0: Night & Visibility Safety</h1>
-        <p>Street Lighting Heatmap & Clustering Analysis</p>
-    </div>
+    <header class="hero" role="banner" aria-label="PedalGuide header">
+  <h1>PedalGuide | Street Light Analyzer</h1>
 
-    <button class="back-button" onclick="window.location.href='/iteration2/epics'">
-        ← Back to Epics
-    </button>
+  <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
+    <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
+    <ul id="ps-nav" class="ps-navlist">
+      <li><a href="/">Home</a></li>
+      <li><a href="/hazards">Awareness</a></li>
+      <li><a href="/routes">Safe Routes</a></li>
+      <li><a href="/parking">Parking & Amenities</a></li>
+      <li><a href="/quiz">Quiz</a></li>
+      <li><a href="/streetlights" aria-current="page">Street Lights</a></li>
+    </ul>
+  </nav>
+</header>
 
     <div class="container">
         <div class="sidebar">
@@ -246,7 +259,6 @@
 
                 <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
                     <strong>Data Information:</strong><br>
-                    • All street lights displayed (100,000+ records)<br>
                     • Heatmap shows lighting density distribution<br>
                     • All street lights with brightness > 0 are included<br>
                     • Progressive clustering for detailed exploration
@@ -284,7 +296,7 @@
 
         const             map = new mapboxgl.Map({
                 container: 'map',
-                style: 'mapbox://styles/mapbox/light-v11',  // 使用浅色/灰白样式
+                style: 'mapbox://styles/mapbox/light-v11',  
                 center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
                 zoom: {{ initial_view.zoom }}
             });
@@ -381,6 +393,7 @@
         // Layer control event listeners
         streetLightsCheckbox.addEventListener('change', function() {
             if (this.checked) {
+                setExclusive(this);
                 loadStreetLights();
             } else {
                 removeStreetLightsLayer();
@@ -389,9 +402,26 @@
 
         // Progressive clustering checkbox event listener
         const progressiveClustersCheckbox = document.getElementById('progressiveClustersLayer');
+        /** Make checkboxes mutually exclusive **/
+  const layerCheckboxes = [
+    progressiveClustersCheckbox,
+    streetLightsCheckbox,
+    heatmapCheckbox
+  ];
+
+  function setExclusive(activeCheckbox) {
+    layerCheckboxes.forEach(cb => {
+      if (cb !== activeCheckbox && cb.checked) {
+        // Uncheck and trigger its existing removal logic
+        cb.checked = false;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  }
         progressiveClustersCheckbox.addEventListener('change', function() {
             if (this.checked) {
                 // Reset to large clusters when enabling
+                setExclusive(this);
                 currentClusterLevel = 500;
                 loadProgressiveClusters();
             } else {
@@ -401,6 +431,7 @@
 
         heatmapCheckbox.addEventListener('change', function() {
             if (this.checked) {
+                setExclusive(this); 
                 loadHeatmapData();
                 heatmapLegend.style.display = 'block';
             } else {
@@ -1207,6 +1238,37 @@
             errorContainer.innerHTML = '';
         }
 
+        // Mobile nav toggle + auto-highlight (works on any page)
+        (function () {
+            const t = document.querySelector('.ps-nav-toggle');
+            const m = document.getElementById('ps-nav');
+            if (!m) return;
+
+            if (t) {
+            t.addEventListener('click', () => {
+                const open = m.classList.toggle('open');
+                t.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            }
+
+            // Auto-highlight current path if aria-current not set server-side
+            const path = (location.pathname.replace(/\/$/, '') || '/');
+            let anyActive = !!m.querySelector('a[aria-current="page"]');
+            if (!anyActive) {
+            m.querySelectorAll('a[href]').forEach(a => {
+                const href = (a.getAttribute('href') || '').replace(/\/$/, '') || '/';
+                if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))) {
+                a.classList.add('is-active');
+                a.setAttribute('aria-current','page');
+                anyActive = true;
+                }
+            });
+            }
+            if (!anyActive && path === '/') {
+            const home = m.querySelector('a[href="/"]');
+            if (home) { home.classList.add('is-active'); home.setAttribute('aria-current','page'); }
+            }
+        })();
 
     </script>
 </body>
