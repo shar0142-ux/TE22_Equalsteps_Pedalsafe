@@ -40,6 +40,10 @@ print(f"[PedalSafe] Using table: {TABLE}")
 STREET_FURNITURE_TABLE = os.getenv("STREET_FURNITURE_TABLE", "street_furniture")
 print(f"[Epic3] Using table: {STREET_FURNITURE_TABLE}")
 
+# Epic 5 config
+STREET_LIGHTS_TABLE = os.getenv("STREET_LIGHTS_TABLE", "street_light")
+print(f"[Epic5] Using table: {STREET_LIGHTS_TABLE}")
+
 # Severity colors used by the frontend legend
 SEV_COLORS = {
     "Fatal accident": "#e74c3c",
@@ -79,6 +83,27 @@ AMENITY_ICONS = {
     "unknown": "❓"
 }
 
+# Epic 5: Street light type colors for map display
+LIGHT_COLORS = {
+    "LED": "#FFD700",        # Gold for LED lights (bright)
+    "Sodium": "#FFA500",     # Orange for sodium lights
+    "Halogen": "#FFFF00",    # Yellow for halogen lights
+    "Fluorescent": "#87CEEB", # Sky blue for fluorescent
+    "Mercury": "#DDA0DD",    # Plum for mercury lights
+    "other": "#C0C0C0",      # Silver for other types
+    "unknown": "#808080"     # Gray for unknown types
+}
+
+# Epic 5: Street light type icons (for frontend)
+LIGHT_ICONS = {
+    "LED": "💡",
+    "Sodium": "🟠",
+    "Halogen": "🟡",
+    "Fluorescent": "🔵",
+    "Mercury": "🟣",
+    "other": "⚪",
+    "unknown": "❓"
+}
 
 # ---------------------------------------------------------------------
 # DB URL builder
@@ -144,6 +169,20 @@ def index2():
 @app.get("/iteration3")
 def index3():
     return render_template("index3.html")
+
+@app.get("/epic5")
+def epic5():
+    """Render Epic 5 page (Night & Visibility Safety)."""
+    initial_view = dict(DEFAULT_CENTER)
+    return render_template(
+        "epic5.html",
+        mapbox_token=MAPBOX_TOKEN or "",
+        initial_view=initial_view,
+    )
+
+@app.get("/epic6")
+def epic6():
+     return render_template("epic6.html")
 
 @app.get("/iteration1/epics")
 def select1():
@@ -808,6 +847,40 @@ def _get_amenity_icon(amenity_type: str) -> str:
     """Get icon for amenity type"""
     return AMENITY_ICONS.get(amenity_type, AMENITY_ICONS["unknown"])
 
+# -------------------- Epic 5 helpers --------------------
+
+def _get_light_type(light_type_raw: str) -> str:
+    """
+    Determine light type based on raw light_type data
+    """
+    if not light_type_raw:
+        return "unknown"
+
+    light_lower = light_type_raw.lower().strip()
+
+    # Match common light types
+    if any(keyword in light_lower for keyword in ['led', 'light emitting diode']):
+        return "LED"
+    elif any(keyword in light_lower for keyword in ['sodium', 'hps', 'high pressure sodium']):
+        return "Sodium"
+    elif any(keyword in light_lower for keyword in ['halogen', 'tungsten']):
+        return "Halogen"
+    elif any(keyword in light_lower for keyword in ['fluorescent', 'cfl', 'compact fluorescent']):
+        return "Fluorescent"
+    elif any(keyword in light_lower for keyword in ['mercury', 'hpmv', 'high pressure mercury']):
+        return "Mercury"
+    else:
+        return "other"
+
+def _get_light_color(light_type: str) -> str:
+    """Get color for light type"""
+    return LIGHT_COLORS.get(light_type, LIGHT_COLORS["unknown"])
+
+def _get_light_icon(light_type: str) -> str:
+    """Get icon for light type"""
+    return LIGHT_ICONS.get(light_type, LIGHT_ICONS["unknown"])
+
+
 def _calculate_distance_to_route(amenity_lat: float, amenity_lon: float, route_coords: List[List[float]]) -> float:
     """
     Calculate the minimum distance from an amenity to a route
@@ -1322,6 +1395,682 @@ def api_quiz():
         })
 
     return jsonify({"count": len(items), "items": items})
+
+# ========================================
+# Epic 5.0: Night & Visibility Safety API
+# ========================================
+
+@app.get("/api/v5/street-lights")
+def api_street_lights():
+    """
+    get street light data
+    Query params:
+      south, west, north, east (required) - bounding box
+      limit (optional, default 1000, max 5000)
+    """
+    q = request.args
+    try:
+        south = float(q.get("south"))
+        west = float(q.get("west"))
+        north = float(q.get("north"))
+        east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    limit = min(int(q.get("limit", 10000)), 50000)  # add more limit to support 100000+ data
+
+    sql = text(f"""
+        SELECT 
+            ext_id as id,
+            ext_id as light_id,
+            latitude as lat,
+            longitude as lon,
+            label,
+            xdate,
+            latitude,
+            longitude
+        FROM {STREET_LIGHTS_TABLE}
+        WHERE latitude BETWEEN :south AND :north 
+          AND longitude BETWEEN :west AND :east
+          AND latitude IS NOT NULL 
+          AND longitude IS NOT NULL
+          AND label > 0  -- show all street lights with brightness
+          -- show all street lights data, not sampling
+        ORDER BY label DESC, ext_id ASC
+        LIMIT :limit
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {
+                "south": south, "west": west, "north": north, "east": east, "limit": limit
+            }).mappings().all()
+
+        items = []
+        for r in rows:
+            # infer light type and brightness from label value
+            label_value = float(r["label"]) if r["label"] else 0
+            if label_value > 50:
+                light_type = "LED"
+            elif label_value > 30:
+                light_type = "Sodium"
+            elif label_value > 15:
+                light_type = "Halogen"
+            else:
+                light_type = "Fluorescent"
+
+            # infer condition rating from label value
+            condition_rating = min(5, max(1, int(label_value / 20) + 1))
+
+            items.append({
+                "id": r["id"],
+                "light_id": str(r["light_id"]),
+                "lat": float(r["lat"]),
+                "lon": float(r["lon"]),
+                "light_type": light_type,
+                "light_type_raw": f"Label: {label_value}",
+                "wattage": int(label_value * 2),  # infer wattage from label value
+                "height_m": 8.0,  # default height
+                "condition_rating": condition_rating,
+                "installation_date": f"{r['xdate']}" if r["xdate"] else None,
+                "last_maintenance": None,
+                "color": _get_light_color(light_type),
+                "icon": _get_light_icon(light_type),
+                "label": label_value
+            })
+
+        return jsonify({"count": len(items), "items": items})
+
+    except Exception as e:
+        app.logger.exception("Epic5 street lights query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v5/lighting-density")
+def api_lighting_density():
+    """
+    generate lighting density heatmap data
+    Query params:
+      south, west, north, east (required) - bounding box
+      grid_size (optional, default 100) - grid size (meters)
+    """
+    q = request.args
+    try:
+        south = float(q.get("south"))
+        west = float(q.get("west"))
+        north = float(q.get("north"))
+        east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    grid_size = float(q.get("grid_size", 300))  # 300m grid - balance precision and performance
+
+    sql = text(f"""
+        WITH grid AS (
+            SELECT 
+                ST_MakeEnvelope(
+                    :west + (i * :grid_size / 111320.0),  -- convert to degrees
+                    :south + (j * :grid_size / 111320.0),
+                    :west + ((i + 1) * :grid_size / 111320.0),
+                    :south + ((j + 1) * :grid_size / 111320.0),
+                    4326
+                ) as geom,
+                i, j
+            FROM generate_series(0, CEIL((:east - :west) * 111320.0 / :grid_size)::int) as i,
+                 generate_series(0, CEIL((:north - :south) * 111320.0 / :grid_size)::int) as j
+        ),
+        lighting_counts AS (
+            SELECT 
+                g.i, g.j, g.geom,
+                COUNT(sl.ext_id) as light_count,
+                AVG(COALESCE(sl.label, 0)) as avg_label,
+                AVG(COALESCE(sl.label * 2, 100)) as avg_wattage
+            FROM grid g
+            LEFT JOIN {STREET_LIGHTS_TABLE} sl ON ST_Within(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326), g.geom)
+            GROUP BY g.i, g.j, g.geom
+        )
+        SELECT 
+            i, j,
+            ST_AsGeoJSON(geom) as geometry,
+            light_count,
+            avg_label,
+            avg_wattage,
+            -- calculate density score (0-100) - improve algorithm
+            CASE 
+                WHEN light_count = 0 THEN 0
+                ELSE LEAST(100, (light_count * 15 + COALESCE(avg_label, 0) * 3))
+            END as density_score
+        FROM lighting_counts
+        WHERE light_count > 0 OR (i % 10 = 0 AND j % 10 = 0)  -- further reduce data volume
+        ORDER BY i, j
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {
+                "south": south, "west": west, "north": north, "east": east, "grid_size": grid_size
+            }).mappings().all()
+
+        features = []
+        for r in rows:
+            features.append({
+                "type": "Feature",
+                "geometry": json.loads(r["geometry"]),
+                "properties": {
+                    "grid_i": r["i"],
+                    "grid_j": r["j"],
+                    "light_count": r["light_count"],
+                    "avg_label": float(r["avg_label"]) if r["avg_label"] else 0,
+                    "avg_wattage": float(r["avg_wattage"]) if r["avg_wattage"] else 0,
+                    "density_score": float(r["density_score"])
+                }
+            })
+
+        return jsonify({
+            "type": "FeatureCollection",
+            "features": features,
+            "grid_size_m": grid_size
+        })
+
+    except Exception as e:
+        app.logger.exception("Epic5 lighting density query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v5/street-lights-clustered")
+def api_street_lights_clustered():
+    """
+    get clustered street light data by type
+    Query params:
+      south, west, north, east (required) - bounding box
+      light_type (optional) - filter by specific light type
+      cluster_radius (optional, default 50) - cluster radius in meters
+    """
+    q = request.args
+    try:
+        south = float(q.get("south"))
+        west = float(q.get("west"))
+        north = float(q.get("north"))
+        east = float(q.get("east"))
+    except Exception:
+        return jsonify({"error": "Missing/invalid bbox params (south, west, north, east)"}), 400
+
+    light_type_filter = q.get("light_type", "").strip()
+    cluster_radius = float(q.get("cluster_radius", 200))  # 200m cluster radius - larger for cleaner display
+
+    # Build WHERE clause for light type filter
+    type_filter_sql = ""
+    if light_type_filter:
+        if light_type_filter.lower() == "led":
+            type_filter_sql = "AND label > 50"
+        elif light_type_filter.lower() == "sodium":
+            type_filter_sql = "AND label > 30 AND label <= 50"
+        elif light_type_filter.lower() == "halogen":
+            type_filter_sql = "AND label > 15 AND label <= 30"
+        elif light_type_filter.lower() == "fluorescent":
+            type_filter_sql = "AND label > 0 AND label <= 15"
+
+    # Use grid-based clustering instead of ST_ClusterDBSCAN for compatibility
+    grid_size = cluster_radius / 111320.0  # Convert meters to degrees (approximate)
+
+    sql = text(f"""
+        WITH grid_clusters AS (
+            SELECT
+                -- Create grid-based clusters
+                FLOOR(latitude / :grid_size) as lat_grid,
+                FLOOR(longitude / :grid_size) as lon_grid,
+                ext_id,
+                latitude,
+                longitude,
+                label,
+                CASE
+                    WHEN label > 50 THEN 'LED'
+                    WHEN label > 30 THEN 'Sodium'
+                    WHEN label > 15 THEN 'Halogen'
+                    WHEN label > 0 THEN 'Fluorescent'
+                    ELSE 'Unknown'
+                END as light_type,
+                CASE
+                    WHEN label > 50 THEN 5
+                    WHEN label > 30 THEN 4
+                    WHEN label > 15 THEN 3
+                    WHEN label > 0 THEN 2
+                    ELSE 1
+                END as condition_rating
+            FROM {STREET_LIGHTS_TABLE}
+            WHERE latitude BETWEEN :south AND :north 
+              AND longitude BETWEEN :west AND :east
+              AND latitude IS NOT NULL 
+              AND longitude IS NOT NULL
+              AND label > 0
+              {type_filter_sql}
+        ),
+        cluster_stats AS (
+            SELECT
+                lat_grid,
+                lon_grid,
+                COUNT(*) as light_count,
+                AVG(latitude) as avg_lat,
+                AVG(longitude) as avg_lon,
+                AVG(label) as avg_brightness,
+                AVG(condition_rating) as avg_condition,
+                -- Determine dominant light type in cluster
+                MODE() WITHIN GROUP (ORDER BY light_type) as dominant_type,
+                -- Calculate cluster score
+                (COUNT(*) * 2 + AVG(label) * 0.1) as cluster_score
+            FROM grid_clusters
+            GROUP BY lat_grid, lon_grid
+            HAVING COUNT(*) >= 10  -- minimum points per cluster - higher threshold for cleaner display
+        )
+        SELECT
+            (lat_grid * 1000 + lon_grid) as cluster_id,  -- Create unique cluster ID
+            light_count,
+            avg_lat,
+            avg_lon,
+            avg_brightness,
+            avg_condition,
+            dominant_type,
+            cluster_score,
+            -- Get color and icon for dominant type
+            CASE dominant_type
+                WHEN 'LED' THEN '#FFD700'
+                WHEN 'Sodium' THEN '#FFA500'
+                WHEN 'Halogen' THEN '#FFFF00'
+                WHEN 'Fluorescent' THEN '#87CEEB'
+                ELSE '#C0C0C0'
+            END as color,
+            CASE dominant_type
+                WHEN 'LED' THEN '💡'
+                WHEN 'Sodium' THEN '🟠'
+                WHEN 'Halogen' THEN '🟡'
+                WHEN 'Fluorescent' THEN '🔵'
+                ELSE '⚪'
+            END as icon
+        FROM cluster_stats
+        ORDER BY cluster_score DESC
+        LIMIT 500  -- Reduce total clusters for cleaner display
+    """)
+
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(sql, {
+                "south": south, "west": west, "north": north, "east": east, 
+                "grid_size": grid_size
+            }).mappings().all()
+
+        clusters = []
+        for r in rows:
+            clusters.append({
+                "cluster_id": r["cluster_id"],
+                "light_count": r["light_count"],
+                "lat": float(r["avg_lat"]),
+                "lon": float(r["avg_lon"]),
+                "avg_brightness": float(r["avg_brightness"]),
+                "avg_condition": float(r["avg_condition"]),
+                "dominant_type": r["dominant_type"],
+                "cluster_score": float(r["cluster_score"]),
+                "color": r["color"],
+                "icon": r["icon"]
+            })
+
+        return jsonify({
+            "count": len(clusters),
+            "clusters": clusters,
+            "cluster_radius_m": cluster_radius,
+            "filter_type": light_type_filter or "all"
+        })
+
+    except Exception as e:
+        app.logger.exception("Epic5 street lights clustering query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v5/route-lighting-score")
+def api_route_lighting_score():
+    """
+    calculate the lighting score of a route
+    Query params:
+      route_geometry (required) - GeoJSON LineString
+    """
+    route_geometry = request.args.get("route_geometry", "").strip()
+    if not route_geometry:
+        return jsonify({"error": "route_geometry parameter is required"}), 400
+
+    try:
+        route_data = json.loads(route_geometry)
+        if route_data.get("type") != "LineString":
+            return jsonify({"error": "route_geometry must be a GeoJSON LineString"}), 400
+    except json.JSONDecodeError:
+        return jsonify({"error": "Invalid JSON in route_geometry"}), 400
+
+    sql = text(f"""
+        WITH route_geom AS (
+            SELECT ST_SetSRID(ST_GeomFromGeoJSON(:route), 4326) as geom
+        ),
+        nearby_lights AS (
+            SELECT 
+                sl.ext_id,
+                sl.label,
+                sl.label * 2 as wattage,
+                CASE 
+                    WHEN sl.label > 50 THEN 5
+                    WHEN sl.label > 30 THEN 4
+                    WHEN sl.label > 15 THEN 3
+                    WHEN sl.label > 5 THEN 2
+                    ELSE 1
+                END as condition_rating,
+                ST_Distance(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography) as distance_m
+            FROM {STREET_LIGHTS_TABLE} sl, route_geom r
+            WHERE ST_DWithin(ST_SetSRID(ST_MakePoint(sl.longitude, sl.latitude), 4326)::geography, r.geom::geography, 100)  -- 100meters range
+        ),
+        lighting_analysis AS (
+            SELECT 
+                COUNT(*) as total_lights,
+                AVG(COALESCE(condition_rating, 3)) as avg_condition,
+                AVG(COALESCE(wattage, 100)) as avg_wattage,
+                AVG(distance_m) as avg_distance,
+                COUNT(*) FILTER (WHERE distance_m <= 50) as close_lights,
+                COUNT(*) FILTER (WHERE distance_m <= 25) as very_close_lights
+            FROM nearby_lights
+        )
+        SELECT 
+            total_lights,
+            avg_condition,
+            avg_wattage,
+            avg_distance,
+            close_lights,
+            very_close_lights,
+            -- calculate lighting score (0-100)
+            LEAST(100, 
+                (total_lights * 5) + 
+                (COALESCE(avg_condition, 0) * 10) + 
+                (COALESCE(avg_wattage, 0) / 20) + 
+                (close_lights * 3) + 
+                (very_close_lights * 5) - 
+                (COALESCE(avg_distance, 100) / 2)
+            ) as lighting_score
+        FROM lighting_analysis
+    """)
+
+    try:
+        with engine.begin() as conn:
+            row = conn.execute(sql, {"route": route_geometry}).mappings().first()
+
+        if not row:
+            return jsonify({"error": "Could not analyze route lighting"}), 500
+
+        return jsonify({
+            "lighting_score": float(row["lighting_score"]),
+            "total_lights": row["total_lights"],
+            "avg_condition": float(row["avg_condition"]) if row["avg_condition"] else 0,
+            "avg_wattage": float(row["avg_wattage"]) if row["avg_wattage"] else 0,
+            "avg_distance": float(row["avg_distance"]) if row["avg_distance"] else 0,
+            "close_lights": row["close_lights"],
+            "very_close_lights": row["very_close_lights"]
+        })
+
+    except Exception as e:
+        app.logger.exception("Epic5 route lighting score query failed")
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+# ========================================
+# Epic 6.0: Cycling Safety Score API
+# ========================================
+
+@app.get("/api/v6/safety-scores")
+def api_safety_scores():
+    """
+    Get safety scores for all routes
+    Query parameters:
+      limit (int, optional) - Limit number of records returned, default 100
+      min_score (float, optional) - Minimum safety score
+      max_score (float, optional) - Maximum safety score
+      safety_level (string, optional) - Safety level filter
+    """
+    try:
+        q = request.args
+        limit = min(int(q.get("limit", 100)), 1000)
+        min_score = float(q.get("min_score", 0))
+        max_score = float(q.get("max_score", 10))
+        safety_level = q.get("safety_level", "")
+
+        where_conditions = ["final_safety_score BETWEEN :min_score AND :max_score"]
+        params = {
+            "min_score": min_score,
+            "max_score": max_score,
+            "limit": limit
+        }
+
+        if safety_level:
+            where_conditions.append("""
+                CASE 
+                    WHEN final_safety_score >= 8 THEN 'High Safety'
+                    WHEN final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END = :safety_level
+            """)
+            params["safety_level"] = safety_level
+
+        sql = text(f"""
+            SELECT 
+                route_id,
+                route_name,
+                length_km,
+                route_type,
+                base_score,
+                normalized_score,
+                type_multiplier,
+                length_multiplier,
+                final_safety_score,
+                CASE 
+                    WHEN final_safety_score >= 8 THEN 'High Safety'
+                    WHEN final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END as safety_level,
+                CASE 
+                    WHEN final_safety_score >= 8 THEN '#2ECC71'
+                    WHEN final_safety_score >= 6 THEN '#F39C12'
+                    WHEN final_safety_score >= 4 THEN '#E74C3C'
+                    ELSE '#8B0000'
+                END as safety_color
+            FROM simple_route_safety_v2
+            WHERE {' AND '.join(where_conditions)}
+            ORDER BY final_safety_score DESC
+            LIMIT :limit
+        """)
+
+        with engine.begin() as conn:
+            rows = conn.execute(sql, params).mappings().all()
+
+            # Now get geometry for each route within the same connection
+            result_data = []
+            for row in rows:
+                route_data = dict(row)
+
+                # Convert Decimal to float for JSON serialization
+                for key, value in route_data.items():
+                    if hasattr(value, '__class__') and 'Decimal' in str(value.__class__):
+                        route_data[key] = float(value)
+
+                # Get geometry for this route
+                try:
+                    geom_sql = text("""
+                        SELECT ST_AsGeoJSON(geom) as geometry
+                        FROM bicycle_routes 
+                        WHERE route_id = :route_id AND geom IS NOT NULL
+                    """)
+
+                    geom_result = conn.execute(geom_sql, {"route_id": route_data["route_id"]}).mappings().first()
+                    if geom_result and geom_result["geometry"]:
+                        route_data["geometry"] = geom_result["geometry"]
+                    else:
+                        # Fallback: use a default coordinate in Melbourne
+                        route_data["geometry"] = '{"type":"Point","coordinates":[144.9631,-37.8136]}'
+
+                except Exception as e:
+                    # Log the error and use fallback
+                    print(f"Geometry query error for route {route_data['route_id']}: {str(e)}")
+                    route_data["geometry"] = '{"type":"Point","coordinates":[144.9631,-37.8136]}'
+
+                result_data.append(route_data)
+
+        return jsonify({
+            "success": True,
+            "data": result_data,
+            "count": len(result_data)
+        })
+
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v6/safety-breakdown/<int:route_id>")
+def api_safety_breakdown(route_id):
+    """
+    Get safety score breakdown for a specific route
+    """
+    try:
+        sql = text("""
+            SELECT 
+                route_id,
+                route_name,
+                length_km,
+                route_type,
+                base_score,
+                normalized_score,
+                type_multiplier,
+                length_multiplier,
+                final_safety_score,
+                -- Factor contributions
+                (base_score / final_safety_score) * 100 as base_contribution,
+                ((type_multiplier - 1) * 100) as type_contribution,
+                ((length_multiplier - 1) * 100) as length_contribution,
+                -- Safety level
+                CASE 
+                    WHEN final_safety_score >= 8 THEN 'High Safety'
+                    WHEN final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END as safety_level,
+                -- Color coding
+                CASE 
+                    WHEN final_safety_score >= 8 THEN '#2ECC71'
+                    WHEN final_safety_score >= 6 THEN '#F39C12'
+                    WHEN final_safety_score >= 4 THEN '#E74C3C'
+                    ELSE '#8B0000'
+                END as safety_color
+            FROM simple_route_safety_v2
+            WHERE route_id = :route_id
+        """)
+
+        with engine.begin() as conn:
+            row = conn.execute(sql, {"route_id": route_id}).mappings().first()
+
+        if not row:
+            return jsonify({"error": "Route not found"}), 404
+
+        return jsonify({
+            "success": True,
+            "data": dict(row)
+        })
+
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v6/route-geometries")
+def api_route_geometries():
+    """
+    Get full route geometries for specific route IDs
+    """
+    try:
+        route_ids = request.args.get('route_ids', '')
+        if not route_ids:
+            return jsonify({"error": "route_ids parameter is required"}), 400
+
+        # Parse route IDs (comma-separated)
+        route_id_list = [int(rid.strip()) for rid in route_ids.split(',') if rid.strip().isdigit()]
+        if not route_id_list:
+            return jsonify({"error": "No valid route IDs provided"}), 400
+
+        # Create placeholders for the IN clause
+        placeholders = ','.join([':param' + str(i) for i in range(len(route_id_list))])
+
+        sql = text(f"""
+            SELECT 
+                r.route_id,
+                r.route_name,
+                r.route_type,
+                r.length_km,
+                ST_AsGeoJSON(r.geom) as geometry,
+                s.final_safety_score,
+                CASE 
+                    WHEN s.final_safety_score >= 8 THEN 'High Safety'
+                    WHEN s.final_safety_score >= 6 THEN 'Medium Safety'
+                    WHEN s.final_safety_score >= 4 THEN 'Low Safety'
+                    ELSE 'Very Low Safety'
+                END as safety_level,
+                CASE 
+                    WHEN s.final_safety_score >= 8 THEN '#28a745'
+                    WHEN s.final_safety_score >= 6 THEN '#ffc107'
+                    WHEN s.final_safety_score >= 4 THEN '#fd7e14'
+                    ELSE '#dc3545'
+                END as safety_color
+            FROM bicycle_routes r
+            LEFT JOIN simple_route_safety_v2 s ON r.route_id = s.route_id
+            WHERE r.route_id IN ({placeholders})
+        """)
+
+        # Create parameter dictionary
+        params = {'param' + str(i): route_id_list[i] for i in range(len(route_id_list))}
+
+        with engine.begin() as conn:
+            rows = conn.execute(sql, params).mappings().all()
+
+        # Convert to list of dictionaries and handle Decimal types
+        routes = []
+        for row in rows:
+            route_dict = dict(row)
+            # Convert Decimal to float for JSON serialization
+            for key, value in route_dict.items():
+                if hasattr(value, '__class__') and 'Decimal' in str(value.__class__):
+                    route_dict[key] = float(value)
+            routes.append(route_dict)
+
+        return jsonify({
+            "success": True,
+            "data": routes
+        })
+
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
+
+@app.get("/api/v6/safety-statistics")
+def api_safety_statistics():
+    """
+    Get safety score statistics
+    """
+    try:
+        sql = text("""
+            SELECT 
+                COUNT(*) as total_routes,
+                AVG(final_safety_score) as avg_safety_score,
+                MIN(final_safety_score) as min_safety_score,
+                MAX(final_safety_score) as max_safety_score,
+                COUNT(*) FILTER (WHERE final_safety_score >= 8) as high_safety_count,
+                COUNT(*) FILTER (WHERE final_safety_score >= 6 AND final_safety_score < 8) as medium_safety_count,
+                COUNT(*) FILTER (WHERE final_safety_score >= 4 AND final_safety_score < 6) as low_safety_count,
+                COUNT(*) FILTER (WHERE final_safety_score < 4) as very_low_safety_count
+            FROM simple_route_safety_v2
+        """)
+
+        with engine.begin() as conn:
+            row = conn.execute(sql).mappings().first()
+
+        return jsonify({
+            "success": True,
+            "data": dict(row)
+        })
+
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
 
 
 
