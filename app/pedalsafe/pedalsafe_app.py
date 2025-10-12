@@ -169,20 +169,7 @@ def index2():
 @app.get("/iteration3")
 def index3():
     return render_template("index3.html")
-
-@app.get("/epic5")
-def epic5():
-    """Render Epic 5 page (Night & Visibility Safety)."""
-    initial_view = dict(DEFAULT_CENTER)
-    return render_template(
-        "epic5.html",
-        mapbox_token=MAPBOX_TOKEN or "",
-        initial_view=initial_view,
-    )
-
-@app.get("/epic6")
-def epic6():
-     return render_template("epic6.html")
+     
 
 @app.get("/iteration1/epics")
 def select1():
@@ -267,7 +254,12 @@ def epic4_page():
 @app.get("/iteration3/epics/lighting")
 def epic5_page():
     """Render Epic 5 UI (Street Lighting Analyzer)."""
-    return render_template("epic5.html")
+    initial_view = dict(DEFAULT_CENTER)
+    return render_template(
+        "epic5.html",
+        mapbox_token=MAPBOX_TOKEN or "",
+        initial_view=initial_view,
+    )
 
 @app.get("/score")
 @app.get("/iteration3/score")
