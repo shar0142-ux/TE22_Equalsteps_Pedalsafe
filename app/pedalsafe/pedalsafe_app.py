@@ -249,9 +249,9 @@ def epic4_page():
     """Render Epic 4 UI (Cycling Rules Quiz)."""
     return render_template("epic4.html")
 
-@app.get("/lighting")
-@app.get("/iteration3/lighting")
-@app.get("/iteration3/epics/lighting")
+@app.get("/streetlights")
+@app.get("/iteration3/streetlights")
+@app.get("/iteration3/epics/streetlights")
 def epic5_page():
     """Render Epic 5 UI (Street Lighting Analyzer)."""
     initial_view = dict(DEFAULT_CENTER)
@@ -261,9 +261,9 @@ def epic5_page():
         initial_view=initial_view,
     )
 
-@app.get("/score")
-@app.get("/iteration3/score")
-@app.get("/iteration3/epics/score")
+@app.get("/safetyscore")
+@app.get("/iteration3/safetyscore")
+@app.get("/iteration3/epics/safetyscore")
 def epic6_page():
     """Render Epic 6 UI (Cycling Safety Score)."""
     return render_template("epic6.html")
