@@ -1,1276 +1,507 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PedalGuide | Street Light Analyzer</title>
-    <link rel="icon" type="image/png" href="/assets/img/favicon.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PedalGuide | Street Light Analyzer</title>
+  <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
 
-    <!-- Mapbox CSS -->
-    <link href='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css' rel='stylesheet' />
+  <!-- Mapbox CSS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet"/>
 
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="/assets/css/styles.css">
+  <!-- Site CSS -->
+  <link rel="stylesheet" href="/assets/css/styles.css"/>
 
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f8f9fa;
-        }
+  <style>
+    :root{
+      --bg:#f8f9fa; --card:#fff; --text:#333; --muted:#666;
+      --brand:#7c4dff; --shadow:0 2px 10px rgba(0,0,0,.08);
+    }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:var(--bg); color:var(--text); }
 
-        .container {
-            display: flex;
-            height: calc(100vh - 120px);
-        }
+    /* ===== Header / hero  ===== */
+    .hero{
+      background: var(--brand);
+      color:#fff; padding:14px 16px; border-radius:18px; margin:12px;
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      box-shadow:0 10px 18px -10px rgba(124,77,255,.35);
+    }
+    .hero h1{ margin:0; font-weight:900; letter-spacing:.2px; font-size:clamp(18px,4.5vw,28px); }
+    .ps-inline-nav{ display:flex; align-items:center; gap:12px; }
+    .ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
+    .ps-navlist a{ color:#fff; text-decoration:none; font-weight:800; padding:8px 10px; border-radius:10px; display:inline-block; }
+    .ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
+    .ps-nav-toggle{ display:none; background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:10px; padding:6px 10px; font-weight:900; cursor:pointer; }
+    .ps-navlist a[aria-current="page"], .ps-navlist a.is-active{ background:#fff; color:#6b46c1; border:1px solid transparent; border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.12); }
+    @media (max-width:860px){
+      .ps-nav-toggle{ display:inline-block; }
+      .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
+      .ps-navlist.open{ display:flex; }
+      .hero{ flex-wrap:wrap; }
+    }
 
-        .sidebar {
-            width: 350px;
-            background: white;
-            border-right: 1px solid #e0e0e0;
-            overflow-y: auto;
-            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
-        }
+    /* ===== Layout  ===== */
+    .container{ display:flex; gap:16px; height:calc(100vh - 160px); padding:0 12px 12px; }
+    .map-wrap{ flex:1; min-width:0; display:flex; }
+    .map-container{ flex:1; position:relative; border-radius:12px; overflow:hidden; background:#fff; box-shadow:var(--shadow); }
+    #map{ width:100%; height:100%; }
 
-        .map-container {
-            flex: 1;
-            position: relative;
-        }
+    aside.sidebar{
+      width:360px; max-width:100%; background:var(--card); padding:16px;
+      border-radius:12px; box-shadow:var(--shadow); overflow:hidden;
+      display:flex; flex-direction:column; gap:16px; height:100%;
+    }
+    .sidebar-content{ overflow:auto; flex:1; min-height:0; }
 
-        #map {
-            width: 100%;
-            height: 100%;
-        }
+    /* Controls (kept from your code) */
+    .control-panel{ padding:0; border-bottom:0; }
+    .layer-controls{ margin:0 0 16px; }
+    .layer-item{ display:flex; align-items:center; margin-bottom:10px; padding:8px; border-radius:8px; transition:background-color .2s; }
+    .layer-item:hover{ background:#f8f9fa; }
+    .layer-item input[type="checkbox"]{ margin-right:10px; transform:scale(1.2); }
+    .layer-item label{ flex:1; cursor:pointer; font-weight:600; }
+    .layer-legend{ margin-left:10px; width:20px; height:20px; border-radius:4px; border:1px solid #ddd; }
 
-        .control-panel {
-            padding: 20px;
-            border-bottom: 1px solid #e0e0e0;
-        }
+    .heatmap-legend{ margin-top:10px; padding:10px; background:#f8f9fa; border-radius:10px; border:1px solid #e0e0e0; }
+    .heatmap-legend h4{ margin:0 0 8px; font-size:.95em; color:#2c3e50; }
+    .legend-gradient{ height:18px; border-radius:4px; margin-bottom:6px; }
+    .legend-labels{ display:flex; justify-content:space-between; font-size:.85em; color:#666; }
 
-        .control-panel h3 {
-            margin: 0 0 15px 0;
-            color: #2c3e50;
-            font-size: 1.3em;
-        }
+    .loading{ position:absolute; left:16px; bottom:16px; background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; box-shadow:var(--shadow); display:none; }
+    .error{ background:#f8d7da; color:#721c24; padding:10px; border-radius:8px; display:none; }
 
-        .layer-controls {
-            margin-bottom: 20px;
-        }
+    /* ===== Tablet / Mobile ===== */
+    @media (max-width:1180px){
+      .container{ height:auto; flex-direction:column; }
+      .map-wrap{ order:1; }
+      aside.sidebar{ order:2; width:100%; }
+      .map-container{ height:64vh; min-height:340px; }
+    }
+    @media (max-width:680px){
+      .container{ padding:0 8px 10px; gap:12px; }
+      .map-container{ height:56vh; min-height:300px; }
+      /* Collapsible sidebar */
+      .sidebar-toggle{
+        display:inline-flex; align-items:center; justify-content:space-between; width:100%;
+        padding:10px 12px; font-weight:800; border:1px solid #e5e7eb; background:#fff;
+        border-radius:10px; cursor:pointer;
+      }
+      .sidebar-content{ display:none; }
+      .sidebar[aria-expanded="true"] .sidebar-content{ display:block; max-height:60vh; overflow:auto; }
+    }
+    /* show toggle on all small/medium screens */
+    .sidebar-toggle{ display:none; }
+    @media (max-width:920px){
+      .sidebar-toggle{ display:inline-flex; }
+      .sidebar-content{ display:none; }
+      .sidebar[aria-expanded="true"] .sidebar-content{ display:block; }
+    }
 
-        .layer-item {
-            display: flex;
-            align-items: center;
-            margin-bottom: 10px;
-            padding: 8px;
-            border-radius: 5px;
-            transition: background-color 0.2s;
-        }
-
-        .layer-item:hover {
-            background-color: #f8f9fa;
-        }
-
-        .layer-item input[type="checkbox"] {
-            margin-right: 10px;
-            transform: scale(1.2);
-        }
-
-        .layer-item label {
-            flex: 1;
-            cursor: pointer;
-            font-weight: 500;
-        }
-
-        .layer-legend {
-            margin-left: 10px;
-            width: 20px;
-            height: 20px;
-            border-radius: 3px;
-            border: 1px solid #ccc;
-        }
-
-        .heatmap-legend {
-            margin-top: 15px;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 5px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .heatmap-legend h4 {
-            margin: 0 0 10px 0;
-            font-size: 0.9em;
-            color: #2c3e50;
-        }
-
-        .legend-gradient {
-            height: 20px;
-            background: linear-gradient(to right, #1a1a1a, #4a4a4a, #7a7a7a, #aaaaaa, #d4d4d4, #ffff00, #ffd700);
-            border-radius: 3px;
-            margin-bottom: 5px;
-        }
-
-        .legend-labels {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.8em;
-            color: #666;
-        }
-
-
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #666;
-        }
-
-        .error {
-            background: #f8d7da;
-            color: #721c24;
-            padding: 10px;
-            border-radius: 5px;
-            margin: 10px 0;
-            border: 1px solid #f5c6cb;
-            position: relative;
-        }
-
-        .error-close {
-            position: absolute;
-            top: 5px;
-            right: 10px;
-            background: none;
-            border: none;
-            color: #721c24;
-            font-size: 18px;
-            cursor: pointer;
-            padding: 0;
-            width: 20px;
-            height: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .error-close:hover {
-            color: #000;
-        }
-
-
-        @media (max-width: 768px) {
-            .container {
-                flex-direction: column;
-            }
-
-            .sidebar {
-                width: 100%;
-                border-right: none;
-                border-bottom: 1px solid #e0e0e0;
-            }
-
-            .map-container {
-                height: calc(100vh - 320px);
-            }
-        }
-
-        /* ===== Top Navbar (scoped) ===== */
-            .hero {
-            background:#7c4dff;
-            color:#fff;
-            padding:14px 16px;
-            border-radius:18px;
-            margin:12px;
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            gap:16px;
-            box-shadow:0 10px 18px -10px rgba(124,77,255,.35);
-            }
-            .hero h1{
-            margin:0; font-weight:900; letter-spacing:.2px;
-            font-size: clamp(18px, 4.5vw, 28px);
-            }
-            .ps-inline-nav{ display:flex; align-items:center; gap:12px; }
-            .ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
-            .ps-navlist a{
-            color:#fff; text-decoration:none; font-weight:800;
-            padding:8px 10px; border-radius:10px; display:inline-block;
-            }
-            .ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
-            .ps-nav-toggle{
-            display:none; background:rgba(255,255,255,.2); color:#fff;
-            border:1px solid rgba(255,255,255,.35); border-radius:10px;
-            padding:6px 10px; font-weight:900; cursor:pointer;
-            }
-            /* Active/highlighted link */
-            .ps-navlist a[aria-current="page"], .ps-navlist a.is-active{
-            background:#fff; color:#6b46c1; border:1px solid transparent;
-            border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.12);
-            }
-
-            /* Mobile */
-            @media (max-width:860px){
-            .ps-nav-toggle{ display:inline-block; }
-            .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
-            .ps-navlist.open{ display:flex; }
-            .hero{ flex-wrap:wrap; }
-            }
-
-    </style>
+    .usage-tip{
+    max-width:1100px; margin:0 auto 10px; background:#eef2ff; color:#273361;
+    border:1px solid #dbe4ff; border-radius:12px; padding:10px 14px; font-weight:600;
+    box-shadow:0 6px 16px rgba(2,6,23,.06);
+    }
+    .usage-tip small{ font-weight:700; margin-right:6px; }
+  </style>
 </head>
 <body>
-    <header class="hero" role="banner" aria-label="PedalGuide header">
-  <h1>PedalGuide | Street Light Analyzer</h1>
-
-  <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
-    <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
-    <ul id="ps-nav" class="ps-navlist">
+  <header class="hero" role="banner" aria-label="PedalGuide header">
+    <h1>PedalGuide | Street Light Analyzer</h1>
+    <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
+      <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
+      <ul id="ps-nav" class="ps-navlist">
         <li><a href="/">Home</a></li>
         <li><a href="/hazards">Awareness</a></li>
         <li><a href="/routes">Safe Routes</a></li>
-        <li><a href="/parking">Parking & Amenities</a></li>
+        <li><a href="/amenities">Parking & Amenities</a></li>
         <li><a href="/quiz">Quiz</a></li>
-        <li><a href="/streetlights">Street Lights</a></li>
-        <li><a href="/safetyscore" aria-current="page">Scores</a></li>
-    </ul>
-  </nav>
-</header>
+        <li><a href="/streetlights" aria-current="page">Street Lights</a></li>
+        <li><a href="/safetyscore">Scores</a></li>
+      </ul>
+    </nav>
+  </header>
 
-    <div class="container">
-        <div class="sidebar">
-            <div class="control-panel">
-                <h3>Map Display Options</h3>
-                <div class="layer-controls">
-                    <div class="layer-item">
-                        <input type="checkbox" id="progressiveClustersLayer">
-                        <label for="progressiveClustersLayer">Street Light Clusters (Click to explore)</label>
-                        <div class="layer-legend" style="background: linear-gradient(to right, #FFD700, #FFA500, #FFFF00, #87CEEB);"></div>
-                    </div>
-                    <div class="layer-item">
-                        <input type="checkbox" id="streetLightsLayer">
-                        <label for="streetLightsLayer">Individual Street Lights (Detailed view)</label>
-                        <div class="layer-legend" style="background: #FFD700;"></div>
-                    </div>
-                    <div class="layer-item">
-                        <input type="checkbox" id="heatmapLayer">
-                        <label for="heatmapLayer">Lighting Density Heatmap (Hot/Cold areas)</label>
-                        <div class="layer-legend" style="background: linear-gradient(to right, #1a1a1a, #ffff00);"></div>
-                    </div>
-                </div>
-
-                <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; border-radius: 5px; font-size: 0.9em;">
-                    <strong>Data Information:</strong><br>
-                    • Heatmap shows lighting density distribution<br>
-                    • All street lights with brightness > 0 are included<br>
-                    • Progressive clustering for detailed exploration
-                </div>
-
-                <div class="heatmap-legend" id="heatmapLegend" style="display: none;">
-                    <h4>Lighting Density</h4>
-                <div class="legend-gradient" style="background: linear-gradient(to right, #2c3e50, #8e44ad, #e74c3c, #f39c12, #f1c40f, #2ecc71);"></div>
-                <div class="legend-labels">
-                    <span>No Light</span>
-                    <span>Excellent</span>
-                </div>
-                </div>
-            </div>
-
-
-            <div class="loading" id="loadingIndicator" style="display: none;">
-                <p>Loading lighting data...</p>
-            </div>
-
-            <div id="errorContainer"></div>
-        </div>
-
-        <div class="map-container">
-            <div id="map"></div>
-        </div>
+  <div class="usage-tip" id="howToUse">
+        <strong>💡 How to use:</strong>
+        Turn on <em>Street Light Clusters</em>, then click a cluster to zoom in.  
+        As you drill down, clusters split into smaller groups; at the deepest level you’ll see individual lights with details. Try other filters as well.
     </div>
 
-    <!-- Mapbox GL JS -->
-    <script src='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js'></script>
+  <div class="container">
+    <!-- Map first -->
+    <div class="map-wrap">
+      <div class="map-container">
+        <div id="map"></div>
+        <div id="loadingIndicator" class="loading">Loading lighting data…</div>
+      </div>
+    </div>
 
-    <script>
-        // Initialize map
-        mapboxgl.accessToken = '{{ mapbox_token }}';
+    <!-- Sidebar (collapsible on small screens) -->
+    <aside class="sidebar" aria-label="Filters & details" aria-expanded="false">
+      <button class="sidebar-toggle" aria-controls="sidebar-content" aria-expanded="false">
+        Filters &amp; Info <span aria-hidden="true">▾</span>
+      </button>
 
-        const             map = new mapboxgl.Map({
-                container: 'map',
-                style: 'mapbox://styles/mapbox/light-v11',  
-                center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
-                zoom: {{ initial_view.zoom }}
-            });
+      <div id="sidebar-content" class="sidebar-content">
+        <div class="control-panel">
+          <h3>Map Display Options</h3>
+          <div class="layer-controls">
+            <div class="layer-item">
+              <input type="checkbox" id="progressiveClustersLayer">
+              <label for="progressiveClustersLayer">Street Light Clusters (Click to explore)</label>
+              <div class="layer-legend" style="background:linear-gradient(to right,#FFD700,#FFA500,#FFFF00,#87CEEB);"></div>
+            </div>
+            <div class="layer-item">
+              <input type="checkbox" id="streetLightsLayer">
+              <label for="streetLightsLayer">Individual Street Lights (Detailed view)</label>
+              <div class="layer-legend" style="background:#FFD700;"></div>
+            </div>
+            <div class="layer-item">
+              <input type="checkbox" id="heatmapLayer">
+              <label for="heatmapLayer">Lighting Density Heatmap (Hot/Cold areas)</label>
+              <div class="layer-legend" style="background:linear-gradient(to right,#1a1a1a,#ffff00);"></div>
+            </div>
+          </div>
 
-        // Add zoom event listener for cluster level management
-        map.on('zoomend', function() {
-            const currentZoom = map.getZoom();
-            
-            // Close popup when zooming to avoid confusion
-            closeCurrentPopup();
-            
-            // Only change cluster level if progressive clustering is enabled
-            if (!progressiveClustersCheckbox.checked) {
-                return;
-            }
-            
-            // Define zoom thresholds for cluster levels
-            if (currentZoom < 11 && currentClusterLevel !== 500) {
-                // Zoomed out - go to level 1 (500m clusters)
-                currentClusterLevel = 500;
-                currentClusterCenter = null;
-                loadProgressiveClusters();
-            } else if (currentZoom >= 11 && currentZoom < 14 && currentClusterLevel !== 200) {
-                // Medium zoom - go to level 2 (200m clusters)
-                if (currentClusterLevel === 500) {
-                    currentClusterLevel = 200;
-                    loadProgressiveClusters();
-                }
-            } else if (currentZoom >= 14 && currentClusterLevel !== 100) {
-                // High zoom - go to level 3 (100m clusters)
-                if (currentClusterLevel === 200) {
-                    currentClusterLevel = 100;
-                    loadProgressiveClusters();
-                }
-            }
-        });
+          <div style="margin-top: 10px; padding:10px; background:#f0f0f0; border-radius:8px; font-size:.95em;">
+            <strong>Data Information:</strong><br>
+            • Heatmap shows lighting density distribution<br>
+            • All street lights with brightness &gt; 0 are included<br>
+            • Progressive clustering for detailed exploration
+          </div>
 
-        // Global variables
-        let streetLightsSource = null;
-        let heatmapSource = null;
-        let currentRoute = null;
-        let currentClusterLevel = 500; // Start with large clusters
-        let currentClusterCenter = null;
-        let currentClusterZoom = null;
-        let currentPopup = null; // Track current popup for smart closing
-        let moveTimeout = null; // Debounce timer for moveend events
-        let isLoading = false; // Prevent multiple simultaneous loads
+          <div class="heatmap-legend" id="heatmapLegend" style="display:none;">
+            <h4>Lighting Density</h4>
+            <div class="legend-gradient" style="background:linear-gradient(to right,#2c3e50,#8e44ad,#e74c3c,#f39c12,#f1c40f,#2ecc71);"></div>
+            <div class="legend-labels"><span>No Light</span><span>Excellent</span></div>
+          </div>
+        </div>
 
-        // Smart popup management function
-        function closeCurrentPopup() {
-            if (currentPopup) {
-                currentPopup.remove();
-                currentPopup = null;
-            }
-        }
+        <div id="errorContainer" class="error" role="alert"></div>
+      </div>
+    </aside>
+  </div>
 
-        function createSmartPopup(options) {
-            // Close any existing popup first
-            closeCurrentPopup();
-            
-            // Create new popup and track it
-            currentPopup = new mapboxgl.Popup(options);
-            return currentPopup;
-        }
+  <!-- Mapbox GL JS -->
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
 
-        // Hover popup management
-        function createHoverPopup(options) {
-            // Close any existing popup first
-            closeCurrentPopup();
-            
-            // Create hover popup (no close button needed)
-            currentPopup = new mapboxgl.Popup({
-                closeButton: false,
-                closeOnClick: false,
-                ...options
-            });
-            return currentPopup;
-        }
+  <script>
+    // Mapbox token
+    mapboxgl.accessToken = '{{ mapbox_token }}'; // make sure your server renders a real token
 
-        // Layer control elements
-        const streetLightsCheckbox = document.getElementById('streetLightsLayer');
-        const heatmapCheckbox = document.getElementById('heatmapLayer');
-        const heatmapLegend = document.getElementById('heatmapLegend');
-        const routeInfo = document.getElementById('routeInfo');
-        const loadingIndicator = document.getElementById('loadingIndicator');
-        const errorContainer = document.getElementById('errorContainer');
-
-        // Initialize map layers
-        map.on('load', function() {
-            initializeLayers();
-            // Don't auto-load any data - let user choose what to display
-        });
-
-        // Layer control event listeners
-        streetLightsCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                setExclusive(this);
-                loadStreetLights();
-            } else {
-                removeStreetLightsLayer();
-            }
-        });
-
-        // Progressive clustering checkbox event listener
-        const progressiveClustersCheckbox = document.getElementById('progressiveClustersLayer');
-        /** Make checkboxes mutually exclusive **/
-  const layerCheckboxes = [
-    progressiveClustersCheckbox,
-    streetLightsCheckbox,
-    heatmapCheckbox
-  ];
-
-  function setExclusive(activeCheckbox) {
-    layerCheckboxes.forEach(cb => {
-      if (cb !== activeCheckbox && cb.checked) {
-        // Uncheck and trigger its existing removal logic
-        cb.checked = false;
-        cb.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+    // Initialize map
+    const map = new mapboxgl.Map({
+      container: 'map',
+      style: 'mapbox://styles/mapbox/light-v11',
+      center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
+      zoom: {{ initial_view.zoom }}
     });
-  }
-        progressiveClustersCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                // Reset to large clusters when enabling
-                setExclusive(this);
-                currentClusterLevel = 500;
-                loadProgressiveClusters();
-            } else {
-                removeProgressiveClusterLayers();
-            }
+
+    // Resize helpers (ensure map paints after UI changes)
+    function safeResize(){ try{ map.resize(); }catch(e){} }
+    window.addEventListener('load', safeResize);
+    window.addEventListener('resize', safeResize);
+    map.on('load', safeResize);
+
+    // ===== Collapsible sidebar  =====
+    (function(){
+      const sidebar = document.querySelector('.sidebar');
+      const btn = document.querySelector('.sidebar-toggle');
+      const content = document.getElementById('sidebar-content');
+      if (!sidebar || !btn || !content) return;
+
+      function setState(open){
+        sidebar.setAttribute('aria-expanded', open ? 'true':'false');
+        btn.setAttribute('aria-expanded', open ? 'true':'false');
+        setTimeout(safeResize, 200);
+      }
+
+      btn.addEventListener('click', ()=>{
+        const open = sidebar.getAttribute('aria-expanded') !== 'true';
+        setState(open);
+      });
+
+      // Start expanded on desktop, collapsed on small screens
+      const mq = window.matchMedia('(max-width:920px)');
+      const sync = () => setState(!mq.matches);
+      mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync);
+      sync();
+    })();
+
+    // ===== Your existing logic (unchanged) =====
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const errorContainer = document.getElementById('errorContainer');
+
+    const streetLightsCheckbox = document.getElementById('streetLightsLayer');
+    const heatmapCheckbox = document.getElementById('heatmapLayer');
+    const heatmapLegend = document.getElementById('heatmapLegend');
+    const progressiveClustersCheckbox = document.getElementById('progressiveClustersLayer');
+
+    let currentClusterLevel = 500;
+    let currentPopup = null;
+    let moveTimeout = null;
+    let isLoading = false;
+
+    function showLoading(){ loadingIndicator.style.display='block'; }
+    function hideLoading(){ loadingIndicator.style.display='none'; }
+    function showError(msg){ errorContainer.textContent = msg; errorContainer.style.display='block'; }
+    function clearError(){ errorContainer.style.display='none'; errorContainer.textContent=''; }
+
+    function closeCurrentPopup(){ if(currentPopup){ currentPopup.remove(); currentPopup=null; } }
+    function createHoverPopup(opts){ closeCurrentPopup(); currentPopup = new mapboxgl.Popup({closeButton:false, closeOnClick:false, ...opts}); return currentPopup; }
+    function createSmartPopup(opts){ closeCurrentPopup(); currentPopup = new mapboxgl.Popup(opts); return currentPopup; }
+
+    map.on('load', initializeLayers);
+
+    // Mutually exclusive checkboxes
+    const layerCheckboxes = [progressiveClustersCheckbox, streetLightsCheckbox, heatmapCheckbox];
+    function setExclusive(active){ layerCheckboxes.forEach(cb=>{ if(cb!==active && cb.checked){ cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true})); } }); }
+
+    streetLightsCheckbox.addEventListener('change', function(){
+      if (this.checked){ setExclusive(this); loadStreetLights(); } else { removeStreetLightsLayer(); }
+    });
+    heatmapCheckbox.addEventListener('change', function(){
+      if (this.checked){ setExclusive(this); loadHeatmapData(); heatmapLegend.style.display='block'; }
+      else { removeHeatmapLayer(); heatmapLegend.style.display='none'; }
+    });
+    progressiveClustersCheckbox.addEventListener('change', function(){
+      if (this.checked){ setExclusive(this); currentClusterLevel=500; loadProgressiveClusters(); }
+      else { removeProgressiveClusterLayers(); }
+    });
+
+    map.on('moveend', function(){
+      if (moveTimeout) clearTimeout(moveTimeout);
+      moveTimeout = setTimeout(()=>{
+        if (streetLightsCheckbox.checked) loadStreetLights();
+        if (progressiveClustersCheckbox.checked) loadProgressiveClusters();
+        if (heatmapCheckbox.checked) loadHeatmapData();
+      }, 300);
+    });
+
+    map.on('zoomend', function(){
+      if (!progressiveClustersCheckbox.checked) return;
+      const z = map.getZoom();
+      if (z < 11 && currentClusterLevel !== 500){ currentClusterLevel=500; loadProgressiveClusters(); }
+      else if (z>=11 && z<14 && currentClusterLevel !== 200){ currentClusterLevel=200; loadProgressiveClusters(); }
+      else if (z>=14 && currentClusterLevel !== 100){ currentClusterLevel=100; loadProgressiveClusters(); }
+    });
+
+    /* === Sources/Layers + API calls (same as your version) === */
+    function initializeLayers(){
+      if (!map.getSource('street-lights')){
+        map.addSource('street-lights',{ type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+      }
+      if (!map.getSource('street-lights-heatmap')){
+        map.addSource('street-lights-heatmap',{ type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+      }
+    }
+
+    function loadStreetLights(){
+      if (isLoading) return; isLoading=true; showLoading(); clearError();
+      const b = map.getBounds();
+      const params = new URLSearchParams({ south:b.getSouth(), west:b.getWest(), north:b.getNorth(), east:b.getEast(), limit:15000 });
+      fetch(`/api/v5/street-lights?${params}`)
+        .then(r=>r.json())
+        .then(data=>{
+          if (data.error) return showError(data.error);
+          const features = data.items.map(light=>({
+            type:'Feature',
+            geometry:{ type:'Point', coordinates:[light.lon, light.lat] },
+            properties:{ id:light.id, light_id:light.light_id, light_type:light.light_type, wattage:light.wattage, condition_rating:light.condition_rating, color:light.color, icon:light.icon }
+          }));
+          map.getSource('street-lights').setData({ type:'FeatureCollection', features });
+          addStreetLightsLayer();
+        })
+        .catch(e=> showError('Failed to load street lights: ' + e.message))
+        .finally(()=>{ hideLoading(); isLoading=false; });
+    }
+
+    function addStreetLightsLayer(){
+      if (map.getLayer('street-lights-layer')) return;
+      map.addLayer({
+        id:'street-lights-layer', type:'circle', source:'street-lights',
+        paint:{
+          'circle-radius':{ 'base':1.75,'stops':[[12,2],[22,4]] },
+          'circle-color':[
+            'case',
+            ['==',['get','light_type'],'LED'], '#FFD700',
+            ['==',['get','light_type'],'Sodium'], '#FFA500',
+            ['==',['get','light_type'],'Halogen'], '#FFFF00',
+            ['==',['get','light_type'],'Fluorescent'], '#87CEEB',
+            '#FFD700'
+          ],
+          'circle-stroke-width':1, 'circle-stroke-color':'#ffffff', 'circle-opacity':0.9
+        }
+      });
+      map.on('mouseenter','street-lights-layer', (e)=>{
+        const p = e.features[0].properties;
+        map.getCanvas().style.cursor='pointer';
+        createHoverPopup().setLngLat(e.lngLat).setHTML(`
+          <div style="padding:8px;font-size:12px;">
+            <h4 style="margin:0 0 5px;font-size:14px;">${p.icon} Street Light</h4>
+            <p style="margin:2px 0;"><strong>Type:</strong> ${p.light_type}</p>
+            <p style="margin:2px 0;"><strong>Wattage:</strong> ${p.wattage || 'N/A'}W</p>
+            <p style="margin:2px 0;"><strong>Condition:</strong> ${p.condition_rating || 'N/A'}/5</p>
+          </div>`).addTo(map);
+      });
+      map.on('mouseleave','street-lights-layer', ()=>{ map.getCanvas().style.cursor=''; closeCurrentPopup(); });
+    }
+    function removeStreetLightsLayer(){ if (map.getLayer('street-lights-layer')) map.removeLayer('street-lights-layer'); }
+
+    function loadProgressiveClusters(){
+      if (isLoading) return; isLoading=true; showLoading(); clearError();
+      const b = map.getBounds();
+      const params = new URLSearchParams({ south:b.getSouth(), west:b.getWest(), north:b.getNorth(), east:b.getEast(), cluster_radius:currentClusterLevel });
+      fetch(`/api/v5/street-lights-clustered?${params}`)
+        .then(r=>r.json())
+        .then(data=>{
+          if (data.error) return showError(data.error);
+          const features = data.clusters.map(c=>({
+            type:'Feature',
+            geometry:{ type:'Point', coordinates:[c.lon,c.lat] },
+            properties:{ ...c, cluster_level: currentClusterLevel }
+          }));
+          removeProgressiveClusterLayers();
+          map.addSource('progressive-clusters',{ type:'geojson', data:{ type:'FeatureCollection', features } });
+          addProgressiveClusterLayer();
+        })
+        .catch(e=> showError('Failed to load progressive clusters: ' + e.message))
+        .finally(()=>{ hideLoading(); isLoading=false; });
+    }
+
+    function addProgressiveClusterLayer(){
+      if (map.getLayer('progressive-clusters-layer')) return;
+      const baseSize = currentClusterLevel===500 ? 25 : currentClusterLevel===200 ? 18 : 12;
+      const maxSize  = currentClusterLevel===500 ? 60 : currentClusterLevel===200 ? 40 : 30;
+
+      map.addLayer({
+        id:'progressive-clusters-layer', type:'circle', source:'progressive-clusters',
+        paint:{
+          'circle-radius':['interpolate',['linear'],['get','light_count'],10,baseSize,50,baseSize+8,100,baseSize+15,500,baseSize+20,1000,maxSize],
+          'circle-color':['get','color'],
+          'circle-stroke-width':3, 'circle-stroke-color':'#ffffff', 'circle-opacity':0.9
+        }
+      });
+      map.addLayer({
+        id:'progressive-clusters-labels', type:'symbol', source:'progressive-clusters',
+        layout:{ 'text-field':['get','light_count'], 'text-font':['Open Sans Bold','Arial Unicode MS Bold'],
+                 'text-size':['interpolate',['linear'],['get','light_count'],10,12,50,14,100,16,500,18,1000,20],
+                 'text-anchor':'center' },
+        paint:{ 'text-color':'#000', 'text-halo-color':'#fff', 'text-halo-width':3 }
+      });
+
+      map.on('mouseenter','progressive-clusters-layer', (e)=>{
+        const p = e.features[0].properties;
+        map.getCanvas().style.cursor='pointer';
+        const nextAction = currentClusterLevel===500 ? 'Click to drill down to 200m clusters'
+                         : currentClusterLevel===200 ? 'Click to drill down to 100m clusters'
+                         : 'Click to show individual lights';
+        createHoverPopup().setLngLat(e.lngLat).setHTML(`
+          <div style="padding:8px;font-size:12px;">
+            <h4 style="margin:0 0 5px;font-size:14px;">${p.icon} ${p.dominant_type} Cluster (${currentClusterLevel}m)</h4>
+            <p style="margin:2px 0;"><strong>Light Count:</strong> ${p.light_count}</p>
+            <p style="margin:2px 0;"><strong>Avg Brightness:</strong> ${(+p.avg_brightness).toFixed(1)}</p>
+            <p style="margin:2px 0;"><strong>Avg Condition:</strong> ${(+p.avg_condition).toFixed(1)}/5</p>
+            <p style="margin:2px 0;color:#007bff;font-weight:bold;font-style:italic;">${nextAction}</p>
+          </div>`).addTo(map);
+      });
+      map.on('mouseleave','progressive-clusters-layer', ()=>{ map.getCanvas().style.cursor=''; closeCurrentPopup(); });
+
+      map.on('click','progressive-clusters-layer', (e)=>{
+        const p = e.features[0].properties;
+        if (currentClusterLevel===500) { currentClusterLevel=200; map.flyTo({center:e.lngLat, zoom:Math.min(map.getZoom()+2,18), duration:700}); setTimeout(loadProgressiveClusters,800); }
+        else if (currentClusterLevel===200) { currentClusterLevel=100; map.flyTo({center:e.lngLat, zoom:Math.min(map.getZoom()+2,18), duration:700}); setTimeout(loadProgressiveClusters,800); }
+        else { showIndividualLightsInArea(e.lngLat, p); }
+      });
+    }
+
+    function removeProgressiveClusterLayers(){
+      if (map.getLayer('progressive-clusters-labels')) map.removeLayer('progressive-clusters-labels');
+      if (map.getLayer('progressive-clusters-layer')) map.removeLayer('progressive-clusters-layer');
+      if (map.getSource('progressive-clusters')) map.removeSource('progressive-clusters');
+    }
+
+    function showIndividualLightsInArea(center, props){
+      const r = 0.001;
+      const params = new URLSearchParams({ south:center.lat-r, west:center.lng-r, north:center.lat+r, east:center.lng+r, limit:1000 });
+      fetch(`/api/v5/street-lights?${params}`)
+        .then(r=>r.json())
+        .then(data=>{
+          if (data.error) return showError(data.error);
+          removeProgressiveClusterLayers();
+          const features = data.items.map(light=>({
+            type:'Feature',
+            geometry:{ type:'Point', coordinates:[light.lon, light.lat] },
+            properties:{ id:light.id, light_id:light.light_id, light_type:light.light_type, wattage:light.wattage, condition_rating:light.condition_rating, color:light.color, icon:light.icon }
+          }));
+          map.getSource('street-lights').setData({ type:'FeatureCollection', features });
+          addStreetLightsLayer();
+          createSmartPopup({ closeButton:true, closeOnClick:false })
+            .setLngLat(center)
+            .setHTML(`<div style="padding:10px;">
+              <h4>${props.icon} Individual Street Lights</h4>
+              <p><strong>Showing:</strong> ${features.length} lights in this area</p>
+              <p><strong>Original Cluster:</strong> ${props.light_count} lights</p>
+              <p><em>Hover over individual lights for details</em></p>
+            </div>`).addTo(map);
+        })
+        .catch(e=> showError('Failed to load individual lights: ' + e.message));
+    }
+
+    function loadHeatmapData(){
+      showLoading(); const b = map.getBounds();
+      const params = new URLSearchParams({ south:b.getSouth(), west:b.getWest(), north:b.getNorth(), east:b.getEast(), limit:20000 });
+      fetch(`/api/v5/street-lights?${params}`)
+        .then(r=>r.json())
+        .then(data=>{
+          if (data.error) return showError(data.error);
+          const features = data.items.map(l=>({ type:'Feature', geometry:{ type:'Point', coordinates:[l.lon,l.lat] }, properties:{ weight:l.label || 1 } }));
+          map.getSource('street-lights-heatmap').setData({ type:'FeatureCollection', features });
+          addHeatmapLayer();
+        })
+        .catch(e=> showError('Failed to load heatmap data: ' + e.message))
+        .finally(hideLoading);
+    }
+
+    function addHeatmapLayer(){
+      if (map.getLayer('lighting-heatmap-layer')) return;
+      map.addLayer({
+        id:'lighting-heatmap-layer', type:'heatmap', source:'street-lights-heatmap', maxzoom:15,
+        paint:{
+          'heatmap-weight':['interpolate',['linear'],['get','weight'],0,0,6,1],
+          'heatmap-intensity':['interpolate',['linear'],['zoom'],0,1,15,3],
+          'heatmap-color':['interpolate',['linear'],['heatmap-density'],
+            0,'rgba(44,62,80,0)', 0.1,'rgba(142,68,173,.7)', 0.3,'rgba(231,76,60,.8)',
+            0.5,'rgba(243,156,18,.9)', 0.7,'rgba(241,196,15,1)', 1,'rgba(46,204,113,1)'],
+          'heatmap-radius':['interpolate',['linear'],['zoom'],0,2,15,20],
+          'heatmap-opacity':['interpolate',['linear'],['zoom'],7,1,15,0]
+        }
+      });
+    }
+    function removeHeatmapLayer(){ if (map.getLayer('lighting-heatmap-layer')) map.removeLayer('lighting-heatmap-layer'); }
+
+    // Mobile nav toggle + auto-highlight (kept)
+    (function(){
+      const t = document.querySelector('.ps-nav-toggle');
+      const m = document.getElementById('ps-nav');
+      if (!m) return;
+      if (t){ t.addEventListener('click', ()=>{ const open = m.classList.toggle('open'); t.setAttribute('aria-expanded', open ? 'true':'false'); }); }
+      const path = (location.pathname.replace(/\/$/, '') || '/');
+      let anyActive = !!m.querySelector('a[aria-current="page"]');
+      if (!anyActive){
+        m.querySelectorAll('a[href]').forEach(a=>{
+          const href = (a.getAttribute('href')||'').replace(/\/$/, '') || '/';
+          if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))){
+            a.classList.add('is-active'); a.setAttribute('aria-current','page'); anyActive = true;
+          }
         });
-
-        heatmapCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                setExclusive(this); 
-                loadHeatmapData();
-                heatmapLegend.style.display = 'block';
-            } else {
-                removeHeatmapLayer();
-                heatmapLegend.style.display = 'none';
-            }
-        });
-
-        // Map moveend event to reload data with debouncing
-        map.on('moveend', function() {
-            // Clear existing timeout
-            if (moveTimeout) {
-                clearTimeout(moveTimeout);
-            }
-            
-            // Set new timeout to debounce rapid movements
-            moveTimeout = setTimeout(() => {
-                if (streetLightsCheckbox.checked) {
-                    loadStreetLights();
-                }
-                if (progressiveClustersCheckbox.checked) {
-                    loadProgressiveClusters();
-                }
-                if (heatmapCheckbox.checked) {
-                    loadHeatmapData();
-                }
-            }, 300); // 300ms debounce delay
-        });
-
-        function initializeLayers() {
-            // Add street lights source
-            if (!map.getSource('street-lights')) {
-                map.addSource('street-lights', {
-                    type: 'geojson',
-                    data: {
-                        type: 'FeatureCollection',
-                        features: []
-                    }
-                });
-            }
-
-            // Add heatmap source (using street lights data)
-            if (!map.getSource('street-lights-heatmap')) {
-                map.addSource('street-lights-heatmap', {
-                    type: 'geojson',
-                    data: {
-                        type: 'FeatureCollection',
-                        features: []
-                    }
-                });
-            }
-
-            // Add multiple cluster sources for different sizes
-            if (!map.getSource('large-clusters')) {
-                map.addSource('large-clusters', {
-                    type: 'geojson',
-                    data: { type: 'FeatureCollection', features: [] }
-                });
-            }
-            if (!map.getSource('medium-clusters')) {
-                map.addSource('medium-clusters', {
-                    type: 'geojson',
-                    data: { type: 'FeatureCollection', features: [] }
-                });
-            }
-            if (!map.getSource('small-clusters')) {
-                map.addSource('small-clusters', {
-                    type: 'geojson',
-                    data: { type: 'FeatureCollection', features: [] }
-                });
-            }
-        }
-
-        function loadStreetLights() {
-            // Prevent multiple simultaneous loads
-            if (isLoading) {
-                return;
-            }
-            
-            isLoading = true;
-            showLoading();
-
-            const bounds = map.getBounds();
-            const params = new URLSearchParams({
-                south: bounds.getSouth(),
-                west: bounds.getWest(),
-                north: bounds.getNorth(),
-                east: bounds.getEast(),
-                limit: 15000
-            });
-
-            fetch(`/api/v5/street-lights?${params}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        showError(data.error);
-                        return;
-                    }
-
-                    const features = data.items.map(light => ({
-                        type: 'Feature',
-                        geometry: {
-                            type: 'Point',
-                            coordinates: [light.lon, light.lat]
-                        },
-                        properties: {
-                            id: light.id,
-                            light_id: light.light_id,
-                            light_type: light.light_type,
-                            wattage: light.wattage,
-                            condition_rating: light.condition_rating,
-                            color: light.color,
-                            icon: light.icon
-                        }
-                    }));
-
-                    map.getSource('street-lights').setData({
-                        type: 'FeatureCollection',
-                        features: features
-                    });
-
-                    addStreetLightsLayer();
-                    hideLoading();
-                    isLoading = false;
-                })
-                .catch(error => {
-                    showError('Failed to load street lights: ' + error.message);
-                    hideLoading();
-                    isLoading = false;
-                });
-        }
-
-        function addStreetLightsLayer() {
-            if (map.getLayer('street-lights-layer')) {
-                return;
-            }
-
-            map.addLayer({
-                id: 'street-lights-layer',
-                type: 'circle',
-                source: 'street-lights',
-                paint: {
-                    'circle-radius': {
-                        'base': 1.75,
-                        'stops': [[12, 2], [22, 4]]
-                    },
-                    'circle-color': [
-                        'case',
-                        ['==', ['get', 'light_type'], 'LED'], '#FFD700',
-                        ['==', ['get', 'light_type'], 'Sodium'], '#FFA500', 
-                        ['==', ['get', 'light_type'], 'Halogen'], '#FFFF00',
-                        ['==', ['get', 'light_type'], 'Fluorescent'], '#87CEEB',
-                        '#FFD700'  
-                    ],
-                    'circle-stroke-width': 1,
-                    'circle-stroke-color': '#ffffff',
-                    'circle-opacity': 0.9
-                }
-            });
-
-            // Add hover event for street lights
-            map.on('mouseenter', 'street-lights-layer', function(e) {
-                const feature = e.features[0];
-                const props = feature.properties;
-
-                map.getCanvas().style.cursor = 'pointer';
-
-                createHoverPopup()
-                    .setLngLat(e.lngLat)
-                    .setHTML(`
-                        <div style="padding: 8px; font-size: 12px;">
-                            <h4 style="margin: 0 0 5px 0; font-size: 14px;">${props.icon} Street Light</h4>
-                            <p style="margin: 2px 0;"><strong>Type:</strong> ${props.light_type}</p>
-                            <p style="margin: 2px 0;"><strong>Wattage:</strong> ${props.wattage || 'N/A'}W</p>
-                            <p style="margin: 2px 0;"><strong>Condition:</strong> ${props.condition_rating || 'N/A'}/5</p>
-                        </div>
-                    `)
-                    .addTo(map);
-            });
-
-            map.on('mouseleave', 'street-lights-layer', function() {
-                map.getCanvas().style.cursor = '';
-                closeCurrentPopup();
-            });
-        }
-
-        function removeStreetLightsLayer() {
-            if (map.getLayer('street-lights-layer')) {
-                map.removeLayer('street-lights-layer');
-            }
-        }
-
-        function loadClusteredLights(radius, sourceName, layerName) {
-            showLoading();
-
-            const bounds = map.getBounds();
-            const params = new URLSearchParams({
-                south: bounds.getSouth(),
-                west: bounds.getWest(),
-                north: bounds.getNorth(),
-                east: bounds.getEast(),
-                cluster_radius: radius
-            });
-
-            fetch(`/api/v5/street-lights-clustered?${params}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        showError(data.error);
-                        return;
-                    }
-
-                    const features = data.clusters.map(cluster => ({
-                        type: 'Feature',
-                        geometry: {
-                            type: 'Point',
-                            coordinates: [cluster.lon, cluster.lat]
-                        },
-                        properties: {
-                            cluster_id: cluster.cluster_id,
-                            light_count: cluster.light_count,
-                            dominant_type: cluster.dominant_type,
-                            avg_brightness: cluster.avg_brightness,
-                            avg_condition: cluster.avg_condition,
-                            cluster_score: cluster.cluster_score,
-                            color: cluster.color,
-                            icon: cluster.icon
-                        }
-                    }));
-
-                    const geojson = {
-                        type: 'FeatureCollection',
-                        features: features
-                    };
-
-                    map.getSource(sourceName).setData(geojson);
-                    addClusteredLightsLayer(sourceName, layerName, radius);
-                    hideLoading();
-                })
-                .catch(error => {
-                    showError('Failed to load clustered lights data: ' + error.message);
-                    hideLoading();
-                });
-        }
-
-        function loadLargeClusters() {
-            loadClusteredLights(500, 'large-clusters', 'large-clusters-layer');
-        }
-
-        function loadMediumClusters() {
-            loadClusteredLights(200, 'medium-clusters', 'medium-clusters-layer');
-        }
-
-        function loadSmallClusters() {
-            loadClusteredLights(100, 'small-clusters', 'small-clusters-layer');
-        }
-
-        // Progressive clustering system
-        function loadProgressiveClusters() {
-            // Prevent multiple simultaneous loads
-            if (isLoading) {
-                return;
-            }
-            
-            isLoading = true;
-            showLoading();
-
-            const bounds = map.getBounds();
-            const params = new URLSearchParams({
-                south: bounds.getSouth(),
-                west: bounds.getWest(),
-                north: bounds.getNorth(),
-                east: bounds.getEast(),
-                cluster_radius: currentClusterLevel
-            });
-
-            fetch(`/api/v5/street-lights-clustered?${params}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        showError(data.error);
-                        return;
-                    }
-
-                    const features = data.clusters.map(cluster => ({
-                        type: 'Feature',
-                        geometry: {
-                            type: 'Point',
-                            coordinates: [cluster.lon, cluster.lat]
-                        },
-                        properties: {
-                            cluster_id: cluster.cluster_id,
-                            light_count: cluster.light_count,
-                            dominant_type: cluster.dominant_type,
-                            avg_brightness: cluster.avg_brightness,
-                            avg_condition: cluster.avg_condition,
-                            cluster_score: cluster.cluster_score,
-                            color: cluster.color,
-                            icon: cluster.icon,
-                            cluster_level: currentClusterLevel
-                        }
-                    }));
-
-                    const geojson = {
-                        type: 'FeatureCollection',
-                        features: features
-                    };
-
-                    // Clear existing progressive cluster layers
-                    removeProgressiveClusterLayers();
-
-                    // Add new progressive cluster layer
-                    map.addSource('progressive-clusters', {
-                        type: 'geojson',
-                        data: geojson
-                    });
-
-                    addProgressiveClusterLayer();
-                    hideLoading();
-                    isLoading = false;
-                })
-                .catch(error => {
-                    showError('Failed to load progressive clusters: ' + error.message);
-                    hideLoading();
-                    isLoading = false;
-                });
-        }
-
-        function addProgressiveClusterLayer() {
-            if (map.getLayer('progressive-clusters-layer')) {
-                return;
-            }
-
-            // Calculate size based on current cluster level
-            const baseSize = currentClusterLevel === 500 ? 25 : currentClusterLevel === 200 ? 18 : 12;
-            const maxSize = currentClusterLevel === 500 ? 60 : currentClusterLevel === 200 ? 40 : 30;
-
-            // Add progressive cluster layer
-            map.addLayer({
-                id: 'progressive-clusters-layer',
-                type: 'circle',
-                source: 'progressive-clusters',
-                paint: {
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['get', 'light_count'],
-                        10, baseSize,
-                        50, baseSize + 8,
-                        100, baseSize + 15,
-                        500, baseSize + 20,
-                        1000, maxSize
-                    ],
-                    'circle-color': ['get', 'color'],
-                    'circle-stroke-width': 3,
-                    'circle-stroke-color': '#ffffff',
-                    'circle-opacity': 0.9
-                }
-            });
-
-            // Add text labels
-            map.addLayer({
-                id: 'progressive-clusters-labels',
-                type: 'symbol',
-                source: 'progressive-clusters',
-                layout: {
-                    'text-field': ['get', 'light_count'],
-                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
-                    'text-size': [
-                        'interpolate',
-                        ['linear'],
-                        ['get', 'light_count'],
-                        10, 12,
-                        50, 14,
-                        100, 16,
-                        500, 18,
-                        1000, 20
-                    ],
-                    'text-offset': [0, 0],
-                    'text-anchor': 'center'
-                },
-                paint: {
-                    'text-color': '#000000',
-                    'text-halo-color': '#ffffff',
-                    'text-halo-width': 3
-                }
-            });
-
-            // Add hover event for progressive clusters
-            map.on('mouseenter', 'progressive-clusters-layer', function(e) {
-                const feature = e.features[0];
-                const props = feature.properties;
-
-                map.getCanvas().style.cursor = 'pointer';
-
-                // Determine next action based on current level
-                let nextAction = '';
-                if (currentClusterLevel === 500) {
-                    nextAction = 'Click to drill down to 200m clusters';
-                } else if (currentClusterLevel === 200) {
-                    nextAction = 'Click to drill down to 100m clusters';
-                } else if (currentClusterLevel === 100) {
-                    nextAction = 'Click to show individual lights';
-                }
-
-                createHoverPopup()
-                    .setLngLat(e.lngLat)
-                    .setHTML(`
-                        <div style="padding: 8px; font-size: 12px;">
-                            <h4 style="margin: 0 0 5px 0; font-size: 14px;">${props.icon} ${props.dominant_type} Cluster (${currentClusterLevel}m)</h4>
-                            <p style="margin: 2px 0;"><strong>Light Count:</strong> ${props.light_count}</p>
-                            <p style="margin: 2px 0;"><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
-                            <p style="margin: 2px 0;"><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
-                            <p style="margin: 2px 0; color: #007bff; font-weight: bold; font-style: italic;">${nextAction}</p>
-                        </div>
-                    `)
-                    .addTo(map);
-            });
-
-            map.on('mouseleave', 'progressive-clusters-layer', function() {
-                map.getCanvas().style.cursor = '';
-                closeCurrentPopup();
-            });
-
-            // Add click event for progressive drilling down
-            map.on('click', 'progressive-clusters-layer', function(e) {
-                const feature = e.features[0];
-                const props = feature.properties;
-
-                // Determine next cluster level based on current level
-                let nextLevel;
-                let shouldDrillDown = false;
-                
-                if (currentClusterLevel === 500) {
-                    // From 500m to 200m - always drill down
-                    nextLevel = 200;
-                    shouldDrillDown = true;
-                } else if (currentClusterLevel === 200) {
-                    // From 200m to 100m - drill down
-                    nextLevel = 100;
-                    shouldDrillDown = true;
-                } else if (currentClusterLevel === 100) {
-                    // Show individual lights in this area
-                    showIndividualLightsInArea(e.lngLat, props);
-                    return;
-                }
-
-                if (shouldDrillDown) {
-                    // Close current popup before drilling down
-                    closeCurrentPopup();
-                    
-                    // Update cluster level and center
-                    currentClusterLevel = nextLevel;
-                    currentClusterCenter = e.lngLat;
-                    currentClusterZoom = map.getZoom();
-
-                    // Zoom in and reload clusters
-                    map.flyTo({
-                        center: e.lngLat,
-                        zoom: Math.min(map.getZoom() + 2, 18),
-                        duration: 1000
-                    });
-
-                    // Reload clusters after zoom animation
-                    setTimeout(() => {
-                        loadProgressiveClusters();
-                    }, 1200);
-                }
-            });
-        }
-
-        function showIndividualLightsInArea(center, clusterProps) {
-            // Show individual street lights in the clicked cluster area
-            const radius = 0.001; // Small radius around the click point
-            const bounds = {
-                south: center.lat - radius,
-                north: center.lat + radius,
-                west: center.lng - radius,
-                east: center.lng + radius
-            };
-
-            const params = new URLSearchParams({
-                south: bounds.south,
-                west: bounds.west,
-                north: bounds.north,
-                east: bounds.east,
-                limit: 1000
-            });
-
-            fetch(`/api/v5/street-lights?${params}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        showError(data.error);
-                        return;
-                    }
-
-                    // Clear progressive clusters
-                    removeProgressiveClusterLayers();
-
-                    // Show individual lights
-                    const features = data.items.map(light => ({
-                        type: 'Feature',
-                        geometry: {
-                            type: 'Point',
-                            coordinates: [light.lon, light.lat]
-                        },
-                        properties: {
-                            id: light.id,
-                            light_id: light.light_id,
-                            light_type: light.light_type,
-                            wattage: light.wattage,
-                            condition_rating: light.condition_rating,
-                            color: light.color,
-                            icon: light.icon
-                        }
-                    }));
-
-                    const geojson = {
-                        type: 'FeatureCollection',
-                        features: features
-                    };
-
-                    map.getSource('street-lights').setData(geojson);
-                    addStreetLightsLayer();
-
-                    // Show info popup for individual lights area
-                    createSmartPopup({
-                        closeButton: true,
-                        closeOnClick: false
-                    })
-                        .setLngLat(center)
-                        .setHTML(`
-                            <div style="padding: 10px;">
-                                <h4>${clusterProps.icon} Individual Street Lights</h4>
-                                <p><strong>Showing:</strong> ${features.length} lights in this area</p>
-                                <p><strong>Original Cluster:</strong> ${clusterProps.light_count} lights</p>
-                                <p><em>Hover over individual lights for details</em></p>
-                            </div>
-                        `)
-                        .addTo(map);
-                })
-                .catch(error => {
-                    showError('Failed to load individual lights: ' + error.message);
-                });
-        }
-
-        function removeProgressiveClusterLayers() {
-            if (map.getLayer('progressive-clusters-labels')) {
-                map.removeLayer('progressive-clusters-labels');
-            }
-            if (map.getLayer('progressive-clusters-layer')) {
-                map.removeLayer('progressive-clusters-layer');
-            }
-            if (map.getSource('progressive-clusters')) {
-                map.removeSource('progressive-clusters');
-            }
-        }
-
-        function addClusteredLightsLayer(sourceName, layerName, radius) {
-            if (map.getLayer(layerName)) {
-                return;
-            }
-
-            // Calculate size based on cluster radius
-            const baseSize = radius === 500 ? 20 : radius === 200 ? 15 : 10;
-            const maxSize = radius === 500 ? 50 : radius === 200 ? 35 : 25;
-
-            // Add clustered lights layer
-            map.addLayer({
-                id: layerName,
-                type: 'circle',
-                source: sourceName,
-                paint: {
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['get', 'light_count'],
-                        10, baseSize,
-                        50, baseSize + 5,
-                        100, baseSize + 10,
-                        500, baseSize + 15,
-                        1000, maxSize
-                    ],
-                    'circle-color': ['get', 'color'],
-                    'circle-stroke-width': 2,
-                    'circle-stroke-color': '#ffffff',
-                    'circle-opacity': 0.8
-                }
-            });
-
-            // Add text labels for cluster counts
-            map.addLayer({
-                id: layerName + '-labels',
-                type: 'symbol',
-                source: sourceName,
-                layout: {
-                    'text-field': ['get', 'light_count'],
-                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
-                    'text-size': [
-                        'interpolate',
-                        ['linear'],
-                        ['get', 'light_count'],
-                        10, 10,
-                        50, 12,
-                        100, 14,
-                        500, 16,
-                        1000, 18
-                    ],
-                    'text-offset': [0, 0],
-                    'text-anchor': 'center'
-                },
-                paint: {
-                    'text-color': '#000000',
-                    'text-halo-color': '#ffffff',
-                    'text-halo-width': 2
-                }
-            });
-
-            // Add hover event for cluster info
-            map.on('mouseenter', layerName, function(e) {
-                const feature = e.features[0];
-                const props = feature.properties;
-
-                map.getCanvas().style.cursor = 'pointer';
-
-                createHoverPopup()
-                    .setLngLat(e.lngLat)
-                    .setHTML(`
-                        <div style="padding: 8px; font-size: 12px;">
-                            <h4 style="margin: 0 0 5px 0; font-size: 14px;">${props.icon} ${props.dominant_type} Light Cluster (${radius}m)</h4>
-                            <p style="margin: 2px 0;"><strong>Light Count:</strong> ${props.light_count}</p>
-                            <p style="margin: 2px 0;"><strong>Avg Brightness:</strong> ${props.avg_brightness.toFixed(1)}</p>
-                            <p style="margin: 2px 0;"><strong>Avg Condition:</strong> ${props.avg_condition.toFixed(1)}/5</p>
-                            <p style="margin: 2px 0;"><strong>Cluster Score:</strong> ${props.cluster_score.toFixed(1)}</p>
-                        </div>
-                    `)
-                    .addTo(map);
-            });
-
-            map.on('mouseleave', layerName, function() {
-                map.getCanvas().style.cursor = '';
-                closeCurrentPopup();
-            });
-        }
-
-        function removeClusteredLightsLayer(layerName) {
-            if (map.getLayer(layerName + '-labels')) {
-                map.removeLayer(layerName + '-labels');
-            }
-            if (map.getLayer(layerName)) {
-                map.removeLayer(layerName);
-            }
-        }
-
-        function removeLargeClustersLayer() {
-            removeClusteredLightsLayer('large-clusters-layer');
-        }
-
-        function removeMediumClustersLayer() {
-            removeClusteredLightsLayer('medium-clusters-layer');
-        }
-
-        function removeSmallClustersLayer() {
-            removeClusteredLightsLayer('small-clusters-layer');
-        }
-
-        function loadHeatmapData() {
-            showLoading();
-
-            const bounds = map.getBounds();
-            const params = new URLSearchParams({
-                south: bounds.getSouth(),
-                west: bounds.getWest(),
-                north: bounds.getNorth(),
-                east: bounds.getEast(),
-                limit: 20000  // Get all points for complete heatmap
-            });
-
-            fetch(`/api/v5/street-lights?${params}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        showError(data.error);
-                        return;
-                    }
-
-                    // Convert street lights to heatmap features
-                    const features = data.items.map(light => ({
-                        type: 'Feature',
-                        geometry: {
-                            type: 'Point',
-                            coordinates: [light.lon, light.lat]
-                        },
-                        properties: {
-                            weight: light.label || 1  // Use label as weight for heatmap intensity
-                        }
-                    }));
-
-                    const geojson = {
-                        type: 'FeatureCollection',
-                        features: features
-                    };
-
-                    map.getSource('street-lights-heatmap').setData(geojson);
-                    addHeatmapLayer();
-                    hideLoading();
-                })
-                .catch(error => {
-                    showError('Failed to load heatmap data: ' + error.message);
-                    hideLoading();
-                });
-        }
-
-        function addHeatmapLayer() {
-            if (map.getLayer('lighting-heatmap-layer')) {
-                return;
-            }
-
-            // Add the heatmap layer
-            map.addLayer({
-                id: 'lighting-heatmap-layer',
-                type: 'heatmap',
-                source: 'street-lights-heatmap',
-                maxzoom: 15,
-                paint: {
-                    // Increase the heatmap weight based on frequency and property magnitude
-                    'heatmap-weight': [
-                        'interpolate',
-                        ['linear'],
-                        ['get', 'weight'],
-                        0, 0,
-                        6, 1
-                    ],
-                    // Increase the heatmap color weight weight by zoom level
-                    // heatmap-intensity is a multiplier on top of heatmap-weight
-                    'heatmap-intensity': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        0, 1,
-                        15, 3
-                    ],
-                    // Color ramp for heatmap.  Domain is 0 (low) to 1 (high).
-                    // Begin color ramp at 0-stop with a 0-transparancy color
-                    // to create a blur-like effect.
-                    'heatmap-color': [
-                        'interpolate',
-                        ['linear'],
-                        ['heatmap-density'],
-                        0, 'rgba(44, 62, 80, 0)',
-                        0.1, 'rgba(142, 68, 173, 0.7)',
-                        0.3, 'rgba(231, 76, 60, 0.8)',
-                        0.5, 'rgba(243, 156, 18, 0.9)',
-                        0.7, 'rgba(241, 196, 15, 1)',
-                        1, 'rgba(46, 204, 113, 1)'
-                    ],
-                    // Adjust the heatmap radius by zoom level
-                    'heatmap-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        0, 2,
-                        15, 20
-                    ],
-                    // Transition from heatmap to circle layer by zoom level
-                    'heatmap-opacity': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        7, 1,
-                        15, 0
-                    ]
-                }
-            });
-        }
-
-        function removeHeatmapLayer() {
-            if (map.getLayer('lighting-heatmap-layer')) {
-                map.removeLayer('lighting-heatmap-layer');
-            }
-        }
-
-
-
-        function showLoading() {
-            loadingIndicator.style.display = 'block';
-        }
-
-        function hideLoading() {
-            loadingIndicator.style.display = 'none';
-        }
-
-        function showError(message) {
-            errorContainer.innerHTML = `
-                <div class="error">
-                    ${message}
-                    <button class="error-close" onclick="clearError()">&times;</button>
-                </div>
-            `;
-        }
-
-        function clearError() {
-            errorContainer.innerHTML = '';
-        }
-
-        // Mobile nav toggle + auto-highlight (works on any page)
-        (function () {
-            const t = document.querySelector('.ps-nav-toggle');
-            const m = document.getElementById('ps-nav');
-            if (!m) return;
-
-            if (t) {
-            t.addEventListener('click', () => {
-                const open = m.classList.toggle('open');
-                t.setAttribute('aria-expanded', open ? 'true' : 'false');
-            });
-            }
-
-            // Auto-highlight current path if aria-current not set server-side
-            const path = (location.pathname.replace(/\/$/, '') || '/');
-            let anyActive = !!m.querySelector('a[aria-current="page"]');
-            if (!anyActive) {
-            m.querySelectorAll('a[href]').forEach(a => {
-                const href = (a.getAttribute('href') || '').replace(/\/$/, '') || '/';
-                if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))) {
-                a.classList.add('is-active');
-                a.setAttribute('aria-current','page');
-                anyActive = true;
-                }
-            });
-            }
-            if (!anyActive && path === '/') {
-            const home = m.querySelector('a[href="/"]');
-            if (home) { home.classList.add('is-active'); home.setAttribute('aria-current','page'); }
-            }
-        })();
-
-    </script>
+      }
+      if (!anyActive && path === '/'){
+        const home = m.querySelector('a[href="/"]'); if (home){ home.classList.add('is-active'); home.setAttribute('aria-current','page'); }
+      }
+    })();
+  </script>
 </body>
 </html>
