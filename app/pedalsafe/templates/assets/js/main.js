@@ -62,4 +62,3 @@ gsap.from('.home__img', {opacity: 0, duration: 1, delay:1.3, y: 30})
     // If you navigate within the home page and hashes change
     $(window).on('hashchange', smoothToHash);
   })();
-</script>
