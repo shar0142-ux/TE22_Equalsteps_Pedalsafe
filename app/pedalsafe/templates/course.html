@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quick Courses — PedalGuide</title>
+<link href="https://cdn.jsdelivr.net/npm/boxicons@2.0.5/css/boxicons.min.css" rel="stylesheet"/>
+
+<style>
+/* ====== VARIABLES ====== */
+:root{
+  --header-height: 5rem;
+  --first-color: rgb(136,0,255);
+  --first-color-dark: #700BEF;
+  --first-color-darken: #5b24d8;
+  --white-color:#ffffff;
+  --bg-soft:#f5f4ff;
+  --ink:#2c2c35;
+  --muted:#6b6b80;
+  --card:#ffffff;
+  --shadow: 0 10px 24px rgba(0,0,0,.12);
+  --shadow-lg: 0 20px 40px rgba(0,0,0,.16);
+  --body-font: 'Poppins', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --big-font-size: 2.6rem;
+  --normal-font-size: 1rem;
+}
+
+@media (min-width:768px){
+  :root{ --big-font-size: 4rem; --normal-font-size: 1.05rem; }
+}
+
+*,*:before,*:after{ box-sizing: border-box; }
+html,body{ height:100%; }
+body{
+  margin: var(--header-height) 0 0 0;
+  font-family: var(--body-font);
+  color: var(--ink);
+  background: var(--bg-soft);
+}
+
+/* ====== LAYOUT ====== */
+.bd-grid{
+  max-width: 1180px;
+  display: grid;
+  grid-template-columns: 100%;
+  column-gap: 2rem;
+  width: calc(100% - 2rem);
+  margin: 0 1rem;
+}
+@media (min-width: 1200px){ .bd-grid{ margin:0 auto; } }
+
+/* ====== HEADER (MATCH HOME) ====== */
+.l-header{
+  width: 100%; position: fixed; top:0; left:0; z-index: 100;
+  background-color: var(--first-color);
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset;
+}
+.nav{
+  height: var(--header-height);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.nav__logo img{ height:110px; display:block; }
+.nav__toggle, .nav__close, .nav__link{ color: var(--white-color); }
+.nav__toggle{ font-size:1.8rem; cursor:pointer; display:block; }
+.nav__list{ list-style:none; padding:0; margin:0; }
+.nav__item{ margin-bottom: 2rem; }
+.nav__link{ text-decoration:none; font-weight:500; }
+.nav__link.active{ text-decoration: underline 5px white dotted; }
+.nav__link:hover{ opacity:.95; }
+
+@media (max-width: 768px){
+  .nav__menu{
+    position: fixed; top:0; right:-100%;
+    width: 72%; height:100vh; padding: 3.5rem 1.5rem 1.5rem;
+    background: #3d005ba4; backdrop-filter: blur(3px);
+    transition: .45s ease;
+  }
+  .nav__menu.show{ right:0; }
+  .nav__close{ position:absolute; top:.9rem; right:1rem; font-size:2rem; cursor:pointer; }
+}
+
+@media (min-width: 769px){
+  .nav__toggle,.nav__close{ display:none; }
+  .nav__list{ display:flex; gap:3rem; align-items:center; }
+  .nav__item{ margin:0; }
+}
+
+/* ====== HERO ====== */
+.hero{
+  background: linear-gradient(115deg, var(--first-color-dark) 0%, #a669ff 100%);
+  color:#fff;
+  padding: 5rem 0 3.25rem;
+}
+.hero .bd-grid{
+  display:grid; grid-template-columns: 1.2fr .8fr; gap: 2rem;
+  align-items: center;
+}
+@media (max-width: 900px){
+  .hero .bd-grid{ grid-template-columns: 1fr; }
+}
+.hero h1{
+  font-size: var(--big-font-size);
+  line-height: 1.15; margin: 0 0 1rem;
+}
+.hero p{ color:#f5f5ff; margin: 0 0 2rem; }
+.cta{
+  display:inline-flex; align-items:center; gap:.65rem;
+  background:#fff; color:var(--first-color-dark);
+  border-radius: 2.5rem; padding: 1rem 1.6rem; font-weight: 600;
+  box-shadow: var(--shadow);
+  transition: transform .2s ease, box-shadow .2s ease, background .2s;
+  text-decoration: none;            
+}
+.cta:hover{
+  background:#f4e9ff; transform: translateY(-2px); box-shadow: var(--shadow-lg);
+  text-decoration: none;             
+}
+.cta:focus-visible{
+  outline: 3px solid #e7d7ff; outline-offset: 3px; 
+  text-decoration: none;
+}
+.hero-illustration{
+  width: 100%; max-width: 500px; aspect-ratio: 4/3; object-fit: contain;
+  filter: drop-shadow(0 20px 30px rgba(0,0,0,.22));
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float{ 0%,100%{ transform: translateY(0)} 50%{ transform: translateY(-10px)} }
+
+/* ====== COURSES ====== */
+.section{ padding: 3.5rem 0; }
+.section h2{
+  text-align:center; color:var(--first-color-dark); font-size:2.2rem; margin: 0 0 1rem;
+}
+.section p.section-sub{ text-align:center; color:var(--muted); margin: 0 0 2.2rem; }
+
+.cards{
+  display:grid; gap: 1.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+}
+
+/* Card shell */
+.card{
+  position:relative; background:var(--card); border-radius: 18px;
+  box-shadow: var(--shadow); overflow:hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.card:hover{ transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.card__media{ width:100%; height: 160px; background:#eee; }
+.card__media img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+/* Progress strip (top) */
+.card__progress{
+  position:absolute; top:0; left:0; width:100%; height: 10px; background:#eee;
+}
+.card__progress > span{
+  display:block; height:100%; width:0%; background: linear-gradient(90deg, #00d084, #20e3b2);
+  transition: width .35s ease;
+}
+
+/* Content */
+.card__body{ padding: 1rem 1.1rem 1.3rem; text-align:center; }
+.card h3{ color:var(--first-color-dark); margin:.75rem 0 .4rem; font-size:1.05rem; }
+.card p{ color:#565669; font-size:.95rem; min-height: 54px; }
+
+/* Chip row */
+.card__chips{ display:flex; gap:.4rem; flex-wrap:wrap; justify-content:center; margin:.2rem 0 .9rem; }
+.chip{
+  font-size:.75rem; background:#f0e9ff; color:#5a3ccd; padding:.25rem .6rem;
+  border-radius: 999px; border:1px dashed #cdbbff;
+}
+
+/* CTA row */
+.card__footer{ display:flex; justify-content:center; padding-bottom:1rem; }
+.btn{
+  border:0; cursor:pointer; border-radius: 28px; padding:.75rem 1.2rem;
+  font-weight:600; letter-spacing:.2px;
+  background: var(--first-color-dark); color:#fff;
+  align-items:center; gap:.5rem;
+  transition: transform .15s ease, background .2s ease;
+}
+.btn:hover{ background: var(--first-color-darken); transform: translateY(-2px); }
+.btn.secondary{ background:#f2efff; color:#5a3ccd; }
+.btn.secondary:hover{ background:#e8e1ff; }
+
+/* Progress badge (top-right) */
+.badge{
+  position:absolute; top: 12px; right:12px;
+  background: #101321; color:#fff; font-size:.72rem;
+  padding:.35rem .55rem; border-radius: 999px; opacity:.92;
+  display:flex; align-items:center; gap:.4rem;
+}
+.badge i{ font-size: 1rem; color:#20e3b2; }
+
+/* ====== MODAL COURSE VIEWER ====== */
+.modal{
+  position:fixed; inset:0; background: rgba(8,10,22,.7);
+  display:none; align-items:center; justify-content:center; z-index:120;
+}
+.modal.show{ display:flex; }
+.modal__content{
+  background:#ffffff; color:#12131a; width:min(960px, 92vw);
+  border-radius: 16px; overflow:hidden; box-shadow: var(--shadow-lg);
+  display:grid; grid-template-rows: auto 1fr auto;
+  max-height: 86vh;
+}
+
+/* Top ribbon */
+.modal__top{
+  display:flex; align-items:center; gap:.75rem;
+  padding:.85rem 1rem;
+  background: linear-gradient(90deg, var(--first-color-dark) 0%, #a669ff 100%);
+  color:#fff;
+  border-bottom: 0;                 /* no dotted border */
+  position: relative;
+}
+/*  soft glow line at the bottom */
+.modal__top::after{
+  content:"";
+  position:absolute; left:0; right:0; bottom:0; height:3px;
+  background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,0));
+}
+.modal__top i{ font-size:1.25rem; color:#ffffff; opacity:.95; }
+
+/* tidy the close button on this new bar */
+.close-x{
+  position:absolute; right:.65rem; top:.45rem;
+  color:#ffffff; font-size:1.8rem; cursor:pointer; opacity:.85;
+}
+.close-x:hover{ opacity:1; }
+
+
+
+.modal__body{
+  padding: 1.6rem 1.4rem; overflow:auto;
+}
+.modal__body h2{ font-size:1.6rem; text-align:center; margin: .3rem 0 1rem; }
+.modal__body .step-image{
+  width: 220px; height: 220px; object-fit:cover; border-radius: 12px;
+  display:block; margin: .8rem auto 1.1rem; box-shadow: 0 10px 24px rgba(0,0,0,.14);
+}
+.modal__body p{ line-height:1.65; color:#2a2a35; }
+.modal__body ul{ line-height:1.75; margin: .5rem 0 0 1.1rem; }
+
+.modal__footer{
+  display:flex; justify-content:space-between; padding: .9rem 1rem; background:#f6f7fb;
+  border-top: 1px solid #e8e9f2;
+}
+.modal__footer .btn{ min-width: 110px; }
+.close-x{
+  position:absolute; right:.65rem; top:.45rem;
+  color:#c7d0d7; font-size:1.8rem; cursor:pointer;
+}
+.close-x:hover{ color:#fff; }
+
+/* ====== FOOTER ====== */
+.footer{
+  background:#fff; padding: 2rem 0; border-top: 1px solid #e8e9f2; color:#7a7c90;
+  text-align:center;
+}
+
+/* Small helpers */
+.hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ====== HEADER (exact structure like Home) ====== -->
+<header class="l-header">
+  <nav class="nav bd-grid">
+    <div class="nav__logo">
+      <a href="/"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="PedalGuide_logo"></a>
+    </div>
+
+    <div class="nav__toggle" id="nav-toggle"><i class='bx bx-menu'></i></div>
+
+    <div class="nav__menu" id="nav-menu">
+      <div class="nav__close" id="nav-close"><i class='bx bx-x'></i></div>
+      <ul class="nav__list">
+        <li class="nav__item"><a href="/" class="nav__link">Home</a></li>
+        <li class="nav__item"><a href="/#feature" class="nav__link">Features</a></li>
+        <li class="nav__item"><a href="#" class="nav__link active">Quick Courses</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<!-- ====== HERO ====== -->
+<section class="hero">
+  <div class="bd-grid">
+    <div>
+      <h1>Learn to Ride Safely<br> & Confidently</h1>
+      <p>Explore short, interactive cycling lessons on safety, maintenance, and navigation — designed for everyday riders in Melbourne and beyond.</p>
+      <a href="#courses" class="cta">Start Learning <i class='bx bx-right-arrow-alt'></i></a>
+    </div>
+    <div style="display:flex; justify-content:center;">
+      <img class="hero-illustration" src="{{ url_for('static', filename='img/bike-learning.png') }}" alt="Cyclist Learning">
+    </div>
+  </div>
+</section>
+
+<!-- ====== COURSES ====== -->
+<section class="section" id="courses">
+  <div class="bd-grid">
+    <h2>Our Quick Courses</h2>
+    <p class="section-sub">Bite-sized modules with progress that saves automatically.</p>
+
+    <div class="cards" id="cards">
+      <!-- Card Template examples -->
+      <article class="card" data-key="basics">
+        <div class="card__progress"><span></span></div>
+        <div class="badge"><i class='bx bxs-badge-check'></i><span class="badge__text">0% • Not started</span></div>
+        <div class="card__media">
+          <img src="{{ url_for('static', filename='img/course-safety.png') }}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="card__chips">
+            <span class="chip">Beginner</span>
+            <span class="chip">1 min</span>
+          </div>
+          <h3>Basics & Safety</h3>
+          <p>Helmet fit, lane positioning, visibility, and defensive riding for any trip.</p>
+        </div>
+        <div class="card__footer">
+          <button class="btn btn--open">Start</button>
+        </div>
+      </article>
+
+      <article class="card" data-key="maintenance">
+        <div class="card__progress"><span></span></div>
+        <div class="badge"><i class='bx bxs-badge-check'></i><span class="badge__text">0% • Not started</span></div>
+        <div class="card__media">
+          <img src="{{ url_for('static', filename='img/course-maintenance.png') }}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="card__chips">
+            <span class="chip">Beginner</span>
+            <span class="chip">1 min</span>
+          </div>
+          <h3>Bike Maintenance 101</h3>
+          <p>Do the ABC check, lube your chain, set tire pressure, and tune brakes.</p>
+        </div>
+        <div class="card__footer">
+          <button class="btn btn--open">Start</button>
+        </div>
+      </article>
+
+      <article class="card" data-key="law">
+        <div class="card__progress"><span></span></div>
+        <div class="badge"><i class='bx bxs-badge-check'></i><span class="badge__text">0% • Not started</span></div>
+        <div class="card__media">
+          <img src="{{ url_for('static', filename='img/course-law.png') }}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="card__chips">
+            <span class="chip">All levels</span>
+            <span class="chip">1 min</span>
+          </div>
+          <h3>Rules & Road Law</h3>
+          <p>Know your rights & responsibilities, signals, and intersection etiquette.</p>
+        </div>
+        <div class="card__footer">
+          <button class="btn btn--open">Start</button>
+        </div>
+      </article>
+
+      <article class="card" data-key="navigation">
+        <div class="card__progress"><span></span></div>
+        <div class="badge"><i class='bx bxs-badge-check'></i><span class="badge__text">0% • Not started</span></div>
+        <div class="card__media">
+          <img src="{{ url_for('static', filename='img/course-navigation.png') }}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="card__chips">
+            <span class="chip">All levels</span>
+            <span class="chip">1 min</span>
+          </div>
+          <h3>Urban Navigation</h3>
+          <p>Pick calmer streets, read cycle maps, and plan smarter routes.</p>
+        </div>
+        <div class="card__footer">
+          <button class="btn btn--open">Start</button>
+        </div>
+      </article>
+
+      <article class="card" data-key="night">
+        <div class="card__progress"><span></span></div>
+        <div class="badge"><i class='bx bxs-badge-check'></i><span class="badge__text">0% • Not started</span></div>
+        <div class="card__media">
+          <img src="{{ url_for('static', filename='img/course-night.png') }}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="card__chips">
+            <span class="chip">Beginner</span>
+            <span class="chip">1 min</span>
+          </div>
+          <h3>Night Riding</h3>
+          <p>Lights, reflectors, and visibility tactics to stay safe after dark.</p>
+        </div>
+        <div class="card__footer">
+          <button class="btn btn--open">Start</button>
+        </div>
+      </article>
+
+      <article class="card" data-key="prevention">
+        <div class="card__progress"><span></span></div>
+        <div class="badge"><i class='bx bxs-badge-check'></i><span class="badge__text">0% • Not started</span></div>
+        <div class="card__media">
+          <img src="{{ url_for('static', filename='img/course-crash.png') }}" alt="">
+        </div>
+        <div class="card__body">
+          <div class="card__chips">
+            <span class="chip">All levels</span>
+            <span class="chip">1 min</span>
+          </div>
+          <h3>Crash Prevention</h3>
+          <p>Spot risk zones, avoid dooring, and ride predictably around traffic.</p>
+        </div>
+        <div class="card__footer">
+          <button class="btn btn--open">Start</button>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ====== MODAL VIEWER ====== -->
+<div class="modal" id="courseModal" aria-hidden="true">
+  <div class="modal__content" role="dialog" aria-modal="true" aria-labelledby="courseTitle">
+    <div class="modal__top">
+      <i class='bx bx-cycling' ></i>
+      <strong>PedalGuide Course</strong>
+      <span id="stepCounter" style="margin-left:auto; font-size:.9rem; opacity:.8;">Step 1/1</span>
+      <span class="close-x" id="closeModal" title="Close">&times;</span>
+    </div>
+    <div class="modal__body" id="courseBody">
+      <!-- dynamic lesson -->
+    </div>
+    <div class="modal__footer">
+      <button class="btn secondary" id="btnBack"><i class='bx bx-left-arrow-alt'></i> Back</button>
+      <button class="btn" id="btnNext">Next<i class='bx bx-right-arrow-alt'></i> </button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== FOOTER ====== -->
+<section class="footer">
+  <div class="bd-grid">
+    <p>© 2025 PedalGuide</p>
+  </div>
+</section>
+
+<script>
+/* ===== NAV like Home (mobile toggle) ===== */
+const navMenu = document.getElementById('nav-menu');
+document.getElementById('nav-toggle').onclick = () => navMenu.classList.add('show');
+document.getElementById('nav-close').onclick = () => navMenu.classList.remove('show');
+Array.from(document.querySelectorAll('.nav__link')).forEach(a=>{
+  a.addEventListener('click', ()=> navMenu.classList.remove('show'));
+});
+
+/* ===== Course data (steps for each) ===== */
+const COURSES = {
+  basics: {
+    title: "Basics & Safety",
+    steps: [
+      { img: "{{ url_for('static', filename='img/course-safety.png') }}",
+        heading: "Why it matters",
+        html: "<p>Good positioning, clear signals and a properly fitted helmet dramatically reduce risk. Scan, signal and make eye contact.</p>" },
+      { heading: "Helmet fit in 20s (2-2 rule)",
+        html: "<ul><li>2 fingers above eyebrows</li><li>Straps form a V under ears</li><li>2 fingers between strap & chin</li></ul>"},
+      { heading: "Be visible & predictable",
+        html: "<p>Use lights day & night, ride straight lines, avoid door zones (~1m from parked cars), and communicate early.</p>"}
+    ]
+  },
+  maintenance: {
+    title: "Bike Maintenance 101",
+    steps: [
+      { img: "{{ url_for('static', filename='img/course-maintenance.png') }}",
+        heading: "ABC Quick Check",
+        html: "<ul><li><b>A</b>ir: correct PSI</li><li><b>B</b>rakes: pads & cables</li><li><b>C</b>hain: clean & lubed</li></ul>"},
+      { heading: "Chain care",
+        html: "<p>Wipe grime, lube inner rollers, backpedal to distribute, then wipe excess.</p>"},
+      { heading: "Brake tune basics",
+        html: "<p>Center the caliper, set cable tension, and ensure lever feels firm.</p>"}
+    ]
+  },
+  law: {
+    title: "Rules & Road Law",
+    steps: [
+      { heading: "Core rules",
+        html:"<ul><li>Obey traffic lights/signs</li><li>Signal turns & stops</li><li>Ride left, not against traffic</li><li>Two-abreast allowed; single file when safe/required</li></ul>"},
+      { heading: "Intersections",
+        html:"<p>Take the lane when needed, avoid blind spots, and make eye contact with drivers before crossing their path.</p>"}
+    ]
+  },
+  navigation: {
+    title: "Urban Navigation",
+    steps: [
+      { img:"{{ url_for('static', filename='img/course-navigation.png') }}",
+        heading:"Choose calmer streets",
+        html:"<p>Prefer bike lanes, off-road paths, and residential backstreets over arterial roads.</p>"},
+      { heading:"Plan like a pro",
+        html:"<ul><li>Use bike map layers</li><li>Check elevation & lighting</li><li>Time rides to avoid peaks</li></ul>"}
+    ]
+  },
+  night: {
+    title: "Night Riding",
+    steps: [
+      { img:"{{ url_for('static', filename='img/course-night.png') }}",
+        heading:"See & be seen",
+        html:"<ul><li>White front + red rear lights</li><li>Reflective ankle/wrist bands</li><li>Ride slower; braking distance increases in the dark</li></ul>"},
+      { heading:"Route choice",
+        html:"<p>Prefer well-lit streets and paths; avoid long, unlit segments where possible.</p>"}
+    ]
+  },
+  prevention: {
+    title: "Crash Prevention",
+    steps: [
+      { img:"{{ url_for('static', filename='img/course-crash.png') }}",
+        heading:"Common risks",
+        html:"<ul><li>Dooring</li><li>Left/right hooks at intersections</li><li>Driveway pull-outs</li></ul>"},
+      { heading:"Strategies",
+        html:"<p>Keep out of the door zone, control the lane when needed, and make eye contact before crossing vehicle paths.</p>"},
+      { heading:"Defensive mindset",
+        html:"<p>Scan ahead, don’t assume; ride assertively, not aggressively.</p>"}
+    ]
+  }
+};
+
+/* ===== Progress persistence ===== */
+const STORAGE_KEY = 'pg_course_progress_v1';
+const loadProgress = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+const saveProgress = (obj) => localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+let progress = loadProgress(); // { courseKey: stepIndex }
+
+/* ===== Render progress UI on cards ===== */
+function renderCardProgress(card){
+  const key = card.dataset.key;
+  const stepsTotal = COURSES[key].steps.length;
+  const done = Math.min(progress[key] ?? 0, stepsTotal);
+  const pct = Math.round((done/stepsTotal)*100);
+  card.querySelector('.card__progress span').style.width = pct + '%';
+  card.querySelector('.badge__text').textContent =
+    `${pct}% • ${pct===0?'Not started':(pct===100?'Completed':'In progress')}`;
+  card.querySelector('.btn--open').textContent = pct===0 ? 'Start' : (pct===100 ? 'Review' : 'Resume');
+}
+
+/* Initialize all cards */
+document.querySelectorAll('.card').forEach(renderCardProgress);
+
+/* ===== Modal logic ===== */
+const modal = document.getElementById('courseModal');
+const courseBody = document.getElementById('courseBody');
+const btnBack = document.getElementById('btnBack');
+const btnNext = document.getElementById('btnNext');
+const stepCounter = document.getElementById('stepCounter');
+const closeModal = document.getElementById('closeModal');
+
+let currentCourse = null;
+let currentStep = 0;
+
+function openCourse(key){
+  currentCourse = key;
+  const steps = COURSES[key].steps;
+  // resume from saved progress (step = completed steps)
+  currentStep = Math.min(progress[key] ?? 0, steps.length-1);
+  renderStep();
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+}
+
+function renderStep(){
+  const data = COURSES[currentCourse];
+  const step = data.steps[currentStep];
+  courseBody.innerHTML = `
+    <h2 id="courseTitle">${data.title}</h2>
+    ${step.img ? `<img class="step-image" src="${step.img}" alt="">` : ''}
+    <h3 style="text-align:center; margin:.4rem 0 1rem; font-size:1.25rem;">${step.heading||''}</h3>
+    ${step.html||''}
+  `;
+  stepCounter.textContent = `Step ${currentStep+1}/${data.steps.length}`;
+
+  // Buttons
+  btnBack.disabled = currentStep === 0;
+btnBack.innerHTML = `<i class="bx bx-left-arrow-alt"></i> Back`;
+
+const isLast = currentStep === data.steps.length - 1;
+btnNext.innerHTML = isLast
+  ? `Finish <i class="bx bx-check"></i>`
+  : `Next <i class="bx bx-right-arrow-alt"></i>`;
+}
+
+function completeStep(){
+  const total = COURSES[currentCourse].steps.length;
+  // mark the next step as completed (progress equals number of completed steps)
+  progress[currentCourse] = Math.max(progress[currentCourse] || 0, currentStep+1);
+  saveProgress(progress);
+
+  // update the card immediately
+  const card = document.querySelector(`.card[data-key="${currentCourse}"]`);
+  if(card) renderCardProgress(card);
+
+  if(currentStep < total-1){
+    currentStep++;
+    renderStep();
+  } else {
+    // Finished course
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden','true');
+  }
+}
+
+/* Hooks */
+document.querySelectorAll('.btn--open').forEach(btn=>{
+  btn.addEventListener('click', e=>{
+    const key = e.currentTarget.closest('.card').dataset.key;
+    openCourse(key);
+  });
+});
+btnBack.addEventListener('click', ()=>{
+  if(currentStep>0){ currentStep--; renderStep(); }
+});
+btnNext.addEventListener('click', completeStep);
+closeModal.addEventListener('click', ()=>{
+  modal.classList.remove('show'); modal.setAttribute('aria-hidden','true');
+});
+window.addEventListener('click', (e)=>{
+  if(e.target === modal){ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); }
+});
+</script>
+</body>
+</html>

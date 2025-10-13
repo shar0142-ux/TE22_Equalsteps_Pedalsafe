@@ -268,6 +268,11 @@ def epic6_page():
     """Render Epic 6 UI (Cycling Safety Score)."""
     return render_template("epic6.html")
 
+@app.get("/course")
+def course_page():
+    """Render Quick Course."""
+    return render_template("course.html")
+
 @app.errorhandler(404)
 def _404(e):
     return (jsonify({"error":"Not Found","path":request.path}), 404) if request.path.startswith("/api/") else e
