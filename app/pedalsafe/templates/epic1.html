@@ -5,20 +5,17 @@
   <title>PedalGuide | Danger-Zone Awareness</title> 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   
-  <!-- Mapbox GL (CDN) -->
   <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
   <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
- <link rel="icon" type="image/png"
-      href="{{ url_for('static', filename='img/favicon.png') }}?v=2">
+  
   <style>
-    /* ========== Design Tokens ========= */
     :root{
       --bg: #f7f8ff;
       --card: rgba(255,255,255,.78);
       --glass: rgba(255,255,255,.55);
       --text: #232336;
       --muted: #6f7492;
-      --brand: #7c4dff;             /* light purple */
+      --brand: #7c4dff;
       --brand-2:#a57cff;
       --ring: rgba(124,77,255,.22);
       --shadow: 0 20px 40px rgba(17,17,26,.08), 0 3px 12px rgba(17,17,26,.06);
@@ -31,77 +28,8 @@
       --prop: #95a5a6;
     }
 
-    /* ========== Background (layered gradients + subtle noise) ========= */
     html,body{height:100%;margin:0;color:var(--text);font:16px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial}
-        /* Make sure the background noise sits BEHIND everything */
-
-    /* Keep background noise behind content */
-html, body { position: relative; }
-body::before { z-index: 0; }
-
-/* Ensure app content sits above */
-.wrap { position: relative; z-index: 1; }
-
-/* Hero title band */
-.hero {
-  background:#7c4dff;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255,255,255,.6);
-  border-radius: 18px;
-  box-shadow: var(--shadow);
-  padding: 14px 16px;
-  margin: 0 0 16px 0;
-  
-}
-
-.hero-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.hero h1 {
-  margin: 0;
-  font-weight: 900;
-  letter-spacing: .2px;
-  color: #f2eaff;          
-  line-height: 1.15;
-}
-
-.btn-home {
-  display: inline-block;
-  padding: 10px 20px;
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  text-decoration: none;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 14px;
-  transition: all 0.3s ease;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(10px);
-}
-
-.btn-home:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.hero .subtitle {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 0.98rem;
-}
-
-/* If something weird was hiding headings, un-hide them */
-h1 { display: block !important; }
-
-
+    
     body{
       background:
         radial-gradient(1200px 600px at -10% -10%, #f2eaff 0%, transparent 50%),
@@ -111,19 +39,200 @@ h1 { display: block !important; }
       position: relative;
       overflow-x: hidden;
     }
-    /* gentle noise overlay */
+    
     body::before{
       content:""; position:fixed; inset:0; pointer-events:none;
       background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0.04'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
       opacity:.35;
     }
 
+    .wrap{position:relative;z-index:1;}
 
+    /* Navigation Header */
+    .hero {
+      background:#7c4dff;
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+      margin: 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    
+    .hero h1{
+      margin:0; font-weight:900; letter-spacing:.2px;
+      font-size: clamp(18px, 4.5vw, 28px);
+      color: #f2eaff;
+    }
+    
+    .ps-inline-nav{ display:flex; align-items:center; gap:12px; }
+    .ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
+    .ps-navlist a{
+      color:#fff; text-decoration:none; font-weight:800;
+      padding:8px 10px; border-radius:10px; display:inline-block;
+      font-size: 14px;
+    }
+    .ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
+    .ps-navlist a[aria-current="page"],
+    .ps-navlist a.is-active{
+      background:#fff;
+      color:#6b46c1;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.12);
+    }
+    
+    .ps-nav-toggle{
+      display:none; background:rgba(255,255,255,.2); color:#fff;
+      border:1px solid rgba(255,255,255,.35); border-radius:10px;
+      padding:6px 10px; font-weight:900; cursor:pointer;
+    }
 
-    .wrap{max-width:1200px;margin:28px auto;padding:0 16px;}
+    .content{max-width:1200px;margin:0 auto;padding:0 16px 28px;}
 
-    /* ========== Top Guides ========= */
-    .guide{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:18px}
+    /* AI Insights Section */
+    .insights-section {
+      margin: 20px 0;
+      padding: 20px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    
+    .insights-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #e7e7f3;
+    }
+    
+    .insights-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--brand);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .insight-card {
+      background: #fff;
+      border-left: 4px solid var(--brand);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+      transition: transform 0.2s ease;
+    }
+    
+    .insight-card:hover {
+      transform: translateX(4px);
+    }
+    
+    .insight-card.danger {
+      border-left-color: var(--danger);
+      background: linear-gradient(90deg, rgba(231, 76, 60, 0.05), #fff);
+    }
+    
+    .insight-card.warning {
+      border-left-color: var(--serious);
+      background: linear-gradient(90deg, rgba(243, 156, 18, 0.05), #fff);
+    }
+    
+    .insight-card.success {
+      border-left-color: #10B981;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.05), #fff);
+    }
+    
+    .insight-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    
+    .insight-icon {
+      font-size: 24px;
+    }
+    
+    .insight-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    
+    .insight-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-left: 34px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      border-top: 3px solid var(--brand);
+      transition: transform 0.2s ease;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(0,0,0,.12);
+    }
+    
+    .stat-card.danger {
+      border-top-color: var(--danger);
+    }
+    
+    .stat-card.warning {
+      border-top-color: var(--serious);
+    }
+    
+    .stat-card.success {
+      border-top-color: #10B981;
+    }
+    
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    
+    .stat-value {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    
+    .stat-trend {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Guide Section */
+    .guide{display:grid;grid-template-columns:1fr;gap:14px;margin:20px 0}
     .guide .head{
       display:flex;gap:10px;align-items:center;color:var(--muted);font-weight:700;letter-spacing:.15px
     }
@@ -132,10 +241,10 @@ h1 { display: block !important; }
       background:var(--card); backdrop-filter: blur(10px);
       border-radius: var(--radius); box-shadow: var(--shadow); padding:14px 14px 12px
     }
-    .step .title{font-weight:800;margin:4px 0 6px}
-    .step .muted{font-size:.94rem}
+    .step .title{font-weight:800;margin:4px 0 6px;font-size:15px;}
+    .step .muted{font-size:.94rem;color:var(--muted);}
 
-    /* ========== Toolbar ========= */
+    /* Toolbar */
     .card{background:var(--glass); backdrop-filter: blur(16px); border-radius:var(--radius); box-shadow:var(--shadow)}
     .toolbar{
       display:flex; gap:12px; align-items:center; padding:14px 14px; flex-wrap:wrap
@@ -161,7 +270,7 @@ h1 { display: block !important; }
     .muted{color:var(--muted)}
     .spacer{flex:1}
 
-    /* ========== Map & Legend ========= */
+    /* Map & Legend */
     .map-wrap{height:72vh; border-radius:20px; overflow:hidden; box-shadow:var(--shadow); margin:14px 0 26px; position:relative}
     #map{width:100%; height:100%}
 
@@ -179,24 +288,31 @@ h1 { display: block !important; }
     .chip .dot{width:10px;height:10px;border-radius:50%}
     .chip.inactive{opacity:.35; background:#f2f2f8}
     .chip:active{transform:translateY(1px)}
-    .legend-ctrls{display:flex; gap:8px; margin-top:10px}
-    .lg-btn{
-      flex:1; height:32px; border-radius:10px; border:1px solid #e7e7ef; background:#fff; color:#444;
-      font-weight:700; cursor:pointer
+
+    .safety-notice{
+      background:#e8f5e9; border:1px solid #4caf50; border-radius:10px;
+      padding:10px 12px;margin-bottom:10px;font-size:12px;color:#2e7d32;font-weight:600;
+      display:flex;align-items:center;gap:8px;
     }
-    .lg-btn:active{transform:translateY(1px)}
 
     .error{
       margin-top:10px; padding:12px 14px; border:1px solid #ffd7d7; background:#fff5f5; color:#a30000;
       border-radius:12px; display:none;
     }
 
-    /* ========== Responsiveness ========= */
     @media (max-width: 960px){
       .steps{grid-template-columns:1fr}
       .map-wrap{height:68vh}
       .legend{right:10px; bottom:10px; width:200px}
+      .ps-nav-toggle{ display:inline-block; }
+      .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
+      .ps-navlist.open{ display:flex; }
+      .hero{ flex-wrap:wrap; }
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
+    
     @media (max-width: 640px){
       .toolbar{padding:12px}
       .map-wrap{height:64vh}
@@ -204,172 +320,296 @@ h1 { display: block !important; }
       .chips{gap:8px}
       .chip{padding:7px 10px}
     }
-
-    /* Reduced motion preference */
-    @media (prefers-reduced-motion: reduce){
-      .btn, .chip{transition:none}
-      .inp:focus{box-shadow:none}
-    }
-
-       .hero {
-  background:#7c4dff;
-  color:#fff;
-  padding:14px 16px;
-  border-radius:18px;
-  margin:12px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  box-shadow: 0 10px 18px -10px rgba(124,77,255,.35);
-}
-.hero h1{
-  margin:0; font-weight:900; letter-spacing:.2px;
-  font-size: clamp(18px, 4.5vw, 28px);
-}
-.ps-inline-nav{ display:flex; align-items:center; gap:12px; }
-.ps-navlist{ list-style:none; display:flex; gap:18px; margin:0; padding:0; }
-.ps-navlist a{
-  color:#fff; text-decoration:none; font-weight:800;
-  padding:8px 10px; border-radius:10px; display:inline-block;
-}
-.ps-navlist a:hover{ background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); }
-.ps-nav-toggle{
-  display:none; background:rgba(255,255,255,.2); color:#fff;
-  border:1px solid rgba(255,255,255,.35); border-radius:10px;
-  padding:6px 10px; font-weight:900; cursor:pointer;
-}
-
-/* Layout spacing so content below isn’t hidden */
-.header-spacer{ height: 0; }
-
-/* Mobile nav */
-@media (max-width: 860px){
-  .ps-nav-toggle{ display:inline-block; }
-  .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
-  .ps-navlist.open{ display:flex; }
-  .hero{ flex-wrap:wrap; }
-}
-
-/* Keep existing layout heights happy when header is present */
-.container{ height: calc(100vh - 0px); }
-/* Active/highlighted link */
-.ps-navlist a[aria-current="page"],
-.ps-navlist a.is-active{
-  background:#fff;
-  color:#6b46c1;
-  border: 1px solid transparent;     /* suppress the hover border */
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0,0,0,.12);
-}
   </style>
 </head>
 <body>
-  <header class="hero" role="banner" aria-label="PedalGuide header">
-  <h1>Danger-Zone Awareness</h1>
-
-  <nav class="ps-inline-nav" role="navigation" aria-label="Primary">
-    <button class="ps-nav-toggle" aria-expanded="false" aria-controls="ps-nav">☰</button>
-    <ul id="ps-nav" class="ps-navlist">
-        <li><a href="/">Home</a></li>
-        <li><a href="/hazards" aria-current="page">Awareness</a></li>
-        <li><a href="/routes">Safe Routes</a></li>
-        <li><a href="/amenities">Parking & Amenities</a></li>
-        <li><a href="/quiz">Quiz</a></li>
-        <li><a href="/streetlights">Street Lights</a></li>
-        <li><a href="/safetyscore">Scores</a></li>
-    </ul>
-  </nav>
-</header>
   <div class="wrap">
-    <!-- How it works / quick guide -->
-    <div class="guide">
-      <div class="head">
-        <i data-feather="info" class="muted"></i>
-        <span class="muted">How to use PedalGuide Awareness Feature</span>
+    <header class="hero" role="banner">
+      <h1>Danger-Zone Awareness</h1>
+      <nav class="ps-inline-nav" role="navigation">
+        <button class="ps-nav-toggle" aria-expanded="false">☰</button>
+        <ul id="ps-nav" class="ps-navlist">
+          <li><a href="/">Home</a></li>
+          <li><a href="/hazards" aria-current="page">Awareness</a></li>
+          <li><a href="/routes">Safe Routes</a></li>
+          <li><a href="/amenities">Parking & Amenities</a></li>
+          <li><a href="/quiz">Quiz</a></li>
+          <li><a href="/streetlights">Street Lights</a></li>
+          <li><a href="/safetyscore">Scores</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <div class="content">
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Incidents</div>
+          <div class="stat-value" id="totalStat">0</div>
+          <div class="stat-trend" id="totalTrend">Loading...</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">Fatal</div>
+          <div class="stat-value" id="fatalStat">0</div>
+          <div class="stat-trend">High Risk</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-label">Serious</div>
+          <div class="stat-value" id="seriousStat">0</div>
+          <div class="stat-trend">Medium Risk</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-label">Other</div>
+          <div class="stat-value" id="otherStat">0</div>
+          <div class="stat-trend">Lower Risk</div>
+        </div>
       </div>
-      <div class="steps">
-        <div class="step">
-          <div class="title"><i data-feather="map-pin"></i> Pan & zoom the map</div>
-          <div class="muted">Choose your area by moving and zooming the map. The visible area becomes your search box.</div>
+
+      <!-- AI Insights -->
+      <div class="insights-section">
+        <div class="insights-header">
+          <div class="insights-title">
+            <span>🧠</span>
+            <span>AI INSIGHTS</span>
+          </div>
         </div>
-        <div class="step">
-          <div class="title"><i data-feather="clock"></i> Set hours & Apply</div>
-          <div class="muted">Pick an hour window (e.g. 7-10). Click <strong>Apply</strong> to pull incidents in the current view.</div>
+        <div id="insightsContainer"></div>
+      </div>
+
+      <!-- How to Use Guide -->
+      <div class="guide">
+        <div class="head">
+          <span class="muted">How to use PedalGuide Awareness Feature</span>
         </div>
-        <div class="step">
-          <div class="title"><i data-feather="sliders"></i> Filter by severity</div>
-          <div class="muted">Use the chips in the legend to show/hide severities. Click a dot to see details.</div>
+        <div class="steps">
+          <div class="step">
+            <div class="title">📍 Pan & zoom the map</div>
+            <div class="muted">Choose area by moving and zooming the map. The visible area becomes search box.</div>
+          </div>
+          <div class="step">
+            <div class="title">⏰ Set hours & Apply</div>
+            <div class="muted">Pick an hour window (e.g. 7-10). Click <strong>Apply</strong> to pull incidents in the current view.</div>
+          </div>
+          <div class="step">
+            <div class="title">🛡️ Filter by severity</div>
+            <div class="muted">Dangerous areas are hidden by default. Use chips in the legend to show/hide severities.</div>
+          </div>
         </div>
       </div>
+
+      <!-- Hour Controls -->
+      <div class="card toolbar" role="region">
+        <div class="cluster">
+          <span class="label">Hour</span>
+          <div style="display:flex; flex-direction:column;">
+            <input id="hourFrom" type="number" min="0" max="23" value="0" class="inp">
+            <div id="errFrom" class="error" role="alert"></div>
+          </div>
+          <span class="muted">-</span>
+          <div style="display:flex; flex-direction:column;">
+            <input id="hourTo" type="number" min="0" max="23" value="23" class="inp">
+            <div id="errTo" class="error" role="alert"></div>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <span id="countLabel" class="muted">Showing 0 records</span>
+        <button id="applyBtn" class="btn btn-primary">Apply</button>
+      </div>
+
+      <!-- Map -->
+      <div class="map-wrap card">
+        <div id="map"></div>
+        <div class="legend" id="legend">
+          <div class="safety-notice">
+            <span>🛡️</span>
+            <span>Dangerous areas hidden by default</span>
+          </div>
+          <div class="legend-title">Filter severity</div>
+          <div class="chips" id="sevChips"></div>
+        </div>
+      </div>
+
+      <div id="err" class="error"></div>
     </div>
-
-    <!-- Hour-only controls -->
-    <div class="card toolbar" role="region" aria-label="Filters">
-      <div class="cluster">
-        <span class="label">Hour</span>
-
-        <!-- field: hourFrom -->
-        <div style="display:flex; flex-direction:column;">
-          <input id="hourFrom" type="number" min="0" max="23" value="0" class="inp" aria-label="Hour from">
-          <div id="errFrom" class="error" role="alert" aria-live="polite"></div>
-        </div>
-
-        <span class="muted">-</span>
-
-        <!-- field: hourTo -->
-        <div style="display:flex; flex-direction:column;">
-          <input id="hourTo"   type="number" min="0" max="23" value="23" class="inp" aria-label="Hour to">
-          <div id="errTo" class="error" role="alert" aria-live="polite"></div>
-        </div>
-      </div>
-
-      <div class="spacer"></div>
-      <span id="countLabel" class="muted" aria-live="polite">Showing 0 records</span>
-      <button id="applyBtn" class="btn btn-primary" aria-label="Apply filters">Apply</button>
-    </div>
-
-    <!-- Map -->
-    <div class="map-wrap card">
-      <div id="map" aria-label="Safety map"></div>
-
-      <!-- Interactive legend -->
-      <div class="legend" id="legend">
-        <div class="legend-title">Filter severity</div>
-        <div class="chips" id="sevChips"></div>
-      </div>
-    </div>
-
-    <div id="err" class="error" role="alert"></div>
   </div>
 
   <script>
-
-    // Values provided by Flask/Jinja
     const MAPBOX_TOKEN = {{ mapbox_token | tojson }};
     const INITIAL_VIEW = {{ initial_view | tojson }};
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    // Severity labels and colors (must match backend)
     const SEVERITY_MAP = {
-      "Fatal accident":         "#e74c3c",
-      "Serious injury accident":"#f39c12",
-      "Other injury accident":  "#3498db",
+      "Fatal accident": "#e74c3c",
+      "Serious injury accident": "#f39c12",
+      "Other injury accident": "#3498db",
     };
 
-    // Active set (start with all)
-    const activeSeverities = new Set(Object.keys(SEVERITY_MAP));
+    // SAFER DEFAULT: Only show "Other injury accident" initially
+    const activeSeverities = new Set(["Other injury accident"]);
+    let incidentData = [];
 
-    // Build legend chips
+    // Smart Analytics
+    function analyzeData(data) {
+      const total = data.length;
+      const fatal = data.filter(f => f.properties.severity === "Fatal accident").length;
+      const serious = data.filter(f => f.properties.severity === "Serious injury accident").length;
+      const other = data.filter(f => f.properties.severity === "Other injury accident").length;
+
+      document.getElementById('totalStat').textContent = total;
+      document.getElementById('fatalStat').textContent = fatal;
+      document.getElementById('seriousStat').textContent = serious;
+      document.getElementById('otherStat').textContent = other;
+
+      const riskPercent = total > 0 ? Math.round(((fatal + serious) / total) * 100) : 0;
+      document.getElementById('totalTrend').textContent = `${riskPercent}% high risk`;
+
+      generateInsights({ total, fatal, serious, other, data });
+    }
+
+    function generateInsights({ total, fatal, serious, other, data }) {
+      const container = document.getElementById('insightsContainer');
+      const insights = [];
+
+      // Analyze LGA (Local Government Areas)
+      const lgaData = {};
+      const roadData = {};
+      
+      data.forEach(f => {
+        const lga = f.properties.lga_name;
+        const road = f.properties.road_name;
+        const severity = f.properties.severity;
+        
+        if (lga) {
+          if (!lgaData[lga]) lgaData[lga] = { total: 0, fatal: 0, serious: 0 };
+          lgaData[lga].total++;
+          if (severity === "Fatal accident") lgaData[lga].fatal++;
+          if (severity === "Serious injury accident") lgaData[lga].serious++;
+        }
+        
+        if (road) {
+          if (!roadData[road]) roadData[road] = { count: 0, fatal: 0 };
+          roadData[road].count++;
+          if (severity === "Fatal accident") roadData[road].fatal++;
+        }
+      });
+
+      // Most dangerous LGA
+      const topLGA = Object.entries(lgaData)
+        .sort((a, b) => (b[1].fatal + b[1].serious) - (a[1].fatal + a[1].serious))[0];
+      
+      if (topLGA && (topLGA[1].fatal > 0 || topLGA[1].serious > 0)) {
+        insights.push({
+          type: 'danger',
+          icon: '📍',
+          title: 'High Risk Area',
+          text: `${topLGA[0]} has ${topLGA[1].fatal} fatal and ${topLGA[1].serious} serious incidents. Consider avoiding this area during peak hours.`
+        });
+      }
+
+      // Most dangerous roads
+      const topRoads = Object.entries(roadData)
+        .filter(([road, data]) => data.count >= 3)
+        .sort((a, b) => b[1].count - a[1].count)
+        .slice(0, 2);
+      
+      if (topRoads.length > 0) {
+        const roadList = topRoads.map(([road, data]) => 
+          `${road} (${data.count} incidents${data.fatal > 0 ? `, ${data.fatal} fatal` : ''})`
+        ).join(' and ');
+        
+        insights.push({
+          type: 'warning',
+          icon: '🛣️',
+          title: 'High-Risk Roads',
+          text: `Most incidents on: ${roadList}. Use extra caution on these roads.`
+        });
+      }
+
+      // Peak time analysis
+      const timeData = {};
+      data.forEach(f => {
+        const time = f.properties.accident_time;
+        if (time) {
+          const hour = parseInt(time.split(':')[0]);
+          timeData[hour] = (timeData[hour] || 0) + 1;
+        }
+      });
+
+      const peakHour = Object.entries(timeData).sort((a, b) => b[1] - a[1])[0];
+      if (peakHour && peakHour[1] >= 3) {
+        const hour = peakHour[0].padStart(2, '0');
+        insights.push({
+          type: 'warning',
+          icon: '⏰',
+          title: 'Peak Danger Time',
+          text: `Most incidents occur around ${hour}:00 (${peakHour[1]} incidents). Plan routes to avoid this time window.`
+        });
+      }
+
+      // Safety recommendation
+      const safePercent = total > 0 ? Math.round((other / total) * 100) : 0;
+      if (safePercent >= 60) {
+        const safestLGA = Object.entries(lgaData)
+          .sort((a, b) => {
+            const aRatio = (a[1].fatal + a[1].serious) / a[1].total;
+            const bRatio = (b[1].fatal + b[1].serious) / b[1].total;
+            return aRatio - bRatio;
+          })[0];
+        
+        insights.push({
+          type: 'success',
+          icon: '✅',
+          title: 'Relatively Safe Area',
+          text: `${safePercent}% of incidents are minor injuries. ${safestLGA ? safestLGA[0] + ' is the safest area in this view.' : 'Lower severe accident rates here.'}`
+        });
+      } else if (total > 0) {
+        insights.push({
+          type: 'danger',
+          icon: '⚠️',
+          title: 'High Severity Zone',
+          text: `Only ${safePercent}% of incidents are minor. ${fatal + serious} serious/fatal accidents recorded. Extra caution advised.`
+        });
+      }
+
+      // Coverage info
+      const uniqueLGAs = Object.keys(lgaData).length;
+      if (uniqueLGAs > 0) {
+        insights.push({
+          type: 'info',
+          icon: '📊',
+          title: 'Area Coverage',
+          text: `Showing ${total} incidents across ${uniqueLGAs} Melbourne area${uniqueLGAs > 1 ? 's' : ''}: ${Object.keys(lgaData).join(', ')}.`
+        });
+      }
+
+      // Render insights
+      container.innerHTML = insights.length > 0 ? insights.map(insight => `
+        <div class="insight-card ${insight.type}">
+          <div class="insight-header">
+            <div class="insight-icon">${insight.icon}</div>
+            <div class="insight-title">${insight.title}</div>
+          </div>
+          <div class="insight-text">${insight.text}</div>
+        </div>
+      `).join('') : '<div class="insight-card"><div class="insight-text">No incidents found in this area. Zoom out or pan the map to see data.</div></div>';
+    }
+
     function buildLegend() {
       const holder = document.getElementById('sevChips');
       holder.innerHTML = '';
+      
       Object.entries(SEVERITY_MAP).forEach(([label, color]) => {
         const chip = document.createElement('div');
         chip.className = 'chip';
         chip.dataset.label = label;
+        
+        if (!activeSeverities.has(label)) {
+          chip.classList.add('inactive');
+        }
+        
         chip.innerHTML = `<span class="dot" style="background:${color}"></span>${label}`;
+        
         chip.addEventListener('click', () => {
           if (activeSeverities.has(label)) {
             activeSeverities.delete(label);
@@ -381,40 +621,21 @@ h1 { display: block !important; }
           applySeverityFilter();
           updateVisibleCount();
         });
+        
         holder.appendChild(chip);
       });
-
-      document.getElementById('sevAll').onclick = () => {
-        activeSeverities.clear();
-        Object.keys(SEVERITY_MAP).forEach(s => activeSeverities.add(s));
-        holder.querySelectorAll('.chip').forEach(c => c.classList.remove('inactive'));
-        applySeverityFilter();
-        updateVisibleCount();
-      };
-      document.getElementById('sevNone').onclick = () => {
-        activeSeverities.clear();
-        holder.querySelectorAll('.chip').forEach(c => c.classList.add('inactive'));
-        applySeverityFilter();
-        updateVisibleCount();
-      };
     }
 
-    // Apply Mapbox layer filter by selected severities (client-side)
     function applySeverityFilter(){
       if (!map.getLayer('incidents-circles')) return;
-
       const values = Array.from(activeSeverities);
-
       if (values.length === 0) {
         map.setFilter('incidents-circles', ['==', ['get', 'severity'], '__never__']);
         return;
       }
-
-      const filter = ['match', ['get', 'severity'], values, true, false];
-      map.setFilter('incidents-circles', filter);
+      map.setFilter('incidents-circles', ['match', ['get', 'severity'], values, true, false]);
     }
 
-    // Update count to show only visible features after filtering
     function updateVisibleCount(){
       try {
         const src = map.getSource('incidents');
@@ -425,12 +646,7 @@ h1 { display: block !important; }
       } catch(_) {}
     }
 
-    // Helpers
     const $ = (id) => document.getElementById(id);
-    const countLabel = $('countLabel');
-    const errBox = $('err'); // keep for API errors
-    const errFrom = $('errFrom');
-    const errTo = $('errTo');
 
     function currentBBox(){
       const b = map.getBounds();
@@ -441,16 +657,15 @@ h1 { display: block !important; }
       const params = new URLSearchParams({
         south: bbox.south, west: bbox.west, north: bbox.north, east: bbox.east,
         hour_from: $('hourFrom').value || 0,
-        hour_to:   $('hourTo').value   || 23,
+        hour_to: $('hourTo').value || 23,
         limit: 20000
       });
       return `/api/v1/incidents?${params.toString()}`;
     }
 
     async function refreshData(){
-      // this 'errBox' is the global API error container (unchanged)
-      errBox.style.display = 'none';
-      countLabel.textContent = 'Loading...';
+      $('err').style.display = 'none';
+      $('countLabel').textContent = 'Loading...';
       $('applyBtn').disabled = true;
 
       try{
@@ -459,8 +674,7 @@ h1 { display: block !important; }
         if(!res.ok) throw new Error(`API ${res.status}`);
         const json = await res.json();
 
-        // Convert to GeoJSON
-        const feats = (json.items || []).map(it => ({
+        incidentData = (json.items || []).map(it => ({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [it.lon, it.lat] },
           properties: {
@@ -473,33 +687,32 @@ h1 { display: block !important; }
             accident_time: it.accident_time || ''
           }
         }));
-        const fc = { type: 'FeatureCollection', features: feats };
 
-        // Push to map, apply client filter + update count
-        map.getSource('incidents').setData(fc);
+        map.getSource('incidents').setData({ type: 'FeatureCollection', features: incidentData });
         applySeverityFilter();
         updateVisibleCount();
+        buildLegend();
+        analyzeData(incidentData);
       }catch(err){
-        countLabel.textContent = 'Showing 0 records';
-        errBox.textContent = 'Failed to load incidents: ' + err.message;
-        errBox.style.display = 'block';
+        $('countLabel').textContent = 'Showing 0 records';
+        $('err').textContent = 'Failed to load incidents: ' + err.message;
+        $('err').style.display = 'block';
       }finally{
         $('applyBtn').disabled = false;
       }
     }
 
-    // Map init
     const map = new mapboxgl.Map({
       container: 'map',
       style: 'mapbox://styles/mapbox/streets-v12',
       center: [INITIAL_VIEW.lon, INITIAL_VIEW.lat],
       zoom: INITIAL_VIEW.zoom
     });
+    
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.addControl(new mapboxgl.GeolocateControl({trackingMode: 'track', positionOptions: {enableHighAccuracy: true}}));
 
     map.on('load', () => {
-      // empty source + layer
       map.addSource('incidents', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 
       map.addLayer({
@@ -515,7 +728,6 @@ h1 { display: block !important; }
         }
       });
 
-      // popups on click
       map.on('click', 'incidents-circles', (e) => {
         const p = e.features[0].properties;
         const html = `
@@ -527,77 +739,33 @@ h1 { display: block !important; }
         new mapboxgl.Popup({closeButton:true, offset:12}).setLngLat(e.lngLat).setHTML(html).addTo(map);
       });
 
-      // Build interactive legend & initial filter
       buildLegend();
       applySeverityFilter();
-
-      // First data load
       refreshData();
     });
 
-    // Apply button + simple hour validation (now shows errors under inputs)
     $('applyBtn').addEventListener('click', () => {
-      // clear inline errors
-      errFrom.style.display = 'none';
-      errTo.style.display = 'none';
-      errFrom.textContent = '';
-      errTo.textContent = '';
-
       const h1 = parseInt($('hourFrom').value, 10);
       const h2 = parseInt($('hourTo').value, 10);
 
-      let ok = true;
-      if (Number.isNaN(h1) || h1 < 0 || h1 > 23) {
-        errFrom.textContent = 'Hour must be between 0 and 23.';
-        errFrom.style.display = 'block';
-        ok = false;
+      if (isNaN(h1) || h1 < 0 || h1 > 23 || isNaN(h2) || h2 < 0 || h2 > 23) {
+        $('err').textContent = 'Hours must be between 0 and 23';
+        $('err').style.display = 'block';
+        return;
       }
-      if (Number.isNaN(h2) || h2 < 0 || h2 > 23) {
-        errTo.textContent = 'Hour must be between 0 and 23.';
-        errTo.style.display = 'block';
-        ok = false;
-      }
-      if (!ok) return;
 
       refreshData();
     });
 
-  // Mobile nav toggle + auto-highlight current page
-  (function () {
-    const t = document.querySelector('.ps-nav-toggle');
-    const m = document.getElementById('ps-nav');
-
-    if (t && m) {
-      t.addEventListener('click', () => {
-        const open = m.classList.toggle('open');
-        t.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // Mobile nav toggle
+    const toggle = document.querySelector('.ps-nav-toggle');
+    const navList = document.getElementById('ps-nav');
+    if (toggle && navList) {
+      toggle.addEventListener('click', () => {
+        const isOpen = navList.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       });
-
-      // --- highlight current page ---
-      const path = (location.pathname.replace(/\/$/, '') || '/');  // normalize
-      const links = m.querySelectorAll('a[href]');
-      let matched = false;
-
-      links.forEach(a => {
-        const href = (a.getAttribute('href') || '').replace(/\/$/, '') || '/';
-        // exact match OR section match (/routes/foo highlights /routes)
-        if (href !== '#' && (href === path || (href !== '/' && path.startsWith(href)))) {
-          a.classList.add('is-active');
-          a.setAttribute('aria-current', 'page'); // a11y
-          matched = true;
-        }
-      });
-
-      // fallback: highlight Home on the root
-      if (!matched && path === '/') {
-        const home = m.querySelector('a[href="/"]');
-        if (home) {
-          home.classList.add('is-active');
-          home.setAttribute('aria-current', 'page');
-        }
-      }
     }
-  })();
   </script>
 </body>
 </html>
