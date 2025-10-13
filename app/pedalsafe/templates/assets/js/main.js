@@ -36,3 +36,30 @@ gsap.from('.home__title', {opacity: 0, duration: 1, delay:1.6, y: 30})
 gsap.from('.home__description', {opacity: 0, duration: 1, delay:1.8, y: 30})
 gsap.from('.home__button', {opacity: 0, duration: 1, delay:2.1, y: 30})
 gsap.from('.home__img', {opacity: 0, duration: 1, delay:1.3, y: 30})
+
+
+// Smooth-scroll to section when landing with a hash (e.g. /#features)
+  (function() {
+    function smoothToHash() {
+      var h = location.hash;
+      if (!h) return;
+      var $t = $(h);
+      if (!$t.length && h === '#features') {
+        // fallback to the data-scroll-index you use for Features
+        $t = $('[data-scroll-index="1"]');
+      }
+      if ($t.length) {
+        $('html,body').stop().animate(
+          { scrollTop: $t.offset().top - 80 }, // match your topOffset
+          600                                   // match your scrollTime
+        );
+      }
+    }
+
+    // On first load
+    $(smoothToHash);
+
+    // If you navigate within the home page and hashes change
+    $(window).on('hashchange', smoothToHash);
+  })();
+</script>
