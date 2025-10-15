@@ -275,7 +275,7 @@ h1 { display: block !important; }
       .map-wrap{height:68vh}
     }
     
-    /* 平板端优化 */
+    /* improve the responsiveness of the toolbar */
     @media (max-width: 768px) and (min-width: 641px){
       .toolbar{padding:12px}
       .chips{
@@ -303,7 +303,7 @@ h1 { display: block !important; }
       }
       .map-wrap{height:64vh}
       
-      /* 移动端severity按钮布局优化 */
+      /* improve the responsiveness of the severity buttons */
       .chips{
         gap: 4px !important; 
         flex-wrap: wrap !important; 
@@ -325,7 +325,7 @@ h1 { display: block !important; }
         justify-content: center !important;
       }
       
-      /* 移动端toolbar元素重新排列 */
+      /* improve the responsiveness of the toolbar */
       .toolbar .cluster {
         justify-content: center !important;
         width: 100% !important;
@@ -543,7 +543,7 @@ h1 { display: block !important; }
       
       // Force container styles after all chips are added
       setTimeout(() => {
-        // 检测屏幕尺寸并应用相应的样式
+          // detect the screen size and apply the corresponding style
         const isMobile = window.innerWidth <= 640;
         const isTablet = window.innerWidth > 640 && window.innerWidth <= 768;
         
@@ -693,7 +693,7 @@ h1 { display: block !important; }
       // No automatic data load - user must click Apply button
     });
 
-    // 监听窗口大小变化，重新应用样式
+    // listen to the window size change and apply the corresponding style
     window.addEventListener('resize', () => {
       const holder = document.getElementById('sevChips');
       if (holder) {
