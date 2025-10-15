@@ -71,6 +71,93 @@
     .loading{ position:absolute; left:16px; bottom:16px; background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; box-shadow:var(--shadow); display:none; }
     .error{ background:#f8d7da; color:#721c24; padding:10px; border-radius:8px; display:none; }
 
+    /* Custom zoom controls */
+    .custom-zoom-controls {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .zoom-control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+    
+    .zoom-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: #fff;
+      color: #333;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .zoom-btn:last-child {
+      border-bottom: none;
+    }
+    
+    .zoom-btn:hover {
+      background: #f8f9fa;
+      color: #007bff;
+    }
+    
+    .zoom-btn:active {
+      background: #e9ecef;
+      transform: scale(0.95);
+    }
+    
+    .zoom-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .location-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: #fff;
+      color: #333;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      transition: all 0.2s ease;
+      margin-top: 8px;
+    }
+    
+    .location-btn:hover {
+      background: #f8f9fa;
+      color: #007bff;
+    }
+    
+    .location-btn:active {
+      background: #e9ecef;
+      transform: scale(0.95);
+    }
+    
+    .location-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
     /* ===== Tablet / Mobile ===== */
     @media (max-width:1180px){
       .container{ height:auto; flex-direction:column; }
@@ -89,6 +176,23 @@
       }
       .sidebar-content{ display:none; }
       .sidebar[aria-expanded="true"] .sidebar-content{ display:block; max-height:60vh; overflow:auto; }
+      
+      /* Mobile zoom controls */
+      .custom-zoom-controls {
+        left: 12px;
+        top: 12px;
+      }
+      
+      .zoom-btn, .location-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+      }
+      
+      .location-btn svg {
+        width: 18px;
+        height: 18px;
+      }
     }
     /* show toggle on all small/medium screens */
     .sidebar-toggle{ display:none; }
@@ -135,6 +239,20 @@
       <div class="map-container">
         <div id="map"></div>
         <div id="loadingIndicator" class="loading">Loading lighting data…</div>
+        
+        <!-- Custom Zoom Controls -->
+        <div class="custom-zoom-controls">
+          <div class="zoom-control-group">
+            <button class="zoom-btn" id="zoomInBtn" title="Zoom In">+</button>
+            <button class="zoom-btn" id="zoomOutBtn" title="Zoom Out">−</button>
+            <button class="zoom-btn" id="resetViewBtn" title="Reset View">⌂</button>
+          </div>
+          <button class="location-btn" id="locateBtn" title="Locate Me">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -198,6 +316,12 @@
       center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
       zoom: {{ initial_view.zoom }}
     });
+
+    // Store initial view for reset functionality
+    const initialView = {
+      center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
+      zoom: {{ initial_view.zoom }}
+    };
 
     // Resize helpers (ensure map paints after UI changes)
     function safeResize(){ try{ map.resize(); }catch(e){} }
@@ -468,19 +592,100 @@
     function addHeatmapLayer(){
       if (map.getLayer('lighting-heatmap-layer')) return;
       map.addLayer({
-        id:'lighting-heatmap-layer', type:'heatmap', source:'street-lights-heatmap', maxzoom:15,
+        id:'lighting-heatmap-layer', type:'heatmap', source:'street-lights-heatmap',
         paint:{
           'heatmap-weight':['interpolate',['linear'],['get','weight'],0,0,6,1],
-          'heatmap-intensity':['interpolate',['linear'],['zoom'],0,1,15,3],
+          'heatmap-intensity':['interpolate',['linear'],['zoom'],0,1,15,3,20,2],
           'heatmap-color':['interpolate',['linear'],['heatmap-density'],
             0,'rgba(44,62,80,0)', 0.1,'rgba(142,68,173,.7)', 0.3,'rgba(231,76,60,.8)',
             0.5,'rgba(243,156,18,.9)', 0.7,'rgba(241,196,15,1)', 1,'rgba(46,204,113,1)'],
-          'heatmap-radius':['interpolate',['linear'],['zoom'],0,2,15,20],
-          'heatmap-opacity':['interpolate',['linear'],['zoom'],7,1,15,0]
+          'heatmap-radius':['interpolate',['linear'],['zoom'],0,2,15,20,20,15],
+          'heatmap-opacity':['interpolate',['linear'],['zoom'],7,1,15,0.8,20,0.6]
         }
       });
     }
     function removeHeatmapLayer(){ if (map.getLayer('lighting-heatmap-layer')) map.removeLayer('lighting-heatmap-layer'); }
+
+    // Custom Zoom Controls
+    (function(){
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      const resetViewBtn = document.getElementById('resetViewBtn');
+      const locateBtn = document.getElementById('locateBtn');
+
+      // Zoom In functionality
+      if (zoomInBtn) {
+        zoomInBtn.addEventListener('click', () => {
+          const currentZoom = map.getZoom();
+          if (currentZoom < 22) {
+            map.zoomIn({ duration: 300 });
+          }
+        });
+      }
+
+      // Zoom Out functionality
+      if (zoomOutBtn) {
+        zoomOutBtn.addEventListener('click', () => {
+          const currentZoom = map.getZoom();
+          if (currentZoom > 0) {
+            map.zoomOut({ duration: 300 });
+          }
+        });
+      }
+
+      // Reset View functionality
+      if (resetViewBtn) {
+        resetViewBtn.addEventListener('click', () => {
+          map.flyTo({
+            center: initialView.center,
+            zoom: initialView.zoom,
+            duration: 1000
+          });
+        });
+      }
+
+      // Locate Me functionality
+      if (locateBtn) {
+        locateBtn.addEventListener('click', () => {
+          if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+              (position) => {
+                const { latitude, longitude } = position.coords;
+                map.flyTo({
+                  center: [longitude, latitude],
+                  zoom: 15,
+                  duration: 1000
+                });
+              },
+              (error) => {
+                console.error('Error getting location:', error);
+                alert('Unable to get your location. Please check your browser permissions.');
+              }
+            );
+          } else {
+            alert('Geolocation is not supported by this browser.');
+          }
+        });
+      }
+
+      // Update button states based on zoom level
+      function updateZoomButtonStates() {
+        const currentZoom = map.getZoom();
+        if (zoomInBtn) {
+          zoomInBtn.disabled = currentZoom >= 22;
+        }
+        if (zoomOutBtn) {
+          zoomOutBtn.disabled = currentZoom <= 0;
+        }
+      }
+
+      // Listen for zoom changes to update button states
+      map.on('zoom', updateZoomButtonStates);
+      map.on('zoomend', updateZoomButtonStates);
+      
+      // Initial state update
+      updateZoomButtonStates();
+    })();
 
     // Mobile nav toggle + auto-highlight (kept)
     (function(){
