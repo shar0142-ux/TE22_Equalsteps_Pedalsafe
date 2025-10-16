@@ -955,9 +955,12 @@
         
         console.log('Map instance created:', map ? 'Yes' : 'No');
 
-        // Add navigation controls
+        // Add controls
         map.addControl(new mapboxgl.NavigationControl());
+        map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
 
+        const geo = new mapboxgl.GeolocateControl({ trackUserLocation: true, showAccuracyCircle: false });
+        map.addControl(geo, 'top-right');
         // Global variables
         let currentMarkers = [];
         let currentAmenities = [];

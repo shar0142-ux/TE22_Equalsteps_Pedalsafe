@@ -237,7 +237,11 @@
       center: [{{ initial_view.lon }}, {{ initial_view.lat }}],
       zoom: {{ initial_view.zoom }}
     });
+    // Controls
+    map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
 
+    const geo = new mapboxgl.GeolocateControl({ trackUserLocation: true, showAccuracyCircle: false });
+    map.addControl(geo, 'top-right');
     // Debug map load events
     map.on('load', () => {
       console.log('Map loaded successfully!');

@@ -344,6 +344,7 @@ h1 { display: block !important; }
         width: 20% !important;
         height: 32px !important;
         font-size: 14px !important;
+        font-weight: 700;
       }
     }
 
@@ -494,6 +495,7 @@ h1 { display: block !important; }
     const INITIAL_VIEW = {{ initial_view | tojson }};
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
+
 
     // Severity labels and colors (must match backend)
     const SEVERITY_MAP = {
@@ -656,6 +658,7 @@ h1 { display: block !important; }
       zoom: INITIAL_VIEW.zoom
     });
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
     map.addControl(new mapboxgl.GeolocateControl({trackingMode: 'track', positionOptions: {enableHighAccuracy: true}}));
 
     map.on('load', () => {

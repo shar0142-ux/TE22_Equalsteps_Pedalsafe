@@ -516,7 +516,10 @@
             center: [144.9631, -37.8136], // Melbourne
             zoom: 11
         });
+        map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
+        const geo = new mapboxgl.GeolocateControl({ trackUserLocation: true, showAccuracyCircle: false });
+        map.addControl(geo, 'top-right');
         // ===== Responsive helpers =====
         const loadingEl = document.getElementById('loading');
         const errorEl = document.getElementById('error');
