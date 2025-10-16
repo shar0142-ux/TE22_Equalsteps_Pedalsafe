@@ -749,7 +749,7 @@
             <div class="route-info"><strong>Route:</strong> ${route.route_name}</div>
             <div class="route-info"><strong>Type:</strong> ${route.route_type}</div>
             <div class="route-info"><strong>Length:</strong> ${parseFloat(route.length_km).toFixed(2)} km</div>
-            <div class="route-info"><strong>Safety Score:</strong> ${route.final_safety_score}/10</div>
+            <div class="route-info"><strong>Safety Score:</strong> ${parseFloat(route.final_safety_score).toFixed(2)}/10</div>
             <div class="route-info"><strong>Safety Level:</strong> ${route.safety_level}</div>
           `;
                     const breakdownEl = document.getElementById('factorBreakdown');
