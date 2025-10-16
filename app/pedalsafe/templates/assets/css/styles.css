@@ -275,7 +275,6 @@ img{
   position: relative;
   width: 100%;
   height: auto;
-  padding-top: 80px;
   background-color: #ffffff;
 }
 
@@ -346,7 +345,7 @@ img{
 
 .wrapper .footer-widget h6 {
   color: #585978;
-  margin: 10px 0 35px;
+  margin: 50px 0 35px;
   font-size: 20px;
   font-weight: 600;
 }
