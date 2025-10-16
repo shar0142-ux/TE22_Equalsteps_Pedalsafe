@@ -240,7 +240,36 @@ h1 { display: block !important; }
       white-space: nowrap !important;
       overflow: visible !important;
     }
+    /* ========== Severity Filter Chips ========= */
+    .chips{
+      display:flex !important; 
+      flex-wrap:nowrap !important; 
+      gap:3px !important; 
+      align-items:center !important; 
+      height:28px !important; 
+      flex-shrink: 0 !important; 
+      white-space: nowrap !important;
+      overflow: visible !important;
+    }
     .chip{
+      display:inline-flex !important; 
+      align-items:center !important; 
+      gap:3px !important; 
+      padding:4px 8px !important; 
+      border-radius:999px;
+      border:1px solid var(--chip-border); 
+      background:var(--chip); 
+      cursor:pointer; 
+      user-select:none;
+      transition:.15s ease; 
+      color:#3a3a44; 
+      font-weight:700; 
+      height:26px !important; 
+      font-size:small !important;
+      flex-shrink: 0 !important; 
+      white-space: nowrap !important; 
+      line-height: 1 !important;
+      min-width: fit-content !important;
       display:inline-flex !important; 
       align-items:center !important; 
       gap:3px !important; 
