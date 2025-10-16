@@ -762,7 +762,7 @@
             <div class="route-info"><strong>Base Contribution:</strong> ${parseFloat(route.base_contribution).toFixed(1)}%</div>
             <div style="margin-top: 10px; padding: 10px; background: #f0f0f0; border-radius: 4px;">
               <strong>Score Calculation:</strong><br>
-              ${route.base_score} × ${route.type_multiplier} × ${route.length_multiplier} = ${route.final_safety_score}
+              ${route.base_score} × ${route.type_multiplier} × ${route.length_multiplier} = ${parseFloat(route.final_safety_score).toFixed(2)}
             </div>`;
                     breakdownEl.style.display = 'block';
                     routeDetailsEl.hidden = false;
