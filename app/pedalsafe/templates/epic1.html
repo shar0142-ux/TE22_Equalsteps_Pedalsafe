@@ -205,7 +205,8 @@ h1 { display: block !important; }
     /* Adjust input field height to match */
     .toolbar .inp {
       height: 24px !important;
-      font-size: 10px !important;
+      width: 62px;
+      font-size: 14px !important;
     }
     
     /* Fixed width for record count to prevent Apply button from moving */
@@ -220,7 +221,7 @@ h1 { display: block !important; }
     #applyBtn {
       flex-shrink: 0;
       height: 34px !important;
-      width: 70%;
+      width: 70px;
       padding: 0 8px !important;
       font-size: 10px !important;
     }
@@ -385,7 +386,7 @@ h1 { display: block !important; }
 .header-spacer{ height: 0; }
 
 /* Mobile nav */
-@media (max-width: 860px){
+@media (max-width: 1250px){
   .ps-nav-toggle{ display:inline-block; }
   .ps-navlist{ display:none; flex-direction:column; gap:8px; margin-top:8px; }
   .ps-navlist.open{ display:flex; }
@@ -458,7 +459,7 @@ h1 { display: block !important; }
             <div id="errFrom" class="error" role="alert" aria-live="polite"></div>
           </div>
 
-          <span class="muted">-</span>
+          <span class="muted">to</span>
 
           <!-- field: hourTo -->
           <div style="display:flex; flex-direction:column;">
@@ -775,8 +776,6 @@ h1 { display: block !important; }
       }
     }
   })();
-    // Render feather icons
-    feather.replace();
   </script>
 </body>
 </html>
