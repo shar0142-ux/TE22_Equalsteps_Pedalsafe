@@ -137,20 +137,16 @@ h1 { display: block !important; }
 
     /* ========== Toolbar ========= */
     .card{background:var(--glass); backdrop-filter: blur(16px); border-radius:var(--radius); box-shadow:var(--shadow)}
-    .toolbar{
-      display:flex; gap:12px; align-items:center; padding:14px 14px; flex-wrap:wrap
-    }
-    .toolbar .cluster{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     .label{color:var(--muted);font-weight:700}
 
     .inp{
-      height:42px; padding:0 12px; border:1px solid #e7e7f3; border-radius:12px; background:#fff;
+      height:28px; padding:0 12px; border:1px solid #e7e7f3; border-radius:12px; background:#fff;
       outline:none; width:96px; font-weight:700; color:var(--text);
       transition:border .15s ease, box-shadow .15s ease;
     }
     .inp:focus{border-color:var(--brand); box-shadow:0 0 0 8px var(--ring)}
     .btn{
-      height:44px; padding:0 16px; border:0; border-radius:14px; font-weight:800; cursor:pointer;
+      height:28px; padding:0 16px; border:0; border-radius:14px; font-weight:800; cursor:pointer;
       transition:.18s transform ease, .18s box-shadow ease; letter-spacing:.2px
     }
     .btn-primary{
@@ -160,31 +156,111 @@ h1 { display: block !important; }
     .btn:active{transform:translateY(1px)}
     .muted{color:var(--muted)}
     .spacer{flex:1}
+    
+    /* Force perfect alignment for all toolbar elements */
+    .toolbar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      padding: 14px 14px;
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+    }
+    
+    .toolbar .cluster {
+      display: flex !important;
+      gap: 6px !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      flex-shrink: 0;
+    }
+    
+    /* Force all elements to same height and perfect alignment */
+    .toolbar .label,
+    .toolbar .inp,
+    .toolbar .chip,
+    .toolbar .muted,
+    .toolbar .btn,
+    .toolbar .chips {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      height: 24px !important;
+      flex-shrink: 0 !important;
+      vertical-align: middle !important;
+    }
+    
+    /* Specific alignment for Apply button */
+    #applyBtn {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      height: 24px !important;
+      margin: 0 !important;
+      vertical-align: middle !important;
+    }
+    
+    /* Adjust input field height to match */
+    .toolbar .inp {
+      height: 24px !important;
+      font-size: 10px !important;
+    }
+    
+    /* Fixed width for record count to prevent Apply button from moving */
+    #countLabel {
+      width: 180px;
+      text-align: right;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    
+    /* Apply button alignment */
+    #applyBtn {
+      flex-shrink: 0;
+      height: 24px !important;
+      padding: 0 8px !important;
+      font-size: 10px !important;
+    }
 
-    /* ========== Map & Legend ========= */
+    /* ========== Map ========= */
     .map-wrap{height:72vh; border-radius:20px; overflow:hidden; box-shadow:var(--shadow); margin:14px 0 26px; position:relative}
     #map{width:100%; height:100%}
 
-    .legend{
-      position:absolute; right:12px; bottom:12px; background:#fff; border-radius:14px;
-      padding:12px; box-shadow:var(--shadow); font-size:13px; color:var(--muted); width:230px
+    /* ========== Severity Filter Chips ========= */
+    .chips{
+      display:flex !important; 
+      flex-wrap:nowrap !important; 
+      gap:3px !important; 
+      align-items:center !important; 
+      height:28px !important; 
+      flex-shrink: 0 !important; 
+      white-space: nowrap !important;
+      overflow: visible !important;
     }
-    .legend-title{font-weight:900; color:var(--text); margin-bottom:8px}
-    .chips{display:flex; flex-wrap:wrap; gap:6px}
     .chip{
-      display:inline-flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px;
-      border:1px solid var(--chip-border); background:var(--chip); cursor:pointer; user-select:none;
-      transition:.15s ease; color:#3a3a44; font-weight:700
+      display:inline-flex !important; 
+      align-items:center !important; 
+      gap:3px !important; 
+      padding:4px 8px !important; 
+      border-radius:999px;
+      border:1px solid var(--chip-border); 
+      background:var(--chip); 
+      cursor:pointer; 
+      user-select:none;
+      transition:.15s ease; 
+      color:#3a3a44; 
+      font-weight:700; 
+      height:26px !important; 
+      font-size:small !important;
+      flex-shrink: 0 !important; 
+      white-space: nowrap !important; 
+      line-height: 1 !important;
+      min-width: fit-content !important;
     }
-    .chip .dot{width:10px;height:10px;border-radius:50%}
+    .chip .dot{width:4px;height:4px;border-radius:50%}
     .chip.inactive{opacity:.35; background:#f2f2f8}
     .chip:active{transform:translateY(1px)}
-    .legend-ctrls{display:flex; gap:8px; margin-top:10px}
-    .lg-btn{
-      flex:1; height:32px; border-radius:10px; border:1px solid #e7e7ef; background:#fff; color:#444;
-      font-weight:700; cursor:pointer
-    }
-    .lg-btn:active{transform:translateY(1px)}
 
     .error{
       margin-top:10px; padding:12px 14px; border:1px solid #ffd7d7; background:#fff5f5; color:#a30000;
@@ -195,14 +271,77 @@ h1 { display: block !important; }
     @media (max-width: 960px){
       .steps{grid-template-columns:1fr}
       .map-wrap{height:68vh}
-      .legend{right:10px; bottom:10px; width:200px}
+    }
+    
+    /* improve the responsiveness of the toolbar */
+    @media (max-width: 768px) and (min-width: 641px){
+      .toolbar{padding:12px}
+      .chips{
+        gap: 3px !important; 
+        flex-wrap: nowrap !important; 
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        height: 24px !important;
+        -webkit-overflow-scrolling: touch !important;
+      }
+      .chip{
+        padding: 2px 5px !important; 
+        height: 20px !important; 
+        font-size: 9px !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+      }
     }
     @media (max-width: 640px){
-      .toolbar{padding:12px}
+      .toolbar{
+        padding:12px; 
+        flex-direction: column !important; 
+        gap: 12px !important;
+        justify-content: flex-start !important;
+      }
       .map-wrap{height:64vh}
-      .legend{left:10px; right:auto; bottom:10px; width:calc(100% - 20px)}
-      .chips{gap:8px}
-      .chip{padding:7px 10px}
+      
+      /* improve the responsiveness of the severity buttons */
+      .chips{
+        gap: 4px !important; 
+        flex-wrap: wrap !important; 
+        overflow: visible !important;
+        height: auto !important;
+        min-height: 24px !important;
+        justify-content: center !important;
+        width: 100% !important;
+      }
+      
+      .chip{
+        padding: 3px 6px !important; 
+        height: 22px !important; 
+        font-size: 10px !important;
+        flex: 0 0 auto !important;
+        min-width: fit-content !important;
+        max-width: calc(33.333% - 3px) !important;
+        text-align: center !important;
+        justify-content: center !important;
+      }
+      
+      /* improve the responsiveness of the toolbar */
+      .toolbar .cluster {
+        justify-content: center !important;
+        width: 100% !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+      }
+      
+      .toolbar #countLabel {
+        text-align: center !important;
+        width: 100% !important;
+        margin: 0 !important;
+      }
+      
+      .toolbar #applyBtn {
+        width: 100% !important;
+        height: 32px !important;
+        font-size: 14px !important;
+      }
     }
 
     /* Reduced motion preference */
@@ -306,38 +445,40 @@ h1 { display: block !important; }
 
     <!-- Hour-only controls -->
     <div class="card toolbar" role="region" aria-label="Filters">
-      <div class="cluster">
-        <span class="label">Hour</span>
+      <!-- Left side: Hour inputs and Severity chips -->
+      <div class="cluster" style="display: flex !important; align-items: center !important; gap: 12px !important; flex-shrink: 0 !important;">
+        <div class="cluster">
+          <span class="label">Hour</span>
 
-        <!-- field: hourFrom -->
-        <div style="display:flex; flex-direction:column;">
-          <input id="hourFrom" type="number" min="0" max="23" value="0" class="inp" aria-label="Hour from">
-          <div id="errFrom" class="error" role="alert" aria-live="polite"></div>
+          <!-- field: hourFrom -->
+          <div style="display:flex; flex-direction:column;">
+            <input id="hourFrom" type="number" min="0" max="23" value="0" class="inp" aria-label="Hour from">
+            <div id="errFrom" class="error" role="alert" aria-live="polite"></div>
+          </div>
+
+          <span class="muted">-</span>
+
+          <!-- field: hourTo -->
+          <div style="display:flex; flex-direction:column;">
+            <input id="hourTo"   type="number" min="0" max="23" value="23" class="inp" aria-label="Hour to">
+            <div id="errTo" class="error" role="alert" aria-live="polite"></div>
+          </div>
         </div>
 
-        <span class="muted">-</span>
-
-        <!-- field: hourTo -->
-        <div style="display:flex; flex-direction:column;">
-          <input id="hourTo"   type="number" min="0" max="23" value="23" class="inp" aria-label="Hour to">
-          <div id="errTo" class="error" role="alert" aria-live="polite"></div>
-        </div>
+        <!-- Severity Filter Chips -->
+        <div class="chips" id="sevChips" style="display:flex !important; flex-wrap:nowrap !important; gap:3px !important; align-items:center !important; height:28px !important; flex-shrink: 0 !important; white-space: nowrap !important; max-width: none !important; overflow: visible !important;"></div>
       </div>
-
-      <div class="spacer"></div>
-      <span id="countLabel" class="muted" aria-live="polite">Showing 0 records</span>
-      <button id="applyBtn" class="btn btn-primary" aria-label="Apply filters">Apply</button>
+      
+      <!-- Right side: Record count and Apply button -->
+      <div class="cluster" style="display: flex !important; align-items: center !important; gap: 12px !important; flex-shrink: 0 !important;">
+        <span id="countLabel" class="muted" aria-live="polite" style="flex-shrink: 0 !important; min-width: 120px !important;">Showing 0 records</span>
+        <button id="applyBtn" class="btn btn-primary" aria-label="Apply filters" style="flex-shrink: 0 !important;">Apply</button>
+      </div>
     </div>
 
     <!-- Map -->
     <div class="map-wrap card">
       <div id="map" aria-label="Safety map"></div>
-
-      <!-- Interactive legend -->
-      <div class="legend" id="legend">
-        <div class="legend-title">Filter severity</div>
-        <div class="chips" id="sevChips"></div>
-      </div>
     </div>
 
     <div id="err" class="error" role="alert"></div>
@@ -369,7 +510,21 @@ h1 { display: block !important; }
         const chip = document.createElement('div');
         chip.className = 'chip';
         chip.dataset.label = label;
-        chip.innerHTML = `<span class="dot" style="background:${color}"></span>${label}`;
+        chip.style.cssText = 'display:inline-flex !important; align-items:center !important; gap:3px !important; padding:4px 8px !important; border-radius:999px; border:1px solid var(--chip-border); background:var(--chip); cursor:pointer; user-select:none; transition:.15s ease; color:#3a3a44; font-weight:700; height:26px !important; font-size:small !important; flex-shrink: 0 !important; white-space: nowrap !important; line-height: 1 !important; min-width: fit-content !important;';
+        chip.innerHTML = `<span class="dot" style="background:${color}; width:4px; height:4px; border-radius:50%;"></span>${label}`;
+        
+        // Force apply styles after a short delay
+        setTimeout(() => {
+          chip.style.cssText = 'display:inline-flex !important; align-items:center !important; gap:3px !important; padding:4px 8px !important; border-radius:999px; border:1px solid var(--chip-border); background:var(--chip); cursor:pointer; user-select:none; transition:.15s ease; color:#3a3a44; font-weight:700; height:26px !important; font-size:small !important; flex-shrink: 0 !important; white-space: nowrap !important; line-height: 1 !important; min-width: fit-content !important;';
+        }, 10);
+        
+        // Set initial state - all chips should be active by default
+        if (activeSeverities.has(label)) {
+          chip.classList.remove('inactive');
+        } else {
+          chip.classList.add('inactive');
+        }
+        
         chip.addEventListener('click', () => {
           if (activeSeverities.has(label)) {
             activeSeverities.delete(label);
@@ -383,20 +538,22 @@ h1 { display: block !important; }
         });
         holder.appendChild(chip);
       });
+      
+      // Force container styles after all chips are added
+      setTimeout(() => {
+          // detect the screen size and apply the corresponding style
+        const isMobile = window.innerWidth <= 640;
+        const isTablet = window.innerWidth > 640 && window.innerWidth <= 768;
+        
+        if (isMobile) {
+          holder.style.cssText = 'display:flex !important; flex-wrap:wrap !important; gap:4px !important; align-items:center !important; height:auto !important; min-height:24px !important; flex-shrink: 0 !important; white-space: nowrap !important; overflow: visible !important; justify-content: center !important; width: 100% !important;';
+        } else if (isTablet) {
+          holder.style.cssText = 'display:flex !important; flex-wrap:nowrap !important; gap:3px !important; align-items:center !important; height:24px !important; flex-shrink: 0 !important; white-space: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; -webkit-overflow-scrolling: touch !important;';
+        } else {
+          holder.style.cssText = 'display:flex !important; flex-wrap:nowrap !important; gap:3px !important; align-items:center !important; height:28px !important; flex-shrink: 0 !important; white-space: nowrap !important; overflow: visible !important;';
+        }
+      }, 50);
 
-      document.getElementById('sevAll').onclick = () => {
-        activeSeverities.clear();
-        Object.keys(SEVERITY_MAP).forEach(s => activeSeverities.add(s));
-        holder.querySelectorAll('.chip').forEach(c => c.classList.remove('inactive'));
-        applySeverityFilter();
-        updateVisibleCount();
-      };
-      document.getElementById('sevNone').onclick = () => {
-        activeSeverities.clear();
-        holder.querySelectorAll('.chip').forEach(c => c.classList.add('inactive'));
-        applySeverityFilter();
-        updateVisibleCount();
-      };
     }
 
     // Apply Mapbox layer filter by selected severities (client-side)
@@ -531,8 +688,26 @@ h1 { display: block !important; }
       buildLegend();
       applySeverityFilter();
 
-      // First data load
-      refreshData();
+      // No automatic data load - user must click Apply button
+    });
+
+    // listen to the window size change and apply the corresponding style
+    window.addEventListener('resize', () => {
+      const holder = document.getElementById('sevChips');
+      if (holder) {
+        setTimeout(() => {
+          const isMobile = window.innerWidth <= 640;
+          const isTablet = window.innerWidth > 640 && window.innerWidth <= 768;
+          
+          if (isMobile) {
+            holder.style.cssText = 'display:flex !important; flex-wrap:wrap !important; gap:4px !important; align-items:center !important; height:auto !important; min-height:24px !important; flex-shrink: 0 !important; white-space: nowrap !important; overflow: visible !important; justify-content: center !important; width: 100% !important;';
+          } else if (isTablet) {
+            holder.style.cssText = 'display:flex !important; flex-wrap:nowrap !important; gap:3px !important; align-items:center !important; height:24px !important; flex-shrink: 0 !important; white-space: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; -webkit-overflow-scrolling: touch !important;';
+          } else {
+            holder.style.cssText = 'display:flex !important; flex-wrap:nowrap !important; gap:3px !important; align-items:center !important; height:28px !important; flex-shrink: 0 !important; white-space: nowrap !important; overflow: visible !important;';
+          }
+        }, 100);
+      }
     });
 
     // Apply button + simple hour validation (now shows errors under inputs)
